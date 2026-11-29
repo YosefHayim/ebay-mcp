@@ -2,8 +2,6 @@ import {
   fieldDescriptionLimit,
   plainText,
   resolveNode,
-  type FieldKind,
-  type FieldPlace,
   type OpenApiBody,
   type OpenApiOperation,
   type OpenApiParameter,
@@ -23,46 +21,19 @@ function readBound(schema: OpenApiSchema, key: 'minimum' | 'maximum'): number | 
   return bound;
 }
 
-function fieldKind(schema: OpenApiSchema | undefined): FieldKind {
+function fieldKind(schema: OpenApiSchema | undefined): string {
   const typeName = schema?.type;
-  const isInteger = typeName == 'integer';
 
-  if (isInteger) {
-    return 'integer';
-  }
-
-  const isNumber = typeName == 'number';
-
-  if (isNumber) {
-    return 'number';
-  }
-
-  const isBoolean = typeName == 'boolean';
-
-  if (isBoolean) {
-    return 'boolean';
+  if (typeName == 'integer' || typeName == 'number' || typeName == 'boolean') {
+    return typeName;
   }
 
   return 'string';
 }
 
-function fieldPlace(place: string | undefined): FieldPlace | null {
-  const isPath = place == 'path';
-
-  if (isPath) {
-    return 'path';
-  }
-
-  const isQuery = place == 'query';
-
-  if (isQuery) {
-    return 'query';
-  }
-
-  const isHeader = place == 'header';
-
-  if (isHeader) {
-    return 'header';
+function fieldPlace(place: string | undefined): string | null {
+  if (place == 'path' || place == 'query' || place == 'header') {
+    return place;
   }
 
   return null;
@@ -105,7 +76,7 @@ function isStandardHeader(name: string): boolean {
   return false;
 }
 
-function skipStandardHeader(placeName: FieldPlace, headerName: string): boolean {
+function skipStandardHeader(placeName: string, headerName: string): boolean {
   const isHeader = placeName == 'header';
 
   if (isHeader == false) {

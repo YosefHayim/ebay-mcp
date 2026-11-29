@@ -8,7 +8,6 @@ import {
   spellToolName,
   toolNameLimit,
   type EbayRoute,
-  type HttpMethod,
   type LoadedSpec,
   type OpenApiMethod,
   type OpenApiOperation,
@@ -30,7 +29,7 @@ interface OperationRequest {
   specRecord: Record<string, unknown>;
   server: EbayServer;
   operationPath: string;
-  method: HttpMethod;
+  method: string;
   pathItem: OpenApiPath;
   operation: OpenApiOperation;
 }
@@ -193,7 +192,7 @@ async function writeRouteCatalog(loadedSpecs: LoadedSpec[], outputUrl: URL): Pro
 
   const routes = assignToolNames(drafts);
   const catalog = JSON.stringify(routes, null, 2);
-  const fileText = `import type { EbayRoute } from './ebay-route.js';\n\nexport const ebayRoutes = ${catalog} satisfies EbayRoute[];\n`;
+  const fileText = `import type { EbayRoute } from './ebay-client.js';\n\nexport const ebayRoutes = ${catalog} satisfies EbayRoute[];\n`;
 
   try {
     await writeFile(outputUrl, fileText);

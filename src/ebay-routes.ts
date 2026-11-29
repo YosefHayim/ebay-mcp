@@ -1,4 +1,4 @@
-import type { EbayRoute } from './ebay-route.js';
+import type { EbayRoute } from './ebay-client.js';
 
 export const ebayRoutes = [
   {

@@ -1,6 +1,6 @@
 import { boolean, number, object, string, unknown, type ZodType } from 'zod';
 
-import type { EbayRoute, RouteField } from './ebay-route.js';
+import type { EbayRoute, RouteField } from './ebay-client.js';
 
 function numberField(field: RouteField): ZodType {
   const isInteger = field.kind == 'integer';
@@ -46,9 +46,7 @@ function fieldSchema(field: RouteField): ZodType {
 }
 
 function documentField(route: EbayRoute): ZodType {
-  const isJson = route.contentType == 'application/json';
-  const base = isJson ? unknown() : string();
-  const described = base.describe('Document sent with this call.');
+  const described = unknown().describe('Document sent with this call.');
   const isRequired = route.documentRequired;
 
   if (isRequired) {

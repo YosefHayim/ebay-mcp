@@ -1,12 +1,7 @@
-import type {
-  EbayHost,
-  OpenApiDocument,
-  OpenApiServer,
-  OpenApiServerVariable,
-} from './openapi-document.js';
+import type { OpenApiDocument, OpenApiServer, OpenApiServerVariable } from './openapi-document.js';
 
 interface EbayServer {
-  host: EbayHost;
+  host: string;
   basePath: string;
 }
 
@@ -39,34 +34,6 @@ function readServerUrl(server: OpenApiServer | undefined): string | null {
   return urlText;
 }
 
-function knownHost(hostName: string): EbayHost | null {
-  const isApi = hostName == 'api';
-
-  if (isApi) {
-    return 'api';
-  }
-
-  const isApiz = hostName == 'apiz';
-
-  if (isApiz) {
-    return 'apiz';
-  }
-
-  const isApim = hostName == 'apim';
-
-  if (isApim) {
-    return 'apim';
-  }
-
-  const isTppz = hostName == 'tppz';
-
-  if (isTppz) {
-    return 'tppz';
-  }
-
-  return null;
-}
-
 function readServer(document: OpenApiDocument, specName: string): EbayServer {
   const server = document.servers?.[0];
   const urlText = readServerUrl(server);
@@ -87,13 +54,12 @@ function readServer(document: OpenApiDocument, specName: string): EbayServer {
   }
 
   const hostName = hostname.slice(0, -suffix.length);
-  const host = knownHost(hostName);
 
-  if (host == null) {
+  if (hostName == '') {
     throw new Error(`${specName} uses an unknown host ${hostname}`);
   }
 
-  return { host, basePath: parsed.pathname };
+  return { host: hostName, basePath: parsed.pathname };
 }
 
 function joinPath(basePath: string, operationPath: string): string {
