@@ -120,7 +120,7 @@
     "vite-plugin-singlefile": "2.3.3",
     "vitest": "^4.1.12"
   },
-  "packageManager": "pnpm@10.14.0",
+  "packageManager": "pnpm@10.34.9",
   "engines": {
     "node": ">=24"
   },
