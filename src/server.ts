@@ -1,7 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/server';
 import { object } from 'zod';
 import type { EbayClient } from './ebay-client.js';
-import { registerEbayRoutes } from './ebay-route.js';
+import { registerEbayRoutes } from './ebay-tool.js';
 
 export function createServer(client: EbayClient): McpServer {
   const server = new McpServer({ name: 'ebay', version: '3.0.0' });
@@ -21,7 +21,8 @@ export function createServer(client: EbayClient): McpServer {
     ping,
   );
 
-  registerEbayRoutes(server, client);
+  client.registerTools(server);
+  registerEbayRoutes(server, client, client.inventory.toolNames);
 
   return server;
 }

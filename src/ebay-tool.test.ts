@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
 import { ebayRoutes } from './ebay-routes.js';
-import { fillRoutePath, type EbayRoute } from './ebay-route.js';
+import { fillRoutePath, type EbayRoute } from './ebay-tool.js';
 
 const listItems: EbayRoute = {
   toolName: 'ebay_get_inventory_items',

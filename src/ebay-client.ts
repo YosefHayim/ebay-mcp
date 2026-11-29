@@ -1,6 +1,9 @@
 import { Buffer } from 'node:buffer';
+import type { McpServer } from '@modelcontextprotocol/server';
+
 import { callHeaders, documentText, readDocument, readReplyText } from './ebay-reply.js';
 import type { EbayCredentials } from './environment.js';
+import { SellInventoryApi } from './sell-inventory-api.js';
 
 interface CachedToken {
   accessToken: string;
@@ -22,6 +25,7 @@ export interface EbayCall {
 }
 
 export class EbayClient {
+  readonly inventory: SellInventoryApi;
   private applicationToken: CachedToken | null = null;
   private userToken: CachedToken | null = null;
   private readonly credentials: EbayCredentials;
@@ -30,7 +34,12 @@ export class EbayClient {
   constructor(credentials: EbayCredentials, currentTimeMilliseconds: () => number = Date.now) {
     this.credentials = credentials;
     this.currentTimeMilliseconds = currentTimeMilliseconds;
+    this.inventory = new SellInventoryApi(this);
   }
+
+  readonly registerTools = (server: McpServer): void => {
+    this.inventory.register(server);
+  };
 
   readonly isSandbox = (): boolean => {
     const isSandboxSite = this.credentials.site == 'sandbox';

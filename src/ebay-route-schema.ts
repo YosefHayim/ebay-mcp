@@ -1,6 +1,6 @@
 import { boolean, number, object, string, unknown, type ZodType } from 'zod';
 
-import type { EbayRoute, RouteField } from './ebay-route.js';
+import type { EbayRoute, RouteField } from './ebay-tool.js';
 
 function numberField(field: RouteField): ZodType {
   const isInteger = field.kind == 'integer';

@@ -193,7 +193,7 @@ async function writeRouteCatalog(loadedSpecs: LoadedSpec[], outputUrl: URL): Pro
 
   const routes = assignToolNames(drafts);
   const catalog = JSON.stringify(routes, null, 2);
-  const fileText = `import type { EbayRoute } from './ebay-route.js';\n\nexport const ebayRoutes = ${catalog} satisfies EbayRoute[];\n`;
+  const fileText = `import type { EbayRoute } from './ebay-tool.js';\n\nexport const ebayRoutes = ${catalog} satisfies EbayRoute[];\n`;
 
   try {
     await writeFile(outputUrl, fileText);
