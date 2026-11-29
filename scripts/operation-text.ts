@@ -1,7 +1,6 @@
 import {
   descriptionLimit,
   plainText,
-  type HttpMethod,
   type OpenApiDocument,
   type OpenApiOperation,
   type OpenApiPath,
@@ -59,7 +58,7 @@ function securityFor(
   return document.security ?? [];
 }
 
-function fallbackOperationId(method: HttpMethod, path: string): string {
+function fallbackOperationId(method: string, path: string): string {
   const pieces = path.split('/');
   const words: string[] = [];
 
@@ -102,11 +101,7 @@ function fallbackOperationId(method: HttpMethod, path: string): string {
   return `${methodName}${words.join('')}`;
 }
 
-function operationDescription(
-  operation: OpenApiOperation,
-  method: HttpMethod,
-  path: string,
-): string {
+function operationDescription(operation: OpenApiOperation, method: string, path: string): string {
   const summary = plainText(operation.summary, descriptionLimit);
   const hasSummary = summary != '';
 

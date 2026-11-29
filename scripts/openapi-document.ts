@@ -1,15 +1,11 @@
 import type { SpecSource } from './spec-sources.js';
 
-type EbayHost = 'api' | 'apiz' | 'apim' | 'tppz';
-type HttpMethod = 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH';
-type FieldKind = 'string' | 'number' | 'integer' | 'boolean';
-type FieldPlace = 'path' | 'query' | 'header';
 type TokenKind = 'application' | 'user';
 
 interface RouteField {
   name: string;
-  kind: FieldKind;
-  place: FieldPlace;
+  kind: string;
+  place: string;
   required: boolean;
   description: string;
   minimum?: number;
@@ -19,8 +15,8 @@ interface RouteField {
 interface EbayRoute {
   toolName: string;
   description: string;
-  method: HttpMethod;
-  host: EbayHost;
+  method: string;
+  host: string;
   path: string;
   tokenKind: TokenKind;
   fields: RouteField[];
@@ -96,8 +92,8 @@ interface RouteDraft {
   specName: string;
   operationId: string;
   description: string;
-  method: HttpMethod;
-  host: EbayHost;
+  method: string;
+  host: string;
   path: string;
   tokenKind: TokenKind;
   fields: RouteField[];
@@ -114,32 +110,8 @@ const descriptionLimit = 400;
 const fieldDescriptionLimit = 160;
 const toolNameLimit = 64;
 
-function httpMethodFor(openApiMethod: OpenApiMethod): HttpMethod {
-  const isGet = openApiMethod == 'get';
-
-  if (isGet) {
-    return 'GET';
-  }
-
-  const isPost = openApiMethod == 'post';
-
-  if (isPost) {
-    return 'POST';
-  }
-
-  const isPut = openApiMethod == 'put';
-
-  if (isPut) {
-    return 'PUT';
-  }
-
-  const isDelete = openApiMethod == 'delete';
-
-  if (isDelete) {
-    return 'DELETE';
-  }
-
-  return 'PATCH';
+function httpMethodFor(openApiMethod: OpenApiMethod): string {
+  return openApiMethod.toUpperCase();
 }
 
 function asRecord(node: unknown, label: string): Record<string, unknown> {
@@ -271,11 +243,7 @@ export {
 };
 
 export type {
-  EbayHost,
   EbayRoute,
-  FieldKind,
-  FieldPlace,
-  HttpMethod,
   LoadedSpec,
   OpenApiBody,
   OpenApiDocument,

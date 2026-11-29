@@ -8,7 +8,6 @@ import {
   spellToolName,
   toolNameLimit,
   type EbayRoute,
-  type HttpMethod,
   type LoadedSpec,
   type OpenApiMethod,
   type OpenApiOperation,
@@ -30,7 +29,7 @@ interface OperationRequest {
   specRecord: Record<string, unknown>;
   server: EbayServer;
   operationPath: string;
-  method: HttpMethod;
+  method: string;
   pathItem: OpenApiPath;
   operation: OpenApiOperation;
 }

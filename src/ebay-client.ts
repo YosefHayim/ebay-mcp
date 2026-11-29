@@ -10,17 +10,12 @@ interface CachedToken {
   expiresAtMilliseconds: number;
 }
 
-type FieldKind = 'string' | 'number' | 'integer' | 'boolean';
-type FieldPlace = 'path' | 'query' | 'header';
-
 export type TokenKind = 'application' | 'user';
-export type EbayHost = 'api' | 'apiz' | 'apim' | 'tppz';
-export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH';
 
 export interface RouteField {
   name: string;
-  kind: FieldKind;
-  place: FieldPlace;
+  kind: string;
+  place: string;
   required: boolean;
   description: string;
   minimum?: number;
@@ -30,8 +25,8 @@ export interface RouteField {
 export interface EbayRoute {
   toolName: string;
   description: string;
-  method: HttpMethod;
-  host: EbayHost;
+  method: string;
+  host: string;
   path: string;
   tokenKind: TokenKind;
   fields: RouteField[];
@@ -40,25 +35,11 @@ export interface EbayRoute {
   contentType: string | null;
 }
 
-export interface ToolInput {
-  [name: string]: unknown;
-  sku?: string;
-  document?: unknown;
-  limit?: string;
-  offset?: string;
-  format?: string;
-  marketplace_id?: string;
-  inventoryItemGroupKey?: string;
-  listingId?: string;
-  offerId?: string;
-  merchantLocationKey?: string;
-}
-
 export interface EbayCall {
-  method: HttpMethod;
+  method: string;
   path: string;
   tokenKind: TokenKind;
-  host: EbayHost;
+  host: string;
   document: unknown | null;
   headerFields: Record<string, string> | null;
 }
@@ -162,7 +143,7 @@ export class EbayClient {
     }
   };
 
-  private readonly endpoint = (path: string, host: EbayHost): string => {
+  private readonly endpoint = (path: string, host: string): string => {
     const isSandboxSite = this.isSandbox();
 
     if (isSandboxSite) {

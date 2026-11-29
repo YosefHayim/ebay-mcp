@@ -1,9 +1,19 @@
 // biome-ignore-all lint/style/noExcessiveLinesPerFile: one explicit method per endpoint keeps the API readable
 import type { McpServer } from '@modelcontextprotocol/server';
 
-import type { EbayClient, HttpMethod, ToolInput } from './ebay-client.js';
+import type { EbayClient } from './ebay-client.js';
 import { ebayRoutes } from './ebay-routes.js';
 import { routeSchema } from './ebay-route-schema.js';
+
+interface ToolInput {
+  [name: string]: unknown;
+  sku?: string;
+  document?: unknown;
+  inventoryItemGroupKey?: string;
+  listingId?: string;
+  offerId?: string;
+  merchantLocationKey?: string;
+}
 
 type Handler = (input: ToolInput) => Promise<unknown>;
 
@@ -80,7 +90,7 @@ export class SellInventoryApi {
     }
   }
 
-  private send(method: HttpMethod, path: string, document: unknown = null): Promise<unknown> {
+  private send(method: string, path: string, document: unknown = null): Promise<unknown> {
     return this.client.sendJson({
       method,
       path,
