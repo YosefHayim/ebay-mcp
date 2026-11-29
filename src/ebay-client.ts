@@ -1,7 +1,7 @@
+// biome-ignore-all lint/style/noExcessiveLinesPerFile: token and call handling stay in one client
 import { Buffer } from 'node:buffer';
 import type { McpServer } from '@modelcontextprotocol/server';
 
-import { callHeaders, documentText, readDocument, readReplyText } from './ebay-reply.js';
 import type { EbayCredentials } from './environment.js';
 import { SellInventoryApi } from './sell-inventory-api.js';
 
@@ -10,9 +10,49 @@ interface CachedToken {
   expiresAtMilliseconds: number;
 }
 
+type FieldKind = 'string' | 'number' | 'integer' | 'boolean';
+type FieldPlace = 'path' | 'query' | 'header';
+
 export type TokenKind = 'application' | 'user';
 export type EbayHost = 'api' | 'apiz' | 'apim' | 'tppz';
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH';
+
+export interface RouteField {
+  name: string;
+  kind: FieldKind;
+  place: FieldPlace;
+  required: boolean;
+  description: string;
+  minimum?: number;
+  maximum?: number;
+}
+
+export interface EbayRoute {
+  toolName: string;
+  description: string;
+  method: HttpMethod;
+  host: EbayHost;
+  path: string;
+  tokenKind: TokenKind;
+  fields: RouteField[];
+  sendsDocument: boolean;
+  documentRequired: boolean;
+  contentType: string | null;
+}
+
+export interface ToolInput {
+  [name: string]: unknown;
+  sku?: string;
+  document?: unknown;
+  limit?: string;
+  offset?: string;
+  format?: string;
+  marketplace_id?: string;
+  inventoryItemGroupKey?: string;
+  listingId?: string;
+  offerId?: string;
+  merchantLocationKey?: string;
+}
 
 export interface EbayCall {
   method: HttpMethod;
@@ -20,7 +60,6 @@ export interface EbayCall {
   tokenKind: TokenKind;
   host: EbayHost;
   document: unknown | null;
-  contentType: string | null;
   headerFields: Record<string, string> | null;
 }
 
@@ -56,7 +95,6 @@ export class EbayClient {
       tokenKind,
       host: 'api',
       document: null,
-      contentType: null,
       headerFields: null,
     });
     return document as Document;
@@ -65,15 +103,31 @@ export class EbayClient {
   readonly sendJson = async (call: EbayCall): Promise<unknown> => {
     const token = await this.readToken(call.tokenKind);
     const url = this.endpoint(call.path, call.host);
-    const headers = callHeaders(this.credentials, token, call.headerFields);
-    const requestText = documentText(call);
-    const init: RequestInit = { method: call.method, headers };
-    const isMissingText = requestText == null;
+    const headers = new Headers();
 
-    if (isMissingText == false) {
-      const contentType = call.contentType ?? 'application/json';
-      headers.set('Content-Type', contentType);
-      init.body = requestText;
+    headers.set('Accept', 'application/json');
+    headers.set('Authorization', `Bearer ${token}`);
+    headers.set('Content-Language', this.credentials.contentLanguage);
+    headers.set('X-EBAY-C-MARKETPLACE-ID', this.credentials.marketplaceId);
+
+    const { headerFields } = call;
+
+    if (headerFields != null) {
+      for (const name of Object.keys(headerFields)) {
+        const value = headerFields[name];
+
+        if (value != null) {
+          headers.set(name, value);
+        }
+      }
+    }
+
+    const init: RequestInit = { method: call.method, headers };
+    const sentDocument = call.document;
+
+    if (sentDocument != null) {
+      headers.set('Content-Type', 'application/json');
+      init.body = JSON.stringify(sentDocument);
     }
 
     var ebayReply: Response;
@@ -84,7 +138,28 @@ export class EbayClient {
       throw new Error(`eBay request failed for ${call.path}`, { cause: error });
     }
 
-    return readDocument(ebayReply, call.path);
+    if (ebayReply.ok == false) {
+      let failureText: string;
+
+      try {
+        failureText = await ebayReply.text();
+      } catch (error) {
+        throw new Error(`eBay returned ${ebayReply.status} and no error text`, { cause: error });
+      }
+
+      throw new Error(`eBay returned ${ebayReply.status} for ${call.path}: ${failureText}`);
+    }
+
+    if (ebayReply.status == 204) {
+      return null;
+    }
+
+    try {
+      const document: unknown = await ebayReply.json();
+      return document;
+    } catch (error) {
+      throw new Error(`eBay returned unreadable JSON for ${call.path}`, { cause: error });
+    }
   };
 
   private readonly endpoint = (path: string, host: EbayHost): string => {
@@ -172,7 +247,14 @@ export class EbayClient {
     const isOk = tokenReply.ok;
 
     if (isOk == false) {
-      const failureText = await readReplyText(tokenReply);
+      let failureText: string;
+
+      try {
+        failureText = await tokenReply.text();
+      } catch (error) {
+        throw new Error(`eBay returned ${tokenReply.status} and no error text`, { cause: error });
+      }
+
       throw new Error(`eBay returned ${tokenReply.status} for the token request: ${failureText}`);
     }
 

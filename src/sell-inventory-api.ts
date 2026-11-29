@@ -1,8 +1,9 @@
 // biome-ignore-all lint/style/noExcessiveLinesPerFile: one explicit method per endpoint keeps the API readable
 import type { McpServer } from '@modelcontextprotocol/server';
 
-import type { EbayClient, HttpMethod } from './ebay-client.js';
-import { registerTool, type ToolInput } from './ebay-tool.js';
+import type { EbayClient, HttpMethod, ToolInput } from './ebay-client.js';
+import { ebayRoutes } from './ebay-routes.js';
+import { routeSchema } from './ebay-route-schema.js';
 
 type Handler = (input: ToolInput) => Promise<unknown>;
 
@@ -58,20 +59,34 @@ export class SellInventoryApi {
 
   register(server: McpServer): void {
     for (const [toolName, handler] of Object.entries(this.handlers)) {
-      registerTool(server, toolName, handler);
+      const route = ebayRoutes.find((candidate) => candidate.toolName == toolName);
+
+      if (route == null) {
+        throw new Error(`Missing generated route ${toolName}`);
+      }
+
+      server.registerTool(
+        route.toolName,
+        { description: route.description, inputSchema: routeSchema(route) },
+        async (input) => {
+          const reply = await handler(input);
+          const text = JSON.stringify(reply, null, 2);
+
+          return {
+            content: [{ type: 'text' as const, text }],
+          };
+        },
+      );
     }
   }
 
   private send(method: HttpMethod, path: string, document: unknown = null): Promise<unknown> {
-    const hasDocument = document != null;
-
     return this.client.sendJson({
       method,
       path,
       tokenKind: 'user',
       host: 'api',
       document,
-      contentType: hasDocument ? 'application/json' : null,
       headerFields: null,
     });
   }
