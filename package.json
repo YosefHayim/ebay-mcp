@@ -1,7 +1,7 @@
 {
   "name": "ebay-mcp",
   "version": "3.0.0",
-  "description": "A local MCP server that calls the eBay REST APIs with your own keys.",
+  "description": "A local MCP server that calls the eBay REST and Trading APIs with your own keys.",
   "keywords": [
     "mcp",
     "ebay",
@@ -41,6 +41,8 @@
   },
   "dependencies": {
     "@modelcontextprotocol/server": "2.4.0",
+    "fast-xml-builder": "^1.3.2",
+    "fast-xml-parser": "^5.12.1",
     "zod": "^4.2.0"
   },
   "devDependencies": {

@@ -28,6 +28,7 @@ import { registerCommerceTranslationTools } from './commerce-translation-tools.j
 import { registerCommerceIdentityTools } from './commerce-identity-tools.js';
 import { registerSellEdeliveryTools } from './sell-edelivery-tools.js';
 import { registerCommerceVeroTools } from './commerce-vero-tools.js';
+import { registerTradingTools } from './trading-tools.js';
 
 export interface ToolFamily {
   /** The eBay API name, such as sell-inventory, used in EBAY_MCP_TOOLS. */
@@ -101,6 +102,7 @@ const TOOL_FAMILIES: ToolFamily[] = [
   },
   { familyName: 'sell-edelivery', registerTools: registerSellEdeliveryTools },
   { familyName: 'commerce-vero', registerTools: registerCommerceVeroTools },
+  { familyName: 'trading', registerTools: registerTradingTools },
 ];
 
 /** Picks the families named in EBAY_MCP_TOOLS, or every family for null. */

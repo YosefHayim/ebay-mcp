@@ -1,6 +1,6 @@
 # ebay-mcp
 
-A local [MCP](https://modelcontextprotocol.io) server for the eBay Sell, Commerce and Developer APIs. It runs on your machine with your own keys.
+A local [MCP](https://modelcontextprotocol.io) server for the eBay Sell, Commerce and Developer APIs, plus the Trading API for listings. It runs on your machine with your own keys.
 
 This is a community project. It is not affiliated with, authorized or endorsed by eBay Inc.
 
@@ -82,16 +82,25 @@ Now ask: **"Check my eBay API rate limits."** That calls `ebay_get_rate_limits` 
 
 ### Tools
 
-`ebay_ping` checks that the server is connected. The other 359 tools each make one eBay call, across 26 eBay APIs. Each API has its own file, `src/tools/<api>-tools.ts`, and every tool links to its eBay docs page.
+`ebay_ping` checks that the server is connected. The other 370 tools each make one eBay call, across 26 eBay REST APIs and the Trading API. Each API has its own file, `src/tools/<api>-tools.ts`, and every tool links to its eBay docs page.
 
 - The tool name is `ebay_` plus the eBay method name, such as `ebay_get_inventory_item`. When two APIs share a method name, the API name is added: `ebay_account_get_return_policies` and `ebay_metadata_get_return_policies`.
 - Path and query fields are camelCase arguments, such as `marketplaceId`. Their types follow the eBay spec, so most are strings, including `limit`.
 - A call that sends a JSON document takes it as a named argument, such as `inventoryItem`.
 - The server sets the marketplace and language headers from your settings. Tools do not take header arguments.
 
+### Trading API tools
+
+The `trading` family has 11 tools for listings made the classic way, which most sellers still use: get your active listings, get one listing, get your seller list, get a listing's sales, get and answer Best Offers, and verify, create, revise, end and relist a listing.
+
+- A listing is the Trading `Item` fields as JSON, such as `{"Title": "...", "StartPrice": {"#text": "9.99", "@_currencyID": "USD"}}`. An XML attribute is written with `@_` and the element text with `#text`.
+- `format` is `FIXED_PRICE` (the default) or `AUCTION`. It picks the matching eBay call, such as `AddFixedPriceItem` or `AddItem`.
+- Each tool returns eBay's reply as JSON. When eBay answers `Failure`, the tool returns eBay's error messages instead.
+- The marketplace setting picks the eBay site. Trading calls need the seller sign-in from `login`.
+
 ### Pick fewer tools
 
-Some clients slow down or refuse with 360 tools. `EBAY_MCP_TOOLS` keeps only some families:
+Some clients slow down or refuse with 371 tools. `EBAY_MCP_TOOLS` keeps only some families:
 
 ```sh
 EBAY_MCP_TOOLS=sell-inventory,sell-account,sell-fulfillment
@@ -139,7 +148,7 @@ A call that gets `429 Too Many Requests` is sent again up to two more times, aft
 
 ## Status and scope
 
-Active community project. It covers the eBay REST APIs only. The older Trading API is not part of this server. It runs over stdio only.
+Active community project. It covers the eBay REST APIs and the main Trading API listing calls. It runs over stdio only.
 
 The sandbox is free to try. In production, a tool that changes eBay changes your real account. Turn on read-only mode until you trust the setup.
 

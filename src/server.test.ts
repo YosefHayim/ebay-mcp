@@ -133,12 +133,39 @@ function stubEbayFetch(ebayDocument: unknown): Request[] {
   return calls;
 }
 
+function stubTradingFetch(replyXml: string): Request[] {
+  const calls: Request[] = [];
+
+  function replyToFetch(
+    requestUrl: RequestInfo | URL,
+    fetchSettings?: RequestInit,
+  ): Promise<Response> {
+    const request = new Request(requestUrl, fetchSettings);
+    calls.push(request);
+
+    const isTokenCall = request.url.endsWith('/identity/v1/oauth2/token');
+
+    if (isTokenCall) {
+      return Promise.resolve(
+        Response.json({ access_token: 'user-token', expires_in: 7200 }),
+      );
+    }
+
+    return Promise.resolve(
+      new Response(replyXml, { headers: { 'Content-Type': 'text/xml' } }),
+    );
+  }
+
+  vi.stubGlobal('fetch', replyToFetch);
+  return calls;
+}
+
 describe('eBay MCP server', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
 
-  test('lists ping and the 359 eBay tools once each', async () => {
+  test('lists ping and the 370 eBay tools once each', async () => {
     const connection = await connectToEbayServer();
 
     const listReply = await connection.sendMcpRequest('tools/list', {});
@@ -148,8 +175,9 @@ describe('eBay MCP server', () => {
     const toolNames = tools.map(function pickToolName(tool) {
       return tool.name;
     });
-    expect(toolNames).toHaveLength(360);
-    expect(new Set(toolNames).size).toBe(360);
+    expect(toolNames).toHaveLength(371);
+    expect(new Set(toolNames).size).toBe(371);
+    expect(toolNames).toContain('ebay_create_listing');
     expect(toolNames).toContain('ebay_ping');
     expect(toolNames).toContain('ebay_get_inventory_item');
     expect(toolNames).toContain('ebay_account_get_return_policies');
@@ -281,6 +309,69 @@ describe('eBay MCP server', () => {
     expect(offerCall?.url).toBe(
       'https://api.sandbox.ebay.com/sell/inventory/v1/offer?limit=10&marketplace_id=EBAY_US&sku=shoe-1',
     );
+  });
+
+  test('creates an auction with the AddItem call as Trading XML', async () => {
+    const calls = stubTradingFetch(
+      '<AddItemResponse xmlns="urn:ebay:apis:eBLBaseComponents"><Ack>Success</Ack><ItemID>110</ItemID></AddItemResponse>',
+    );
+    const connection = await connectToEbayServer();
+
+    const callReply = await connection.sendMcpRequest('tools/call', {
+      name: 'ebay_create_listing',
+      arguments: {
+        format: 'AUCTION',
+        listing: { Title: 'Old mug', ListingDuration: 'Days_7' },
+      },
+    });
+
+    const [, tradingCall] = calls;
+    expect(tradingCall?.url).toBe('https://api.sandbox.ebay.com/ws/api.dll');
+    expect(tradingCall?.headers.get('X-EBAY-API-CALL-NAME')).toBe('AddItem');
+    expect(tradingCall?.headers.get('X-EBAY-API-SITEID')).toBe('0');
+    expect(tradingCall?.headers.get('X-EBAY-API-IAF-TOKEN')).toBe('user-token');
+    expect(await tradingCall?.text()).toContain(
+      '<Item><Title>Old mug</Title><ListingDuration>Days_7</ListingDuration><ListingType>Chinese</ListingType></Item>',
+    );
+    expect(callReply).toMatchObject({
+      result: { content: [{ type: 'text' }] },
+    });
+    expect(JSON.stringify(callReply)).toContain('\\"ItemID\\": \\"110\\"');
+  });
+
+  test('ends a fixed price listing with EndFixedPriceItem and the default reason', async () => {
+    const calls = stubTradingFetch(
+      '<EndFixedPriceItemResponse xmlns="urn:ebay:apis:eBLBaseComponents"><Ack>Success</Ack></EndFixedPriceItemResponse>',
+    );
+    const connection = await connectToEbayServer();
+
+    await connection.sendMcpRequest('tools/call', {
+      name: 'ebay_end_listing',
+      arguments: { itemId: '110' },
+    });
+
+    const [, tradingCall] = calls;
+    expect(tradingCall?.headers.get('X-EBAY-API-CALL-NAME')).toBe(
+      'EndFixedPriceItem',
+    );
+    expect(await tradingCall?.text()).toContain(
+      '<ItemID>110</ItemID><EndingReason>NotAvailable</EndingReason>',
+    );
+  });
+
+  test('returns eBay Trading errors as a tool error', async () => {
+    stubTradingFetch(
+      '<GetItemResponse xmlns="urn:ebay:apis:eBLBaseComponents"><Ack>Failure</Ack><Errors><LongMessage>Item not found.</LongMessage><ErrorCode>17</ErrorCode></Errors></GetItemResponse>',
+    );
+    const connection = await connectToEbayServer();
+
+    const callReply = await connection.sendMcpRequest('tools/call', {
+      name: 'ebay_get_listing',
+      arguments: { itemId: '999' },
+    });
+
+    expect(callReply).toMatchObject({ result: { isError: true } });
+    expect(JSON.stringify(callReply)).toContain('Item not found. (code 17)');
   });
 
   test('rejects a call without the required SKU', async () => {

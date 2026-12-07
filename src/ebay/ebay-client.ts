@@ -30,6 +30,13 @@ import {
 } from './ebay-reply.js';
 import { createEbayUrl, type QueryField } from './ebay-url.js';
 import {
+  createTradingHeaders,
+  createTradingRequestXml,
+  pickTradingReply,
+  TRADING_PATH,
+  type TradingReplyFields,
+} from './trading-call.js';
+import {
   loadAllowedUploadFile,
   type UploadFileLimits,
 } from './allowed-upload-file.js';
@@ -91,6 +98,34 @@ export class EbayClient {
       requestBytes,
     );
     return parseReplyDocument(ebayReply, ebayRequest.path);
+  }
+
+  /** Sends one Trading API call as XML for the signed-in seller and returns eBay's reply fields. */
+  async sendTradingCall(
+    callName: string,
+    requestFields: Record<string, unknown>,
+  ): Promise<TradingReplyFields> {
+    const accessToken = await this.getAccessToken('user');
+    const tradingRequest: EbayRequest = {
+      method: 'POST',
+      path: TRADING_PATH,
+      tokenKind: 'user',
+      extraHeaders: createTradingHeaders(
+        callName,
+        this.credentials.marketplaceId,
+        accessToken,
+      ),
+    };
+    const requestBytes = Buffer.from(
+      createTradingRequestXml(callName, requestFields),
+    );
+
+    const ebayReply = await this.fetchReplyWithRetry(
+      tradingRequest,
+      {},
+      requestBytes,
+    );
+    return pickTradingReply(callName, await ebayReply.text());
   }
 
   /** Sends a local file and returns eBay's JSON, or the Location of what it created. */
