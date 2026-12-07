@@ -1,0 +1,149 @@
+/** Writes a Trading API request as XML and reads eBay's XML reply. */
+import XMLBuilder from 'fast-xml-builder';
+import { XMLParser } from 'fast-xml-parser';
+
+export const TRADING_PATH = '/ws/api.dll';
+/** The Trading API version this server's requests are written for. */
+const TRADING_COMPATIBILITY_LEVEL = '1451';
+const TRADING_NAMESPACE = 'urn:ebay:apis:eBLBaseComponents';
+
+/** Trading calls name the eBay site by number instead of the marketplace ID. */
+const TRADING_SITE_IDS: Record<string, string> = {
+  EBAY_AT: '16',
+  EBAY_AU: '15',
+  EBAY_BE: '23',
+  EBAY_CA: '2',
+  EBAY_CH: '193',
+  EBAY_DE: '77',
+  EBAY_ES: '186',
+  EBAY_FR: '71',
+  EBAY_GB: '3',
+  EBAY_HK: '201',
+  EBAY_IE: '205',
+  EBAY_IN: '203',
+  EBAY_IT: '101',
+  EBAY_MY: '207',
+  EBAY_NL: '146',
+  EBAY_PH: '211',
+  EBAY_PL: '212',
+  EBAY_SG: '216',
+  EBAY_US: '0',
+};
+
+// Attributes such as currencyID are written and read as "@_currencyID".
+const tradingXmlBuilder = new XMLBuilder({ ignoreAttributes: false });
+const tradingXmlParser = new XMLParser({
+  ignoreAttributes: false,
+  removeNSPrefix: true,
+  // Keep IDs such as 0123 or 110553286797 as eBay sent them.
+  parseTagValue: false,
+});
+
+/** The headers that tell eBay which Trading call this is and for which site. */
+export function createTradingHeaders(
+  callName: string,
+  marketplaceId: string,
+  accessToken: string,
+): Record<string, string> {
+  const siteId = TRADING_SITE_IDS[marketplaceId];
+  const isKnownSite = siteId != null;
+
+  if (!isKnownSite) {
+    throw new Error(
+      `The Trading API has no site for EBAY_MARKETPLACE_ID ${marketplaceId}`,
+    );
+  }
+
+  return {
+    'Content-Type': 'text/xml',
+    Accept: 'text/xml',
+    'X-EBAY-API-CALL-NAME': callName,
+    'X-EBAY-API-COMPATIBILITY-LEVEL': TRADING_COMPATIBILITY_LEVEL,
+    'X-EBAY-API-IAF-TOKEN': accessToken,
+    'X-EBAY-API-SITEID': siteId,
+  };
+}
+
+/** Wraps the call's fields in <CallNameRequest>, the shape every Trading call takes. */
+export function createTradingRequestXml(
+  callName: string,
+  requestFields: Record<string, unknown>,
+): string {
+  const requestXml = tradingXmlBuilder.build({
+    [`${callName}Request`]: {
+      '@_xmlns': TRADING_NAMESPACE,
+      ...requestFields,
+    },
+  });
+
+  return `<?xml version="1.0" encoding="utf-8"?>${requestXml}`;
+}
+
+/** The parts of an <Errors> element this server reads. */
+interface TradingErrorElement {
+  LongMessage?: unknown;
+  ShortMessage?: unknown;
+  ErrorCode?: unknown;
+}
+
+/** The reply fields every Trading call returns, plus the call's own fields. */
+export interface TradingReplyFields {
+  Ack?: unknown;
+  Errors?: unknown;
+  [fieldName: string]: unknown;
+}
+
+function isXmlElement(
+  candidate: unknown,
+): candidate is Record<string, unknown> {
+  const isObject = typeof candidate == 'object' && candidate != null;
+  return isObject && !Array.isArray(candidate);
+}
+
+/** eBay sends one <Errors> element or several; this lists each one's message. */
+function listTradingErrorMessages(tradingErrors: unknown): string {
+  const errorList: unknown[] = [tradingErrors].flat();
+  const errorMessages: string[] = [];
+
+  for (const tradingError of errorList) {
+    if (isXmlElement(tradingError)) {
+      const errorElement: TradingErrorElement = tradingError;
+      const message = errorElement.LongMessage ?? errorElement.ShortMessage;
+      errorMessages.push(
+        `${String(message)} (code ${String(errorElement.ErrorCode)})`,
+      );
+    }
+  }
+
+  return errorMessages.join('; ');
+}
+
+/** Returns the fields inside <CallNameResponse>, or throws eBay's errors when the call failed. */
+export function pickTradingReply(
+  callName: string,
+  replyXml: string,
+): TradingReplyFields {
+  const parsedReply: unknown = tradingXmlParser.parse(replyXml);
+  let replyElement: unknown = null;
+
+  if (isXmlElement(parsedReply)) {
+    replyElement = parsedReply[`${callName}Response`];
+  }
+
+  if (!isXmlElement(replyElement)) {
+    throw new Error(`eBay returned no ${callName}Response`);
+  }
+
+  const replyFields: TradingReplyFields = replyElement;
+  // Ack is Success, Warning, Failure, or PartialFailure.
+  const hasFailed =
+    replyFields.Ack == 'Failure' || replyFields.Ack == 'PartialFailure';
+
+  if (hasFailed) {
+    throw new Error(
+      `eBay refused ${callName}: ${listTradingErrorMessages(replyFields.Errors)}`,
+    );
+  }
+
+  return replyFields;
+}

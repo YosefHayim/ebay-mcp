@@ -1,6 +1,11 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.5.1/schema.json",
-  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true, "defaultBranch": "main" },
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true,
+    "defaultBranch": "main"
+  },
   "files": {
     "ignoreUnknown": true,
     "includes": ["**"]
@@ -9,18 +14,13 @@
     "enabled": true,
     "indentStyle": "space",
     "indentWidth": 2,
-    "lineWidth": 100
+    "lineWidth": 80
   },
   "javascript": {
     "formatter": {
       "quoteStyle": "single",
       "trailingCommas": "all",
       "semicolons": "always"
-    }
-  },
-  "css": {
-    "parser": {
-      "tailwindDirectives": true
     }
   },
   "assist": {
@@ -50,17 +50,21 @@
         "useNamingConvention": "off",
         "useFilenamingConvention": {
           "level": "warn",
-          "options": { "filenameCases": ["camelCase"] }
+          "options": {
+            "filenameCases": ["kebab-case"]
+          }
         },
         "useImportType": "warn",
         "noMagicNumbers": "off",
         "noCommonJs": "off",
-        "useExportsLast": "warn",
+        "useExportsLast": "off",
         "noIncrementDecrement": "off",
         "noProcessEnv": "warn",
         "noExcessiveLinesPerFile": {
           "level": "warn",
-          "options": { "maxLines": 300 }
+          "options": {
+            "maxLines": 300
+          }
         }
       },
       "correctness": {
@@ -79,6 +83,9 @@
         "useTopLevelRegex": "warn"
       },
       "suspicious": {
+        "noDoubleEquals": "off",
+        "noEqualsToNull": "off",
+        "noVar": "off",
         "noConsole": "warn",
         "noUnknownAttribute": "off",
         "noUnnecessaryConditions": "warn",
@@ -96,99 +103,69 @@
         "noExcessiveCognitiveComplexity": "warn",
         "noExcessiveLinesPerFunction": {
           "level": "warn",
-          "options": { "maxLines": 60 }
+          "options": {
+            "maxLines": 60
+          }
         },
         "noVoid": "off"
       }
     },
     "domains": {
-      "react": "all",
       "test": "all",
       "project": "all"
     }
   },
   "overrides": [
     {
-      "includes": ["site/**"],
-      "linter": {
-        "rules": {
-          "style": {
-            "useFilenamingConvention": "off",
-            "noExcessiveLinesPerFile": "off"
-          },
-          "complexity": {
-            "noExcessiveLinesPerFunction": "off"
-          },
-          "suspicious": {
-            "noConsole": "off"
-          },
-          "security": {
-            "noDangerouslySetInnerHtml": "off"
-          }
-        }
-      }
-    },
-    {
       "includes": [
-        "src/ebay-apis/**/*Schemas.ts",
-        "src/ebay-apis/**/*Tools.ts",
-        "src/auth/tokenManagementTools.ts",
-        "src/server/connectorTools.ts",
-        "src/tool-registry/toolCategories.ts",
-        "src/ebay-openapi-types/**",
-        "src/shared/ebay.ts",
-        "src/shared/ebayEnums.ts",
-        "src/shared/index.ts",
-        "scripts/**",
-        "src/cli/*.ts"
-      ],
-      "linter": {
-        "rules": {
-          "style": {
-            "noExcessiveLinesPerFile": "off"
-          },
-          "complexity": {
-            "noExcessiveLinesPerFunction": "off"
-          },
-          "suspicious": {
-            "noConsole": "off"
-          }
-        }
-      }
-    },
-    {
-      "includes": [
-        "src/shared/credentialFile.ts",
-        "src/shared/environment.ts",
-        "src/shared/mediaAccess.ts",
-        "src/shared/oauthScopes.ts",
-        "src/shared/toolFamilies.ts",
         "src/index.ts",
-        "src/serverHttp.ts",
-        "scripts/**",
-        "src/cli/*.ts",
-        "src/shared/logger.ts",
-        "tests/**"
+        "src/ebay/ebay-client.ts",
+        "src/environment.ts",
+        "src/setup-commands.ts"
       ],
       "linter": {
         "rules": {
           "style": {
             "noProcessEnv": "off"
+          },
+          "suspicious": {
+            "noConsole": "off"
           }
         }
       }
     },
     {
-      "includes": [
-        "src/ebay-openapi-types/**",
-        "src/shared/ebay.ts",
-        "src/shared/ebayEnums.ts",
-        "src/shared/index.ts"
-      ],
+      "includes": ["src/**/*.test.ts"],
+      "linter": {
+        "rules": {
+          "complexity": {
+            "noExcessiveLinesPerFunction": "off"
+          },
+          "style": {
+            "noExcessiveLinesPerFile": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/tools/*-tools.ts"],
+      "linter": {
+        "rules": {
+          "complexity": {
+            "noExcessiveLinesPerFunction": "off"
+          },
+          "style": {
+            "noExcessiveLinesPerFile": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["vitest.config.ts", "eslint.config.js"],
       "linter": {
         "rules": {
           "style": {
-            "useFilenamingConvention": "off"
+            "noDefaultExport": "off"
           }
         }
       }

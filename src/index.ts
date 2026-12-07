@@ -1,148 +1,72 @@
 #!/usr/bin/env node
-import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
-import { validateEnvironmentConfig } from '@/shared/environment.js';
-import { createEbayMcpRuntime, type EbayMcpRuntime } from '@/server/runtime.js';
-import { runDiagnostics } from '@/cli/diagnostics.js';
-import { runSetup } from '@/cli/setup.js';
-import { runSkillsWizard } from '@/cli/skills.js';
-import { getErrorMessage } from '@/shared/errors.js';
-import { serverLogger, getLogPaths, isFileLoggingEnabled } from '@/shared/logger.js';
-import { getCachedUpdateNotice } from '@/shared/version.js';
-import { Effect, Either } from 'effect';
 import process from 'node:process';
+import { serveStdio } from '@modelcontextprotocol/server/stdio';
+import { EbayClient } from './ebay/ebay-client.js';
+import {
+  loadSettingsFile,
+  readCredentials,
+  readIsReadOnly,
+  readSigningKey,
+  readToolFamilyNames,
+} from './environment.js';
+import { createEbayMcpServer } from './server.js';
+import { checkSetup, signInSeller } from './setup-commands.js';
+import { pickToolFamilies } from './tools/tool-families.js';
 
-const args = process.argv.slice(2);
+async function main(): Promise<void> {
+  loadSettingsFile();
+  const credentials = readCredentials();
+  const client = new EbayClient(credentials, readSigningKey());
+  const commandName = process.argv.at(2);
 
-const runCliCommand = async (label: string, command: () => Promise<void>): Promise<void> => {
-  const commandOutcome = await Effect.runPromise(
-    Effect.either(
-      Effect.tryPromise({
-        try: command,
-        catch: (error) => error,
-      }),
-    ),
-  );
+  switch (commandName) {
+    case undefined: {
+      // Read both settings before serving, so a bad name fails at startup.
+      const toolSelection = {
+        toolFamilies: pickToolFamilies(readToolFamilyNames()),
+        isReadOnly: readIsReadOnly(),
+      };
 
-  if (Either.isLeft(commandOutcome)) {
-    serverLogger.error(`${label} failed`, {
-      error: getErrorMessage(commandOutcome.left, String(commandOutcome.left)),
-    });
-    process.exit(1);
-  }
+      function createSessionServer() {
+        return createEbayMcpServer(client, toolSelection);
+      }
 
-  process.exit(0);
-};
-
-if (args.includes('setup')) {
-  await runCliCommand('Setup', runSetup);
-}
-
-if (args.includes('skills')) {
-  await runCliCommand('Skills install', runSkillsWizard);
-}
-
-if (args.includes('diagnose')) {
-  const exportReport = args.includes('--export') || args.includes('-e');
-  await runCliCommand('Diagnostics', () => runDiagnostics(exportReport));
-}
-
-/**
- * eBay API MCP Server
- * Provides access to eBay APIs through Model Context Protocol
- */
-class EbayMcpServer {
-  private runtime: EbayMcpRuntime;
-
-  constructor() {
-    this.runtime = createEbayMcpRuntime({ logToolExecution: true });
-    this.setupErrorHandling();
-  }
-
-  /**
-   * Initialize the API (load tokens from storage)
-   */
-  private async initialize(): Promise<void> {
-    await this.runtime.initializeApi();
-  }
-
-  private setupErrorHandling(): void {
-    process.on('SIGINT', async () => {
-      serverLogger.info('Received SIGINT, shutting down...');
-      await this.runtime.server.close();
-      process.exit(0);
-    });
-  }
-
-  async run(): Promise<void> {
-    serverLogger.info('Starting eBay API MCP Server');
-
-    // stdout is reserved for the MCP protocol, so a TTY update box (used by the
-    // CLIs) can't run here — surface any newer version as a stderr log line.
-    const updateNotice = getCachedUpdateNotice();
-    if (updateNotice) {
-      serverLogger.info(updateNotice);
+      serveStdio(createSessionServer);
+      return;
     }
-
-    // Validate environment configuration
-    const validation = validateEnvironmentConfig();
-
-    // Log informational notices (e.g. proxy auth mode)
-    validation.infos.forEach((notice) => {
-      serverLogger.info(notice);
-    });
-
-    // Log warnings
-    if (validation.warnings.length > 0) {
-      validation.warnings.forEach((warning) => {
-        serverLogger.warn(warning);
-      });
+    // biome-ignore lint/suspicious/noUnnecessaryConditions: biome reads process.argv.at(2) as always undefined; TypeScript types it string | undefined.
+    case 'login': {
+      await signInSeller(client, credentials);
+      return;
     }
+    // biome-ignore lint/suspicious/noUnnecessaryConditions: same false reading of process.argv.at(2) as above.
+    case 'check': {
+      const isHealthy = await checkSetup(client, credentials);
 
-    // Log errors and exit if configuration is invalid
-    if (!validation.isValid) {
-      validation.errors.forEach((error) => {
-        serverLogger.error(error);
-      });
-      serverLogger.error('Please fix the configuration errors and restart the server.');
-      process.exit(1);
+      if (!isHealthy) {
+        process.exitCode = 1;
+      }
+
+      return;
     }
-
-    // Initialize API (load tokens from storage)
-    serverLogger.info('Initializing API client');
-    await this.initialize();
-
-    // Log log file locations if file logging is enabled
-    if (isFileLoggingEnabled()) {
-      const paths = getLogPaths();
-      serverLogger.info('File logging enabled', {
-        logDir: paths.logDir,
-        errorLog: paths.errorLog,
-        combinedLog: paths.combinedLog,
-      });
+    default: {
+      throw new Error(
+        `Unknown command ${commandName}. Use login, check, or nothing to start the server.`,
+      );
     }
-
-    const transport = new StdioServerTransport();
-    await this.runtime.server.connect(transport);
-    serverLogger.info('eBay API MCP Server running on stdio');
   }
 }
 
-// Start the server
-const server = new EbayMcpServer();
-const started = await Effect.runPromise(
-  Effect.either(
-    Effect.tryPromise({
-      try: () => server.run(),
-      catch: (error) => error,
-    }),
-  ),
-);
+try {
+  await main();
+} catch (error) {
+  let startupFailure = 'ebay-mcp failed';
+  const isError = error instanceof Error;
 
-if (Either.isLeft(started)) {
-  const error = started.left;
-  serverLogger.error('Fatal error running server', {
-    error: getErrorMessage(error, String(error)),
-    stack: error instanceof Error ? error.stack : undefined,
-  });
+  if (isError) {
+    startupFailure = error.message;
+  }
+
+  console.error(startupFailure);
   process.exit(1);
 }
