@@ -1,5 +1,13 @@
-import { afterEach, describe, expect, test, vi } from 'vitest';
-import { readCredentials } from './environment.js';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import process from 'node:process';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import {
+  readCredentials,
+  readSigningKey,
+  saveSettings,
+} from './environment.js';
 
 function stubKeys(): void {
   vi.stubEnv('EBAY_CLIENT_ID', 'client-id');
@@ -95,5 +103,87 @@ describe('readCredentials', () => {
     }
 
     expect(read).toThrow('EBAY_ENVIRONMENT must be sandbox or production');
+  });
+});
+
+describe('readSigningKey', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  test('returns null when no key is set', () => {
+    vi.stubEnv('EBAY_SIGNING_KEY_JWE', '');
+    vi.stubEnv('EBAY_SIGNING_PRIVATE_KEY', '');
+
+    expect(readSigningKey()).toBeNull();
+  });
+
+  test('returns both parts of the key', () => {
+    vi.stubEnv('EBAY_SIGNING_KEY_JWE', 'jwe');
+    vi.stubEnv('EBAY_SIGNING_PRIVATE_KEY', 'private-key');
+
+    expect(readSigningKey()).toEqual({ jwe: 'jwe', privateKey: 'private-key' });
+  });
+
+  test('rejects half a key', () => {
+    vi.stubEnv('EBAY_SIGNING_KEY_JWE', 'jwe');
+    vi.stubEnv('EBAY_SIGNING_PRIVATE_KEY', '');
+
+    function read(): void {
+      readSigningKey();
+    }
+
+    expect(read).toThrow('Set both EBAY_SIGNING_KEY_JWE');
+  });
+});
+
+describe('saveSettings', () => {
+  let settingsPath = '';
+
+  beforeEach(async () => {
+    const workFolder = await mkdtemp(path.join(tmpdir(), 'ebay-mcp-'));
+    settingsPath = path.join(workFolder, 'test.settings');
+  });
+
+  afterEach(async () => {
+    vi.unstubAllEnvs();
+    await rm(path.dirname(settingsPath), { recursive: true, force: true });
+  });
+
+  test('replaces a saved line, adds a new one, and keeps the rest', async () => {
+    stubKeys();
+    vi.stubEnv('EBAY_USER_REFRESH_TOKEN', undefined);
+    vi.stubEnv('EBAY_SIGNING_KEY_JWE', undefined);
+    await writeFile(
+      settingsPath,
+      '# eBay keys\nEBAY_CLIENT_ID=client-id\nEBAY_USER_REFRESH_TOKEN=\n',
+    );
+
+    saveSettings(settingsPath, {
+      EBAY_USER_REFRESH_TOKEN: 'v^1.1#i^1#r^1',
+      EBAY_SIGNING_KEY_JWE: 'jwe',
+    });
+
+    expect(await readFile(settingsPath, 'utf8')).toBe(
+      '# eBay keys\nEBAY_CLIENT_ID=client-id\nEBAY_USER_REFRESH_TOKEN="v^1.1#i^1#r^1"\nEBAY_SIGNING_KEY_JWE="jwe"\n',
+    );
+    expect(readCredentials().refreshToken).toBe('v^1.1#i^1#r^1');
+  });
+
+  test('saves a token that Node reads back whole', () => {
+    stubKeys();
+    saveSettings(settingsPath, { EBAY_USER_REFRESH_TOKEN: 'v^1.1#i^1#r^1' });
+    vi.stubEnv('EBAY_USER_REFRESH_TOKEN', undefined);
+    process.loadEnvFile(settingsPath);
+
+    expect(readCredentials().refreshToken).toBe('v^1.1#i^1#r^1');
+  });
+
+  test('rejects a secret with a quote', () => {
+    function save(): void {
+      saveSettings(settingsPath, { EBAY_SIGNING_KEY_JWE: 'a"b' });
+    }
+
+    expect(save).toThrow('EBAY_SIGNING_KEY_JWE cannot be saved');
   });
 });

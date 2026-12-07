@@ -1,352 +1,329 @@
-// biome-ignore-all lint/style/noExcessiveLinesPerFile: token and call handling stay in one client
 import { Buffer } from 'node:buffer';
-import type { McpServer } from '@modelcontextprotocol/server';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import path from 'node:path';
 
-import type { EbayCredentials } from './environment.js';
-import { SellInventoryApi } from './sell-inventory-api.js';
+import {
+  createCodeExchangeRequest,
+  createSavedToken,
+  createTokenRequest,
+  pickRefreshToken,
+  type SavedToken,
+  type TokenKind,
+} from './ebay-access-token.js';
+import {
+  createSignatureHeaders,
+  type SignatureHeaders,
+} from './ebay-signature.js';
+import {
+  type EbayCredentials,
+  readDownloadFolder,
+  type SigningKey,
+} from './environment.js';
 
-interface CachedToken {
-  accessToken: string;
-  expiresAtMilliseconds: number;
-}
+const TOKEN_PATH = '/identity/v1/oauth2/token';
 
-export type TokenKind = 'application' | 'user';
+// Matches the file name in: attachment; filename="report.tsv"
+const FILE_NAME_PATTERN = /filename="?([^";]+)"?/i;
 
-export interface RouteField {
-  name: string;
-  kind: string;
-  place: string;
-  required: boolean;
-  description: string;
-  minimum?: number;
-  maximum?: number;
-}
+type QueryField = string | number | boolean | undefined;
 
-export interface EbayRoute {
-  toolName: string;
-  description: string;
-  method: string;
-  host: string;
-  path: string;
-  tokenKind: TokenKind;
-  fields: RouteField[];
-  sendsDocument: boolean;
-  documentRequired: boolean;
-  contentType: string | null;
-}
-
-export interface EbayCall {
+export interface EbayRequest {
   method: string;
   path: string;
   tokenKind: TokenKind;
-  host: string;
-  document: unknown | null;
-  headerFields: Record<string, string> | null;
+  host?: string;
+  query?: Record<string, QueryField>;
+  document?: unknown;
+  extraHeaders?: Record<string, string>;
+}
+
+export interface FileUpload {
+  filePath: string;
+  /** The multipart field that holds the file, or null to send the raw bytes. */
+  formFieldName: string | null;
+  formFields?: Record<string, string>;
+}
+
+async function fetchEbayReply(
+  url: URL,
+  fetchSettings: RequestInit,
+  callName: string,
+): Promise<Response> {
+  let ebayReply: Response;
+
+  try {
+    ebayReply = await fetch(url, fetchSettings);
+  } catch (error) {
+    throw new Error(`eBay request failed for ${callName}`, { cause: error });
+  }
+
+  if (!ebayReply.ok) {
+    const failureReason = await ebayReply.text();
+    throw new Error(
+      `eBay returned ${ebayReply.status} for ${callName}: ${failureReason}`,
+    );
+  }
+
+  return ebayReply;
+}
+
+async function readEbayDocument(
+  ebayReply: Response,
+  callName: string,
+): Promise<unknown> {
+  const serializedReply = await ebayReply.text();
+  const isEmptyReply = serializedReply == '';
+
+  if (isEmptyReply) {
+    return null;
+  }
+
+  try {
+    return JSON.parse(serializedReply) as unknown;
+  } catch (error) {
+    throw new Error(`eBay returned unreadable JSON for ${callName}`, {
+      cause: error,
+    });
+  }
+}
+
+function addQueryFields(url: URL, query: Record<string, QueryField>): void {
+  for (const [fieldName, fieldSetting] of Object.entries(query)) {
+    const isFieldGiven = fieldSetting != null;
+
+    if (isFieldGiven) {
+      url.searchParams.set(fieldName, String(fieldSetting));
+    }
+  }
+}
+
+function pickDownloadFileName(
+  ebayReply: Response,
+  fallbackFileName: string,
+): string {
+  const disposition = ebayReply.headers.get('content-disposition') ?? '';
+  const suggestedFileName = FILE_NAME_PATTERN.exec(disposition)?.[1];
+  const hasSuggestedFileName = suggestedFileName != null;
+
+  if (hasSuggestedFileName) {
+    return suggestedFileName;
+  }
+
+  return fallbackFileName;
 }
 
 export class EbayClient {
-  readonly inventory: SellInventoryApi;
-  private applicationToken: CachedToken | null = null;
-  private userToken: CachedToken | null = null;
+  private readonly savedTokens = new Map<TokenKind, SavedToken>();
   private readonly credentials: EbayCredentials;
+  private readonly signingKey: SigningKey | null;
   private readonly currentTimeMilliseconds: () => number;
 
-  constructor(credentials: EbayCredentials, currentTimeMilliseconds: () => number = Date.now) {
+  constructor(
+    credentials: EbayCredentials,
+    signingKey: SigningKey | null = null,
+    currentTimeMilliseconds: () => number = Date.now,
+  ) {
     this.credentials = credentials;
+    this.signingKey = signingKey;
     this.currentTimeMilliseconds = currentTimeMilliseconds;
-    this.inventory = new SellInventoryApi(this);
   }
 
-  readonly registerTools = (server: McpServer): void => {
-    this.inventory.register(server);
-  };
-
-  readonly isSandbox = (): boolean => {
+  isSandbox(): boolean {
     const isSandboxSite = this.credentials.site == 'sandbox';
     return isSandboxSite;
-  };
+  }
 
-  readonly getJson = async <Document = unknown>(
-    path: string,
-    tokenKind: TokenKind,
-  ): Promise<Document> => {
-    const document = await this.sendJson({
-      method: 'GET',
-      path,
-      tokenKind,
-      host: 'api',
-      document: null,
-      headerFields: null,
+  async sendRequest(ebayRequest: EbayRequest): Promise<unknown> {
+    let requestBytes: Uint8Array<ArrayBuffer> | null = null;
+    const mediaTypeHeaders: Record<string, string> = {};
+    const hasDocument = ebayRequest.document != null;
+
+    if (hasDocument) {
+      requestBytes = Buffer.from(JSON.stringify(ebayRequest.document));
+      mediaTypeHeaders['Content-Type'] = 'application/json';
+    }
+
+    const ebayReply = await this.sendSignedRequest(
+      ebayRequest,
+      mediaTypeHeaders,
+      requestBytes,
+    );
+    return readEbayDocument(ebayReply, ebayRequest.path);
+  }
+
+  /** Sends a local file and returns eBay's JSON, or the Location of what it created. */
+  async uploadFile(
+    ebayRequest: EbayRequest,
+    fileUpload: FileUpload,
+  ): Promise<unknown> {
+    const fileBytes = await readFile(fileUpload.filePath);
+    let requestBytes: Uint8Array<ArrayBuffer> = fileBytes;
+    let mediaType = 'application/octet-stream';
+    const { formFieldName } = fileUpload;
+    const isMultipart = formFieldName != null;
+
+    if (isMultipart) {
+      const uploadForm = new FormData();
+
+      for (const [fieldName, formFieldSetting] of Object.entries(
+        fileUpload.formFields ?? {},
+      )) {
+        uploadForm.set(fieldName, formFieldSetting);
+      }
+
+      const fileName = path.basename(fileUpload.filePath);
+      uploadForm.set(formFieldName, new Blob([fileBytes]), fileName);
+
+      // Response turns the form into bytes and picks the multipart boundary.
+      const encodedForm = new Response(uploadForm);
+      requestBytes = new Uint8Array(await encodedForm.arrayBuffer());
+      mediaType = encodedForm.headers.get('content-type') ?? mediaType;
+    }
+
+    const ebayReply = await this.sendSignedRequest(
+      ebayRequest,
+      { 'Content-Type': mediaType },
+      requestBytes,
+    );
+    const ebayDocument = await readEbayDocument(ebayReply, ebayRequest.path);
+    const createdLocation = ebayReply.headers.get('location');
+    const hasOnlyLocation = ebayDocument == null && createdLocation != null;
+
+    if (hasOnlyLocation) {
+      return { location: createdLocation };
+    }
+
+    return ebayDocument;
+  }
+
+  /** Saves eBay's file in EBAY_DOWNLOAD_FOLDER and returns where it went. */
+  async downloadFile(
+    ebayRequest: EbayRequest,
+    fallbackFileName: string,
+  ): Promise<string> {
+    const downloadFolder = readDownloadFolder();
+    const isDownloadFolderMissing = downloadFolder == null;
+
+    if (isDownloadFolderMissing) {
+      throw new Error('EBAY_DOWNLOAD_FOLDER is missing');
+    }
+
+    const ebayReply = await this.sendSignedRequest(
+      ebayRequest,
+      { Accept: '*/*' },
+      null,
+    );
+    // basename keeps a hostile name such as ../../x inside the folder.
+    const fileName = path.basename(
+      pickDownloadFileName(ebayReply, fallbackFileName),
+    );
+    const filePath = path.resolve(downloadFolder, fileName);
+    const fileBytes = new Uint8Array(await ebayReply.arrayBuffer());
+
+    await mkdir(downloadFolder, { recursive: true });
+    await writeFile(filePath, fileBytes);
+    return filePath;
+  }
+
+  /** Trades the code from eBay's sign-in page for a long-lived refresh token. */
+  async exchangeAuthorizationCode(
+    authorizationCode: string,
+    ruName: string,
+  ): Promise<string> {
+    const tokenUrl = this.createEndpointUrl('api', TOKEN_PATH);
+    const tokenRequest = createCodeExchangeRequest(
+      this.credentials,
+      authorizationCode,
+      ruName,
+    );
+    const ebayReply = await fetchEbayReply(
+      tokenUrl,
+      tokenRequest,
+      'the sign-in code exchange',
+    );
+    const tokenReply = await readEbayDocument(ebayReply, TOKEN_PATH);
+    return pickRefreshToken(tokenReply);
+  }
+
+  private async sendSignedRequest(
+    ebayRequest: EbayRequest,
+    mediaTypeHeaders: Record<string, string>,
+    requestBytes: Uint8Array<ArrayBuffer> | null,
+  ): Promise<Response> {
+    const accessToken = await this.getAccessToken(ebayRequest.tokenKind);
+    const url = this.createEndpointUrl(
+      ebayRequest.host ?? 'api',
+      ebayRequest.path,
+    );
+    const { query } = ebayRequest;
+    const hasQuery = query != null;
+
+    if (hasQuery) {
+      addQueryFields(url, query);
+    }
+
+    let signatureHeaders: SignatureHeaders | null = null;
+    const hasSigningKey = this.signingKey != null;
+
+    if (hasSigningKey) {
+      signatureHeaders = createSignatureHeaders(
+        this.signingKey,
+        { method: ebayRequest.method, url, requestBytes },
+        Math.floor(this.currentTimeMilliseconds() / 1000),
+      );
+    }
+
+    const headers = new Headers({
+      Accept: 'application/json',
+      'Accept-Language': this.credentials.contentLanguage,
+      Authorization: `Bearer ${accessToken}`,
+      'Content-Language': this.credentials.contentLanguage,
+      'X-EBAY-C-MARKETPLACE-ID': this.credentials.marketplaceId,
+      ...mediaTypeHeaders,
+      ...ebayRequest.extraHeaders,
+      ...signatureHeaders,
     });
-    return document as Document;
-  };
+    const fetchSettings: RequestInit = { method: ebayRequest.method, headers };
+    const hasRequestBytes = requestBytes != null;
 
-  readonly sendJson = async (call: EbayCall): Promise<unknown> => {
-    const token = await this.readToken(call.tokenKind);
-    const url = this.endpoint(call.path, call.host);
-    const headers = new Headers();
-
-    headers.set('Accept', 'application/json');
-    headers.set('Authorization', `Bearer ${token}`);
-    headers.set('Content-Language', this.credentials.contentLanguage);
-    headers.set('X-EBAY-C-MARKETPLACE-ID', this.credentials.marketplaceId);
-
-    const { headerFields } = call;
-
-    if (headerFields != null) {
-      for (const name of Object.keys(headerFields)) {
-        const value = headerFields[name];
-
-        if (value != null) {
-          headers.set(name, value);
-        }
-      }
+    if (hasRequestBytes) {
+      fetchSettings.body = requestBytes;
     }
 
-    const init: RequestInit = { method: call.method, headers };
-    const sentDocument = call.document;
+    return fetchEbayReply(url, fetchSettings, ebayRequest.path);
+  }
 
-    if (sentDocument != null) {
-      headers.set('Content-Type', 'application/json');
-      init.body = JSON.stringify(sentDocument);
+  private createEndpointUrl(host: string, endpointPath: string): URL {
+    if (this.isSandbox()) {
+      return new URL(`https://${host}.sandbox.ebay.com${endpointPath}`);
     }
 
-    var ebayReply: Response;
+    return new URL(`https://${host}.ebay.com${endpointPath}`);
+  }
 
-    try {
-      ebayReply = await fetch(url, init);
-    } catch (error) {
-      throw new Error(`eBay request failed for ${call.path}`, { cause: error });
+  private async getAccessToken(tokenKind: TokenKind): Promise<string> {
+    const savedToken = this.savedTokens.get(tokenKind);
+    const isSavedTokenFresh =
+      savedToken != null &&
+      this.currentTimeMilliseconds() < savedToken.expiresAtMilliseconds;
+
+    if (isSavedTokenFresh) {
+      return savedToken.accessToken;
     }
 
-    if (ebayReply.ok == false) {
-      let failureText: string;
+    const tokenUrl = this.createEndpointUrl('api', TOKEN_PATH);
+    const ebayReply = await fetchEbayReply(
+      tokenUrl,
+      createTokenRequest(this.credentials, tokenKind),
+      'the token request',
+    );
+    const tokenReply = await readEbayDocument(ebayReply, 'the token request');
+    const freshToken = createSavedToken(
+      tokenReply,
+      this.currentTimeMilliseconds(),
+    );
 
-      try {
-        failureText = await ebayReply.text();
-      } catch (error) {
-        throw new Error(`eBay returned ${ebayReply.status} and no error text`, { cause: error });
-      }
-
-      throw new Error(`eBay returned ${ebayReply.status} for ${call.path}: ${failureText}`);
-    }
-
-    if (ebayReply.status == 204) {
-      return null;
-    }
-
-    try {
-      const document: unknown = await ebayReply.json();
-      return document;
-    } catch (error) {
-      throw new Error(`eBay returned unreadable JSON for ${call.path}`, { cause: error });
-    }
-  };
-
-  private readonly endpoint = (path: string, host: string): string => {
-    const isSandboxSite = this.isSandbox();
-
-    if (isSandboxSite) {
-      return `https://${host}.sandbox.ebay.com${path}`;
-    }
-
-    return `https://${host}.ebay.com${path}`;
-  };
-
-  private readonly readToken = async (tokenKind: TokenKind): Promise<string> => {
-    const cachedAccessToken = this.freshAccessToken(tokenKind);
-
-    if (this.isAccessToken(cachedAccessToken)) {
-      return cachedAccessToken;
-    }
-
-    const fetchedToken = await this.requestToken(tokenKind);
-    this.saveToken(tokenKind, fetchedToken);
-    return fetchedToken.accessToken;
-  };
-
-  private readonly cachedTokenFor = (tokenKind: TokenKind): CachedToken | null => {
-    const isApplication = tokenKind == 'application';
-
-    if (isApplication) {
-      return this.applicationToken;
-    }
-
-    return this.userToken;
-  };
-
-  private readonly saveToken = (tokenKind: TokenKind, cachedToken: CachedToken): void => {
-    const isApplication = tokenKind == 'application';
-
-    if (isApplication) {
-      this.applicationToken = cachedToken;
-      return;
-    }
-
-    this.userToken = cachedToken;
-  };
-
-  private readonly isAccessToken = (token: string | null): token is string => {
-    const isMissing = token == null;
-    return isMissing == false;
-  };
-
-  private readonly freshAccessToken = (tokenKind: TokenKind): string | null => {
-    const cachedToken = this.cachedTokenFor(tokenKind);
-
-    const isMissing = cachedToken == null;
-    if (isMissing) {
-      return null;
-    }
-
-    const now = this.currentTimeMilliseconds();
-
-    const isExpired = now >= cachedToken.expiresAtMilliseconds;
-    if (isExpired) {
-      return null;
-    }
-
-    return cachedToken.accessToken;
-  };
-
-  private readonly requestToken = async (tokenKind: TokenKind): Promise<CachedToken> => {
-    const tokenUrl = this.endpoint('/identity/v1/oauth2/token', 'api');
-    const form = this.tokenForm(tokenKind);
-    const headers = this.tokenHeaders();
-    var tokenReply: Response;
-
-    try {
-      tokenReply = await fetch(tokenUrl, {
-        method: 'POST',
-        headers,
-        body: form,
-      });
-    } catch (error) {
-      throw new Error('eBay token request failed', { cause: error });
-    }
-
-    const isOk = tokenReply.ok;
-
-    if (isOk == false) {
-      let failureText: string;
-
-      try {
-        failureText = await tokenReply.text();
-      } catch (error) {
-        throw new Error(`eBay returned ${tokenReply.status} and no error text`, { cause: error });
-      }
-
-      throw new Error(`eBay returned ${tokenReply.status} for the token request: ${failureText}`);
-    }
-
-    var tokenDocument: unknown;
-
-    try {
-      tokenDocument = await tokenReply.json();
-    } catch (error) {
-      throw new Error('eBay returned unreadable JSON for the token request', { cause: error });
-    }
-
-    return this.cachedToken(tokenDocument);
-  };
-
-  private readonly tokenForm = (tokenKind: TokenKind): string => {
-    const isApplication = tokenKind == 'application';
-
-    if (isApplication) {
-      const scope = encodeURIComponent('https://api.ebay.com/oauth/api_scope');
-      return `grant_type=client_credentials&scope=${scope}`;
-    }
-
-    const { refreshToken } = this.credentials;
-
-    const isMissing = refreshToken == null;
-    if (isMissing) {
-      throw new Error('EBAY_USER_REFRESH_TOKEN is missing');
-    }
-
-    const encodedRefreshToken = encodeURIComponent(refreshToken);
-    return `grant_type=refresh_token&refresh_token=${encodedRefreshToken}`;
-  };
-
-  private readonly tokenHeaders = (): Headers => {
-    const pair = `${this.credentials.clientId}:${this.credentials.clientSecret}`;
-    const pairBytes = Buffer.from(pair, 'utf8');
-    const encodedPair = pairBytes.toString('base64');
-    const headers = new Headers();
-    headers.set('Authorization', `Basic ${encodedPair}`);
-    headers.set('Content-Type', 'application/x-www-form-urlencoded');
-    return headers;
-  };
-
-  private readonly cachedToken = (document: unknown): CachedToken => {
-    const accessToken = this.readAccessToken(document);
-    const expiresInSeconds = this.readExpiresInSeconds(document);
-    const slackSeconds = 60;
-    const remainingSeconds = expiresInSeconds - slackSeconds;
-
-    const isTooShort = remainingSeconds < 1;
-    const lifetimeSeconds = isTooShort ? 1 : remainingSeconds;
-    const millisecondsPerSecond = 1000;
-    const lifetimeMilliseconds = lifetimeSeconds * millisecondsPerSecond;
-    const now = this.currentTimeMilliseconds();
-
-    return {
-      accessToken,
-      expiresAtMilliseconds: now + lifetimeMilliseconds,
-    };
-  };
-
-  private readonly readAccessToken = (document: unknown): string => {
-    const tokenDocument = this.tokenRecord(document);
-    const { access_token: accessToken } = tokenDocument;
-
-    const isToken = typeof accessToken == 'string';
-    if (isToken == false) {
-      throw new Error('eBay did not return an access token');
-    }
-
-    const isEmpty = accessToken == '';
-    if (isEmpty) {
-      throw new Error('eBay did not return an access token');
-    }
-
-    return accessToken;
-  };
-
-  private readonly readExpiresInSeconds = (document: unknown): number => {
-    const tokenDocument = this.tokenRecord(document);
-    const { expires_in: expiresIn } = tokenDocument;
-
-    const isNumber = typeof expiresIn == 'number';
-    if (isNumber == false) {
-      throw new Error('eBay did not return expires_in');
-    }
-
-    const isPositive = expiresIn > 0;
-    if (isPositive == false) {
-      throw new Error('eBay did not return expires_in');
-    }
-
-    return expiresIn;
-  };
-
-  private readonly tokenRecord = (document: unknown): Record<string, unknown> => {
-    const isMissing = document == null;
-    if (isMissing) {
-      throw new Error('eBay did not return an access token');
-    }
-
-    const isArray = Array.isArray(document);
-    if (isArray) {
-      throw new Error('eBay did not return an access token');
-    }
-
-    const isObject = typeof document == 'object';
-    if (isObject == false) {
-      throw new Error('eBay did not return an access token');
-    }
-
-    return document as Record<string, unknown>;
-  };
+    this.savedTokens.set(tokenKind, freshToken);
+    return freshToken.accessToken;
+  }
 }

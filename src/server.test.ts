@@ -1,176 +1,276 @@
-import { describe, expect, test } from 'vitest';
+import {
+  InMemoryTransport,
+  LATEST_PROTOCOL_VERSION,
+  type JSONRPCMessage,
+} from '@modelcontextprotocol/server';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 
-import type { EbayRoute } from './ebay-client.js';
-import { ebayRoutes } from './ebay-routes.js';
-import { fillRoutePath } from './server.js';
+import { EbayClient } from './ebay-client.js';
+import type { EbayCredentials } from './environment.js';
+import { createEbayMcpServer } from './server.js';
 
-const listItems: EbayRoute = {
-  toolName: 'ebay_get_inventory_items',
-  description: 'List inventory items.',
-  method: 'GET',
-  host: 'api',
-  path: '/sell/inventory/v1/inventory_item',
-  tokenKind: 'user',
-  fields: [
-    {
-      name: 'limit',
-      kind: 'string',
-      place: 'query',
-      required: false,
-      description: '',
-    },
-    {
-      name: 'offset',
-      kind: 'string',
-      place: 'query',
-      required: false,
-      description: '',
-    },
-  ],
-  sendsDocument: false,
-  documentRequired: false,
-  contentType: null,
+const credentials: EbayCredentials = {
+  clientId: 'client-id',
+  clientSecret: 'client-secret',
+  site: 'sandbox',
+  refreshToken: 'refresh-token',
+  marketplaceId: 'EBAY_US',
+  contentLanguage: 'en-US',
 };
 
-const getItem: EbayRoute = {
-  toolName: 'ebay_get_inventory_item',
-  description: 'Get one inventory item.',
-  method: 'GET',
-  host: 'api',
-  path: '/sell/inventory/v1/inventory_item/{sku}',
-  tokenKind: 'user',
-  fields: [
-    {
-      name: 'sku',
-      kind: 'string',
-      place: 'path',
-      required: true,
-      description: '',
-    },
-  ],
-  sendsDocument: false,
-  documentRequired: false,
-  contentType: null,
-};
-
-function findRoute(toolName: string): EbayRoute {
-  function matches(candidate: EbayRoute): boolean {
-    return candidate.toolName == toolName;
-  }
-
-  const found = ebayRoutes.find(matches);
-  const isMissing = found == null;
-
-  if (isMissing) {
-    throw new Error(`${toolName} is missing`);
-  }
-
-  return found;
+interface McpConnection {
+  sendMcpRequest: (
+    method: string,
+    fields: Record<string, unknown>,
+  ) => Promise<unknown>;
 }
 
-describe('fillRoutePath', () => {
-  test('adds the query fields that were provided', () => {
-    const path = fillRoutePath(listItems, { limit: '50', offset: '100' });
+async function connectToEbayServer(): Promise<McpConnection> {
+  const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
+  const pendingReplies = new Map<
+    string | number,
+    (reply: JSONRPCMessage) => void
+  >();
+  let nextRequestId = 1;
 
-    expect(path).toBe('/sell/inventory/v1/inventory_item?limit=50&offset=100');
-  });
+  clientSide.onmessage = function deliverReply(reply) {
+    const isRequestReply = 'id' in reply;
 
-  test('omits a query when every field is missing', () => {
-    const path = fillRoutePath(listItems, {});
-
-    expect(path).toBe('/sell/inventory/v1/inventory_item');
-  });
-
-  test('encodes a path field', () => {
-    const sku = 'ABC 123/4';
-    const path = fillRoutePath(getItem, { sku });
-    const encodedSku = encodeURIComponent(sku);
-
-    expect(path).toBe(`/sell/inventory/v1/inventory_item/${encodedSku}`);
-  });
-
-  test('rejects a missing path field', () => {
-    function readPath(): string {
-      return fillRoutePath(getItem, { sku: '' });
+    if (!isRequestReply) {
+      return;
     }
 
-    expect(readPath).toThrow('sku is missing');
-  });
-});
+    const replyId = reply.id;
+    const hasReplyId = replyId != null;
 
-describe('ebayRoutes', () => {
-  test('names each call once, in snake case', () => {
-    function toolName(route: EbayRoute): string {
-      return route.toolName;
+    if (hasReplyId) {
+      pendingReplies.get(replyId)?.(reply);
+    }
+  };
+
+  const server = createEbayMcpServer(new EbayClient(credentials));
+  await server.connect(serverSide);
+  await clientSide.start();
+
+  async function sendMcpRequest(
+    method: string,
+    fields: Record<string, unknown>,
+  ) {
+    const requestId = nextRequestId;
+    nextRequestId += 1;
+
+    const replyArrived = new Promise<JSONRPCMessage>(
+      function waitForReply(resolveReply) {
+        pendingReplies.set(requestId, resolveReply);
+      },
+    );
+
+    await clientSide.send({
+      jsonrpc: '2.0',
+      id: requestId,
+      method,
+      params: fields,
+    });
+    return replyArrived;
+  }
+
+  await sendMcpRequest('initialize', {
+    protocolVersion: LATEST_PROTOCOL_VERSION,
+    capabilities: {},
+    clientInfo: { name: 'test', version: '1.0.0' },
+  });
+  await clientSide.send({
+    jsonrpc: '2.0',
+    method: 'notifications/initialized',
+  });
+
+  return { sendMcpRequest };
+}
+
+function stubEbayFetch(ebayDocument: unknown): Request[] {
+  const calls: Request[] = [];
+
+  function replyToFetch(
+    requestUrl: RequestInfo | URL,
+    fetchSettings?: RequestInit,
+  ): Promise<Response> {
+    const request = new Request(requestUrl, fetchSettings);
+    calls.push(request);
+
+    const isTokenCall = request.url.endsWith('/identity/v1/oauth2/token');
+
+    if (isTokenCall) {
+      return Promise.resolve(
+        Response.json({ access_token: 'user-token', expires_in: 7200 }),
+      );
     }
 
-    const names = ebayRoutes.map(toolName);
-    const unique = new Set(names);
+    return Promise.resolve(Response.json(ebayDocument));
+  }
 
-    expect(unique.size).toBe(names.length);
+  vi.stubGlobal('fetch', replyToFetch);
+  return calls;
+}
 
-    const toolAlphabet = 'abcdefghijklmnopqrstuvwxyz0123456789_';
-
-    function isToolName(name: string): boolean {
-      const isPrefixed = name.startsWith('ebay_');
-
-      if (isPrefixed == false) {
-        return false;
-      }
-
-      const isShort = name.length <= 64;
-
-      if (isShort == false) {
-        return false;
-      }
-
-      const rest = name.slice('ebay_'.length);
-
-      function isAllowed(character: string): boolean {
-        return toolAlphabet.includes(character);
-      }
-
-      for (const character of rest) {
-        const isPlain = isAllowed(character);
-
-        if (isPlain == false) {
-          return false;
-        }
-      }
-
-      return rest != '';
-    }
-
-    expect(names.every(isToolName)).toBe(true);
+describe('eBay MCP server', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
-  test('keeps the application rate limit on the api host', () => {
-    const route = findRoute('ebay_get_rate_limits');
+  test('lists ping and the 359 eBay tools once each', async () => {
+    const connection = await connectToEbayServer();
 
-    expect(route.method).toBe('GET');
-    expect(route.host).toBe('api');
-    expect(route.tokenKind).toBe('application');
-    expect(route.path).toBe('/developer/analytics/v1_beta/rate_limit/');
+    const listReply = await connection.sendMcpRequest('tools/list', {});
+
+    const { tools } = (listReply as { result: { tools: { name: string }[] } })
+      .result;
+    const toolNames = tools.map(function pickToolName(tool) {
+      return tool.name;
+    });
+    expect(toolNames).toHaveLength(360);
+    expect(new Set(toolNames).size).toBe(360);
+    expect(toolNames).toContain('ebay_ping');
+    expect(toolNames).toContain('ebay_get_inventory_item');
+    expect(toolNames).toContain('ebay_account_get_return_policies');
+    expect(toolNames).toContain('ebay_metadata_get_return_policies');
   });
 
-  test('asks for a user token on the user rate limit', () => {
-    const route = findRoute('ebay_get_user_rate_limits');
+  test('marks reads as read-only and deletes as destructive', async () => {
+    const connection = await connectToEbayServer();
 
-    expect(route.tokenKind).toBe('user');
-    expect(route.path).toBe('/developer/analytics/v1_beta/user_rate_limit/');
+    const listReply = await connection.sendMcpRequest('tools/list', {});
+
+    const { tools } = (
+      listReply as {
+        result: { tools: { name: string; annotations?: unknown }[] };
+      }
+    ).result;
+    const readTool = tools.find(function isGetInventoryItem(tool) {
+      return tool.name == 'ebay_get_inventory_item';
+    });
+    const deleteTool = tools.find(function isDeleteInventoryItem(tool) {
+      return tool.name == 'ebay_delete_inventory_item';
+    });
+    expect(readTool?.annotations).toEqual({ readOnlyHint: true });
+    expect(deleteTool?.annotations).toEqual({
+      readOnlyHint: false,
+      destructiveHint: true,
+      idempotentHint: true,
+    });
   });
 
-  test('keeps the inventory item path', () => {
-    const route = findRoute('ebay_get_inventory_item');
+  test('gets an inventory item with the SKU encoded in the path', async () => {
+    const calls = stubEbayFetch({ sku: 'ABC 123/4' });
+    const connection = await connectToEbayServer();
 
-    expect(route.tokenKind).toBe('user');
-    expect(route.path).toBe('/sell/inventory/v1/inventory_item/{sku}');
+    const callReply = await connection.sendMcpRequest('tools/call', {
+      name: 'ebay_get_inventory_item',
+      arguments: { sku: 'ABC 123/4' },
+    });
+
+    const [, itemCall] = calls;
+    expect(itemCall?.method).toBe('GET');
+    expect(itemCall?.url).toBe(
+      'https://api.sandbox.ebay.com/sell/inventory/v1/inventory_item/ABC%20123%2F4',
+    );
+    expect(itemCall?.headers.get('Authorization')).toBe('Bearer user-token');
+    expect(callReply).toMatchObject({
+      result: {
+        content: [{ type: 'text', text: '{\n  "sku": "ABC 123/4"\n}' }],
+      },
+    });
   });
 
-  test('calls key management on apiz', () => {
-    const route = findRoute('ebay_get_signing_keys');
+  test('puts the inventory item as a JSON document', async () => {
+    const calls = stubEbayFetch(null);
+    const connection = await connectToEbayServer();
+    const inventoryItem = { condition: 'NEW' };
 
-    expect(route.host).toBe('apiz');
-    expect(route.tokenKind).toBe('application');
+    await connection.sendMcpRequest('tools/call', {
+      name: 'ebay_create_or_replace_inventory_item',
+      arguments: { sku: 'shoe-1', inventoryItem },
+    });
+
+    const [, saveCall] = calls;
+    expect(saveCall?.method).toBe('PUT');
+    expect(saveCall?.url).toBe(
+      'https://api.sandbox.ebay.com/sell/inventory/v1/inventory_item/shoe-1',
+    );
+    expect(saveCall?.headers.get('Content-Type')).toBe('application/json');
+    expect(await saveCall?.text()).toBe('{"condition":"NEW"}');
+  });
+
+  test('sends only the offer filters that were given', async () => {
+    const calls = stubEbayFetch({ offers: [] });
+    const connection = await connectToEbayServer();
+
+    await connection.sendMcpRequest('tools/call', {
+      name: 'ebay_get_offers',
+      arguments: { sku: 'shoe-1', marketplaceId: 'EBAY_US', limit: '10' },
+    });
+
+    const [, offerCall] = calls;
+    expect(offerCall?.url).toBe(
+      'https://api.sandbox.ebay.com/sell/inventory/v1/offer?limit=10&marketplace_id=EBAY_US&sku=shoe-1',
+    );
+  });
+
+  test('rejects a call without the required SKU', async () => {
+    const calls = stubEbayFetch({});
+    const connection = await connectToEbayServer();
+
+    const callReply = await connection.sendMcpRequest('tools/call', {
+      name: 'ebay_get_inventory_item',
+      arguments: {},
+    });
+
+    expect(callReply).toMatchObject({ result: { isError: true } });
+    expect(calls).toHaveLength(0);
+  });
+
+  test('sends snake case query names for camel case arguments', async () => {
+    const calls = stubEbayFetch({ tasks: [] });
+    const connection = await connectToEbayServer();
+
+    await connection.sendMcpRequest('tools/call', {
+      name: 'ebay_get_order_tasks',
+      arguments: { feedType: 'LMS_ORDER_REPORT', lookBackDays: '7' },
+    });
+
+    const [, taskCall] = calls;
+    expect(taskCall?.url).toBe(
+      'https://api.sandbox.ebay.com/sell/feed/v1/order_task?feed_type=LMS_ORDER_REPORT&look_back_days=7',
+    );
+  });
+
+  test('calls the apiz host for payment disputes', async () => {
+    const calls = stubEbayFetch({});
+    const connection = await connectToEbayServer();
+
+    await connection.sendMcpRequest('tools/call', {
+      name: 'ebay_get_payment_dispute',
+      arguments: { paymentDisputeId: 'dispute-1' },
+    });
+
+    const [, disputeCall] = calls;
+    expect(disputeCall?.url).toBe(
+      'https://apiz.sandbox.ebay.com/sell/fulfillment/v1/payment_dispute/dispute-1',
+    );
+  });
+
+  test('asks for an application token for public taxonomy calls', async () => {
+    const calls = stubEbayFetch({ categoryTreeId: '0' });
+    const connection = await connectToEbayServer();
+
+    await connection.sendMcpRequest('tools/call', {
+      name: 'ebay_get_default_category_tree_id',
+      arguments: { marketplaceId: 'EBAY_US' },
+    });
+
+    const [tokenCall, treeCall] = calls;
+    expect(await tokenCall?.text()).toContain('grant_type=client_credentials');
+    expect(treeCall?.url).toBe(
+      'https://api.sandbox.ebay.com/commerce/taxonomy/v1/get_default_category_tree_id?marketplace_id=EBAY_US',
+    );
   });
 });

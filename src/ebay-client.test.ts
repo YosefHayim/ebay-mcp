@@ -1,7 +1,17 @@
 import { Buffer } from 'node:buffer';
-import { afterEach, describe, expect, test, vi } from 'vitest';
+import { generateKeyPairSync } from 'node:crypto';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import type { TokenKind } from './ebay-access-token.js';
 import { EbayClient } from './ebay-client.js';
 import type { EbayCredentials } from './environment.js';
+
+// Matches the start of a SHA-256 Content-Digest header: sha-256=:
+const CONTENT_DIGEST_PATTERN = /^sha-256=:/;
+// Matches the start of a Signature header: sig1=:
+const SIGNATURE_PATTERN = /^sig1=:/;
 
 const credentials: EbayCredentials = {
   clientId: 'client-id',
@@ -12,32 +22,50 @@ const credentials: EbayCredentials = {
   contentLanguage: 'en-US',
 };
 
+function getEbayDocument(
+  client: EbayClient,
+  endpointPath: string,
+  tokenKind: TokenKind,
+): Promise<unknown> {
+  return client.sendRequest({
+    method: 'GET',
+    path: endpointPath,
+    tokenKind,
+  });
+}
+
 const RATE_LIMIT_PATH = '/developer/analytics/v1_beta/rate_limit/';
 const USER_RATE_LIMIT_PATH = '/developer/analytics/v1_beta/user_rate_limit/';
 
-function tokenReply(accessToken = 'app-token', expiresIn = 7200): Response {
+function createTokenReply(
+  accessToken = 'app-token',
+  expiresIn = 7200,
+): Response {
   const document = { access_token: accessToken, expires_in: expiresIn };
-  const replyText = JSON.stringify(document);
-  return new Response(replyText, {
+  const serializedDocument = JSON.stringify(document);
+  return new Response(serializedDocument, {
     status: 200,
     headers: { 'Content-Type': 'application/json' },
   });
 }
 
-function jsonReply(document: unknown, status = 200): Response {
-  const replyText = JSON.stringify(document);
-  return new Response(replyText, {
+function createDocumentReply(document: unknown, status = 200): Response {
+  const serializedDocument = JSON.stringify(document);
+  return new Response(serializedDocument, {
     status,
     headers: { 'Content-Type': 'application/json' },
   });
 }
 
-function installFetch(replies: Array<Response | Error>): Request[] {
+function stubEbayFetch(replies: (Response | Error)[]): Request[] {
   const calls: Request[] = [];
   let replyIndex = 0;
 
-  function fakeFetch(url: RequestInfo | URL, init?: RequestInit): Promise<Response> {
-    const request = new Request(url, init);
+  function replyToFetch(
+    requestUrl: RequestInfo | URL,
+    fetchSettings?: RequestInit,
+  ): Promise<Response> {
+    const request = new Request(requestUrl, fetchSettings);
     calls.push(request);
     const nextReply = replies[replyIndex];
     replyIndex += 1;
@@ -55,11 +83,11 @@ function installFetch(replies: Array<Response | Error>): Request[] {
     return Promise.resolve(nextReply);
   }
 
-  vi.stubGlobal('fetch', fakeFetch);
+  vi.stubGlobal('fetch', replyToFetch);
   return calls;
 }
 
-function encodedBasic(): string {
+function createEncodedClientPair(): string {
   const pair = 'client-id:client-secret';
   const pairBytes = Buffer.from(pair, 'utf8');
   return pairBytes.toString('base64');
@@ -100,28 +128,31 @@ describe('isSandbox', () => {
   });
 });
 
-describe('sendJson', () => {
+describe('sendRequest', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
 
   test('posts JSON to the apiz sandbox host', async () => {
-    const calls = installFetch([tokenReply(), jsonReply({ signingKeyId: 'key-1' })]);
+    const calls = stubEbayFetch([
+      createTokenReply(),
+      createDocumentReply({ signingKeyId: 'key-1' }),
+    ]);
     const client = new EbayClient(credentials);
 
-    const created = await client.sendJson({
+    const created = await client.sendRequest({
       method: 'POST',
       path: '/developer/key_management/v1/signing_key',
       tokenKind: 'application',
       host: 'apiz',
       document: { signingKeyCipher: 'ED25519' },
-      contentType: 'application/json',
-      headerFields: null,
     });
 
     expect(created).toEqual({ signingKeyId: 'key-1' });
     const [tokenCall, keyCall] = calls;
-    expect(tokenCall?.url).toBe('https://api.sandbox.ebay.com/identity/v1/oauth2/token');
+    expect(tokenCall?.url).toBe(
+      'https://api.sandbox.ebay.com/identity/v1/oauth2/token',
+    );
     expect(keyCall?.url).toBe(
       'https://apiz.sandbox.ebay.com/developer/key_management/v1/signing_key',
     );
@@ -132,29 +163,42 @@ describe('sendJson', () => {
   });
 });
 
-describe('getJson', () => {
+describe('sendRequest with GET', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
 
   test('sends a basic token request and a bearer call on the sandbox host', async () => {
-    const calls = installFetch([tokenReply(), jsonReply({ rateLimits: [] })]);
+    const calls = stubEbayFetch([
+      createTokenReply(),
+      createDocumentReply({ rateLimits: [] }),
+    ]);
     const client = new EbayClient(credentials);
 
-    const limits = await client.getJson(RATE_LIMIT_PATH, 'application');
+    const limits = await getEbayDocument(
+      client,
+      RATE_LIMIT_PATH,
+      'application',
+    );
 
     expect(limits).toEqual({ rateLimits: [] });
     const [tokenCall, rateCall] = calls;
-    expect(tokenCall?.url).toBe('https://api.sandbox.ebay.com/identity/v1/oauth2/token');
+    expect(tokenCall?.url).toBe(
+      'https://api.sandbox.ebay.com/identity/v1/oauth2/token',
+    );
     expect(tokenCall?.method).toBe('POST');
     const tokenAuthorization = tokenCall?.headers.get('Authorization');
-    const basic = encodedBasic();
+    const basic = createEncodedClientPair();
     expect(tokenAuthorization).toBe(`Basic ${basic}`);
     const tokenForm = await tokenCall?.text();
     const scope = encodeURIComponent('https://api.ebay.com/oauth/api_scope');
     expect(tokenForm).toBe(`grant_type=client_credentials&scope=${scope}`);
-    expect(tokenCall?.headers.get('Content-Type')).toBe('application/x-www-form-urlencoded');
-    expect(rateCall?.url).toBe(`https://api.sandbox.ebay.com${RATE_LIMIT_PATH}`);
+    expect(tokenCall?.headers.get('Content-Type')).toBe(
+      'application/x-www-form-urlencoded',
+    );
+    expect(rateCall?.url).toBe(
+      `https://api.sandbox.ebay.com${RATE_LIMIT_PATH}`,
+    );
     expect(rateCall?.method).toBe('GET');
     expect(rateCall?.headers.get('Authorization')).toBe('Bearer app-token');
     expect(rateCall?.headers.get('Accept')).toBe('application/json');
@@ -164,7 +208,10 @@ describe('getJson', () => {
   });
 
   test('calls the production host when the site is production', async () => {
-    const calls = installFetch([tokenReply(), jsonReply({ rateLimits: [] })]);
+    const calls = stubEbayFetch([
+      createTokenReply(),
+      createDocumentReply({ rateLimits: [] }),
+    ]);
     const production: EbayCredentials = {
       clientId: credentials.clientId,
       clientSecret: credentials.clientSecret,
@@ -175,13 +222,16 @@ describe('getJson', () => {
     };
     const client = new EbayClient(production);
 
-    await client.getJson(RATE_LIMIT_PATH, 'application');
+    await getEbayDocument(client, RATE_LIMIT_PATH, 'application');
 
     const [tokenCall, rateCall] = calls;
-    expect(tokenCall?.url).toBe('https://api.ebay.com/identity/v1/oauth2/token');
+    expect(tokenCall?.url).toBe(
+      'https://api.ebay.com/identity/v1/oauth2/token',
+    );
     expect(rateCall?.url).toBe(`https://api.ebay.com${RATE_LIMIT_PATH}`);
     expect(rateCall?.headers.get('X-EBAY-C-MARKETPLACE-ID')).toBe('EBAY_GB');
     expect(rateCall?.headers.get('Content-Language')).toBe('en-GB');
+    expect(rateCall?.headers.get('Accept-Language')).toBe('en-GB');
   });
 
   test('reuses the application token until it expires', async () => {
@@ -191,83 +241,120 @@ describe('getJson', () => {
       return clock;
     }
 
-    const calls = installFetch([
-      tokenReply('app-token', 120),
-      jsonReply({ rateLimits: ['first'] }),
-      jsonReply({ rateLimits: ['second'] }),
-      tokenReply('next-token', 120),
-      jsonReply({ rateLimits: ['third'] }),
+    const calls = stubEbayFetch([
+      createTokenReply('app-token', 120),
+      createDocumentReply({ rateLimits: ['first'] }),
+      createDocumentReply({ rateLimits: ['second'] }),
+      createTokenReply('next-token', 120),
+      createDocumentReply({ rateLimits: ['third'] }),
     ]);
-    const client = new EbayClient(credentials, currentTimeMilliseconds);
+    const client = new EbayClient(credentials, null, currentTimeMilliseconds);
 
-    const first = await client.getJson(RATE_LIMIT_PATH, 'application');
-    const second = await client.getJson(RATE_LIMIT_PATH, 'application');
+    const first = await getEbayDocument(client, RATE_LIMIT_PATH, 'application');
+    const second = await getEbayDocument(
+      client,
+      RATE_LIMIT_PATH,
+      'application',
+    );
     const threeHoursMilliseconds = 3 * 60 * 60 * 1000;
     clock += threeHoursMilliseconds;
-    const third = await client.getJson(RATE_LIMIT_PATH, 'application');
+    const third = await getEbayDocument(client, RATE_LIMIT_PATH, 'application');
 
     expect(first).toEqual({ rateLimits: ['first'] });
     expect(second).toEqual({ rateLimits: ['second'] });
     expect(third).toEqual({ rateLimits: ['third'] });
     const [, , , , refreshedRateCall] = calls;
     expect(countTokenCalls(calls)).toBe(2);
-    expect(refreshedRateCall?.headers.get('Authorization')).toBe('Bearer next-token');
+    expect(refreshedRateCall?.headers.get('Authorization')).toBe(
+      'Bearer next-token',
+    );
   });
 
   test('throws when the token request cannot connect', async () => {
-    installFetch([new Error('offline')]);
+    stubEbayFetch([new Error('offline')]);
     const client = new EbayClient(credentials);
 
     async function readLimits(): Promise<unknown> {
-      const limits = await client.getJson(RATE_LIMIT_PATH, 'application');
+      const limits = await getEbayDocument(
+        client,
+        RATE_LIMIT_PATH,
+        'application',
+      );
       return limits;
     }
 
-    await expect(readLimits()).rejects.toThrow('eBay token request failed');
+    await expect(readLimits()).rejects.toThrow(
+      'eBay request failed for the token request',
+    );
   });
 
   test('throws when the token request is rejected', async () => {
-    installFetch([jsonReply({ error: 'invalid_client' }, 401)]);
+    stubEbayFetch([createDocumentReply({ error: 'invalid_client' }, 401)]);
     const client = new EbayClient(credentials);
 
     async function readLimits(): Promise<unknown> {
-      const limits = await client.getJson(RATE_LIMIT_PATH, 'application');
+      const limits = await getEbayDocument(
+        client,
+        RATE_LIMIT_PATH,
+        'application',
+      );
       return limits;
     }
 
-    await expect(readLimits()).rejects.toThrow('eBay returned 401 for the token request');
+    await expect(readLimits()).rejects.toThrow(
+      'eBay returned 401 for the token request',
+    );
   });
 
   test('throws when the access token is missing', async () => {
-    installFetch([jsonReply({ expires_in: 7200 })]);
+    stubEbayFetch([createDocumentReply({ expires_in: 7200 })]);
     const client = new EbayClient(credentials);
 
     async function readLimits(): Promise<unknown> {
-      const limits = await client.getJson(RATE_LIMIT_PATH, 'application');
+      const limits = await getEbayDocument(
+        client,
+        RATE_LIMIT_PATH,
+        'application',
+      );
       return limits;
     }
 
-    await expect(readLimits()).rejects.toThrow('eBay did not return an access token');
+    await expect(readLimits()).rejects.toThrow(
+      'eBay did not return an access token',
+    );
   });
 
   test('throws when expires_in is missing', async () => {
-    installFetch([jsonReply({ access_token: 'app-token' })]);
+    stubEbayFetch([createDocumentReply({ access_token: 'app-token' })]);
     const client = new EbayClient(credentials);
 
     async function readLimits(): Promise<unknown> {
-      const limits = await client.getJson(RATE_LIMIT_PATH, 'application');
+      const limits = await getEbayDocument(
+        client,
+        RATE_LIMIT_PATH,
+        'application',
+      );
       return limits;
     }
 
-    await expect(readLimits()).rejects.toThrow('eBay did not return expires_in');
+    await expect(readLimits()).rejects.toThrow(
+      'eBay did not return expires_in',
+    );
   });
 
   test('throws when the call is rejected', async () => {
-    installFetch([tokenReply(), jsonReply({ message: 'slow down' }, 429)]);
+    stubEbayFetch([
+      createTokenReply(),
+      createDocumentReply({ message: 'slow down' }, 429),
+    ]);
     const client = new EbayClient(credentials);
 
     async function readLimits(): Promise<unknown> {
-      const limits = await client.getJson(RATE_LIMIT_PATH, 'application');
+      const limits = await getEbayDocument(
+        client,
+        RATE_LIMIT_PATH,
+        'application',
+      );
       return limits;
     }
 
@@ -277,24 +364,34 @@ describe('getJson', () => {
   });
 
   test('throws when the call cannot connect', async () => {
-    installFetch([tokenReply(), new Error('offline')]);
+    stubEbayFetch([createTokenReply(), new Error('offline')]);
     const client = new EbayClient(credentials);
 
     async function readLimits(): Promise<unknown> {
-      const limits = await client.getJson(RATE_LIMIT_PATH, 'application');
+      const limits = await getEbayDocument(
+        client,
+        RATE_LIMIT_PATH,
+        'application',
+      );
       return limits;
     }
 
-    await expect(readLimits()).rejects.toThrow(`eBay request failed for ${RATE_LIMIT_PATH}`);
+    await expect(readLimits()).rejects.toThrow(
+      `eBay request failed for ${RATE_LIMIT_PATH}`,
+    );
   });
 
   test('throws when the call is not JSON', async () => {
     const html = new Response('<html></html>', { status: 200 });
-    installFetch([tokenReply(), html]);
+    stubEbayFetch([createTokenReply(), html]);
     const client = new EbayClient(credentials);
 
     async function readLimits(): Promise<unknown> {
-      const limits = await client.getJson(RATE_LIMIT_PATH, 'application');
+      const limits = await getEbayDocument(
+        client,
+        RATE_LIMIT_PATH,
+        'application',
+      );
       return limits;
     }
 
@@ -304,25 +401,32 @@ describe('getJson', () => {
   });
 
   test('refreshes a user token and sends it as a bearer', async () => {
-    const calls = installFetch([tokenReply('user-token'), jsonReply({ rateLimits: [] })]);
+    const calls = stubEbayFetch([
+      createTokenReply('user-token'),
+      createDocumentReply({ rateLimits: [] }),
+    ]);
     const client = new EbayClient(credentials);
 
-    const limits = await client.getJson(USER_RATE_LIMIT_PATH, 'user');
+    const limits = await getEbayDocument(client, USER_RATE_LIMIT_PATH, 'user');
 
     expect(limits).toEqual({ rateLimits: [] });
     const [tokenCall, rateCall] = calls;
     const tokenForm = await tokenCall?.text();
     const encodedRefreshToken = encodeURIComponent('refresh+token');
-    expect(tokenForm).toBe(`grant_type=refresh_token&refresh_token=${encodedRefreshToken}`);
+    expect(tokenForm).toBe(
+      `grant_type=refresh_token&refresh_token=${encodedRefreshToken}`,
+    );
 
     const hasScope = tokenForm?.includes('scope=') == true;
     expect(hasScope).toBe(false);
-    expect(rateCall?.url).toBe(`https://api.sandbox.ebay.com${USER_RATE_LIMIT_PATH}`);
+    expect(rateCall?.url).toBe(
+      `https://api.sandbox.ebay.com${USER_RATE_LIMIT_PATH}`,
+    );
     expect(rateCall?.headers.get('Authorization')).toBe('Bearer user-token');
   });
 
   test('rejects a user call when the refresh token is missing', async () => {
-    installFetch([]);
+    stubEbayFetch([]);
     const withoutRefresh: EbayCredentials = {
       clientId: credentials.clientId,
       clientSecret: credentials.clientSecret,
@@ -334,34 +438,222 @@ describe('getJson', () => {
     const client = new EbayClient(withoutRefresh);
 
     async function readLimits(): Promise<unknown> {
-      const limits = await client.getJson(USER_RATE_LIMIT_PATH, 'user');
+      const limits = await getEbayDocument(
+        client,
+        USER_RATE_LIMIT_PATH,
+        'user',
+      );
       return limits;
     }
 
-    await expect(readLimits()).rejects.toThrow('EBAY_USER_REFRESH_TOKEN is missing');
+    await expect(readLimits()).rejects.toThrow(
+      'EBAY_USER_REFRESH_TOKEN is missing',
+    );
   });
 
   test('keeps the user token apart from the application token', async () => {
-    const calls = installFetch([
-      tokenReply('user-token'),
-      jsonReply({ rateLimits: ['user'] }),
-      tokenReply('app-token'),
-      jsonReply({ rateLimits: ['app'] }),
-      jsonReply({ rateLimits: ['user-again'] }),
+    const calls = stubEbayFetch([
+      createTokenReply('user-token'),
+      createDocumentReply({ rateLimits: ['user'] }),
+      createTokenReply('app-token'),
+      createDocumentReply({ rateLimits: ['app'] }),
+      createDocumentReply({ rateLimits: ['user-again'] }),
     ]);
     const client = new EbayClient(credentials);
 
-    const first = await client.getJson(USER_RATE_LIMIT_PATH, 'user');
-    const second = await client.getJson(RATE_LIMIT_PATH, 'application');
-    const third = await client.getJson(USER_RATE_LIMIT_PATH, 'user');
+    const first = await getEbayDocument(client, USER_RATE_LIMIT_PATH, 'user');
+    const second = await getEbayDocument(
+      client,
+      RATE_LIMIT_PATH,
+      'application',
+    );
+    const third = await getEbayDocument(client, USER_RATE_LIMIT_PATH, 'user');
 
     expect(first).toEqual({ rateLimits: ['user'] });
     expect(second).toEqual({ rateLimits: ['app'] });
     expect(third).toEqual({ rateLimits: ['user-again'] });
     expect(countTokenCalls(calls)).toBe(2);
     const [, userRateCall, , appRateCall, userRateAgain] = calls;
-    expect(userRateCall?.headers.get('Authorization')).toBe('Bearer user-token');
+    expect(userRateCall?.headers.get('Authorization')).toBe(
+      'Bearer user-token',
+    );
     expect(appRateCall?.headers.get('Authorization')).toBe('Bearer app-token');
-    expect(userRateAgain?.headers.get('Authorization')).toBe('Bearer user-token');
+    expect(userRateAgain?.headers.get('Authorization')).toBe(
+      'Bearer user-token',
+    );
+  });
+});
+
+describe('signing, files, and sign-in', () => {
+  let workFolder = '';
+
+  beforeEach(async () => {
+    workFolder = await mkdtemp(path.join(tmpdir(), 'ebay-mcp-'));
+  });
+
+  afterEach(async () => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+    await rm(workFolder, { recursive: true, force: true });
+  });
+
+  test('signs every call when a signing key is set', async () => {
+    const { privateKey } = generateKeyPairSync('ed25519');
+    const signingKey = {
+      jwe: 'test-jwe',
+      privateKey: privateKey
+        .export({ format: 'der', type: 'pkcs8' })
+        .toString('base64'),
+    };
+    const calls = stubEbayFetch([
+      createTokenReply(),
+      createDocumentReply({ refundId: 'refund-1' }),
+    ]);
+    const client = new EbayClient(credentials, signingKey);
+
+    await client.sendRequest({
+      method: 'POST',
+      path: '/sell/fulfillment/v1/order/1/issue_refund',
+      tokenKind: 'application',
+      host: 'apiz',
+      document: { reasonForRefund: 'BUYER_CANCEL' },
+    });
+
+    const [tokenCall, refundCall] = calls;
+    expect(tokenCall?.headers.get('x-ebay-signature-key')).toBeNull();
+    expect(refundCall?.headers.get('x-ebay-signature-key')).toBe('test-jwe');
+    expect(refundCall?.headers.get('Content-Digest')).toMatch(
+      CONTENT_DIGEST_PATTERN,
+    );
+    expect(refundCall?.headers.get('Signature')).toMatch(SIGNATURE_PATTERN);
+  });
+
+  test('uploads a file as multipart and returns the created location', async () => {
+    const filePath = path.join(workFolder, 'evidence.pdf');
+    await writeFile(filePath, 'pdf-bytes');
+    const calls = stubEbayFetch([
+      createTokenReply(),
+      new Response(null, {
+        status: 201,
+        headers: { Location: 'https://apiz.sandbox.ebay.com/doc/1' },
+      }),
+    ]);
+    const client = new EbayClient(credentials);
+
+    const uploaded = await client.uploadFile(
+      {
+        method: 'POST',
+        path: '/commerce/media/v1_beta/post_order/document',
+        tokenKind: 'user',
+        host: 'apiz',
+      },
+      {
+        filePath,
+        formFieldName: 'file',
+        formFields: { entityType: 'RETURN' },
+      },
+    );
+
+    expect(uploaded).toEqual({
+      location: 'https://apiz.sandbox.ebay.com/doc/1',
+    });
+    const [, uploadCall] = calls;
+    const uploadForm = await uploadCall?.formData();
+    const uploadedFile = uploadForm?.get('file');
+    const isFile = uploadedFile instanceof File;
+    expect(isFile).toBe(true);
+    expect(uploadForm?.get('entityType')).toBe('RETURN');
+  });
+
+  test('uploads raw bytes when there is no form field', async () => {
+    const filePath = path.join(workFolder, 'clip.mp4');
+    await writeFile(filePath, 'video-bytes');
+    const calls = stubEbayFetch([
+      createTokenReply(),
+      new Response(null, { status: 200 }),
+    ]);
+    const client = new EbayClient(credentials);
+
+    const uploaded = await client.uploadFile(
+      {
+        method: 'POST',
+        path: '/commerce/media/v1_beta/video/v1/upload',
+        tokenKind: 'user',
+        host: 'apim',
+      },
+      { filePath, formFieldName: null },
+    );
+
+    expect(uploaded).toBeNull();
+    const [, uploadCall] = calls;
+    expect(uploadCall?.headers.get('Content-Type')).toBe(
+      'application/octet-stream',
+    );
+    expect(await uploadCall?.text()).toBe('video-bytes');
+  });
+
+  test('saves a download in the download folder under its own name', async () => {
+    vi.stubEnv('EBAY_DOWNLOAD_FOLDER', workFolder);
+    stubEbayFetch([
+      createTokenReply(),
+      new Response('sku\tprice', {
+        status: 200,
+        headers: {
+          'Content-Disposition': 'attachment; filename="../report.tsv"',
+        },
+      }),
+    ]);
+    const client = new EbayClient(credentials);
+
+    const savedPath = await client.downloadFile(
+      {
+        method: 'GET',
+        path: '/sell/marketing/v1/ad_report/1',
+        tokenKind: 'user',
+      },
+      'report-1',
+    );
+
+    expect(savedPath).toBe(path.join(workFolder, 'report.tsv'));
+    expect(await readFile(savedPath, 'utf8')).toBe('sku\tprice');
+  });
+
+  test('rejects a download when the download folder is missing', async () => {
+    vi.stubEnv('EBAY_DOWNLOAD_FOLDER', '');
+    stubEbayFetch([]);
+    const client = new EbayClient(credentials);
+
+    const download = client.downloadFile(
+      {
+        method: 'GET',
+        path: '/sell/marketing/v1/ad_report/1',
+        tokenKind: 'user',
+      },
+      'report-1',
+    );
+
+    await expect(download).rejects.toThrow('EBAY_DOWNLOAD_FOLDER is missing');
+  });
+
+  test('trades a sign-in code for a refresh token', async () => {
+    const calls = stubEbayFetch([
+      createDocumentReply({
+        access_token: 'user-token',
+        expires_in: 7200,
+        refresh_token: 'new-refresh-token',
+      }),
+    ]);
+    const client = new EbayClient(credentials);
+
+    const refreshToken = await client.exchangeAuthorizationCode(
+      'code-1',
+      'my-ru-name',
+    );
+
+    expect(refreshToken).toBe('new-refresh-token');
+    const [tokenCall] = calls;
+    expect(await tokenCall?.text()).toBe(
+      'grant_type=authorization_code&code=code-1&redirect_uri=my-ru-name',
+    );
   });
 });

@@ -31,29 +31,44 @@ Add this to your MCP client:
 }
 ```
 
-Create keys in the [eBay Developer Portal](https://developer.ebay.com/my/keys). `EBAY_ENVIRONMENT` is `sandbox` or `production`. Inventory calls need a user refresh token from the [OAuth authorization code grant](https://developer.ebay.com/api-docs/static/oauth-authorization-code-grant.html). Application rate limits need only the client id and secret.
+Create keys in the [eBay Developer Portal](https://developer.ebay.com/my/keys). `EBAY_ENVIRONMENT` is `sandbox` or `production`. Application rate limits need only the client id and secret.
 
-See [`.env.example`](.env.example) for every variable.
+Settings come from the client's `env` block and from a `.env` file in the folder the server starts in. Values in `env` win. See [`.env.example`](.env.example) for every variable.
+
+## Sign in
+
+Seller calls, such as inventory, need you to sign in to eBay once. Put `EBAY_CLIENT_ID`, `EBAY_CLIENT_SECRET`, `EBAY_ENVIRONMENT` and `EBAY_RU_NAME` in `.env`, then run this in the same folder:
+
+```bash
+ebay-mcp login
+```
+
+It opens eBay's sign-in page. After you accept, paste the address the browser lands on. The refresh token is saved to `.env`, and the server renews access tokens from it on its own. Login also creates a signing key when `.env` has none.
+
+Run the server from that folder, or copy `EBAY_USER_REFRESH_TOKEN` into the client's `env` block.
+
+```bash
+ebay-mcp check
+```
+
+`check` tests the app keys and the seller sign-in, and says whether signing and downloads are set. It never prints a secret.
 
 ## Tools
 
 `ebay_ping` checks that the server is connected.
 
-Every other tool is one operation from the official eBay OpenAPI documents. The tool name is `ebay_` plus the operation id in snake case. Path and query fields are the arguments. A call with a JSON document takes a `document` argument.
+The other 359 tools each make one eBay API call, across 26 eBay APIs. Each API has its own file, `src/<api>-tools.ts`, and every tool links to its eBay docs page.
 
-| Tool | eBay call | Token |
-| --- | --- | --- |
-| `ebay_ping` | none | none |
-| `ebay_get_rate_limits` | `GET /developer/analytics/v1_beta/rate_limit/` | application |
-| `ebay_get_user_rate_limits` | `GET /developer/analytics/v1_beta/user_rate_limit/` | user |
-| `ebay_get_inventory_items` | `GET /sell/inventory/v1/inventory_item` | user |
-| `ebay_get_inventory_item` | `GET /sell/inventory/v1/inventory_item/{sku}` | user |
+- The tool name is `ebay_` plus the eBay method name in snake case, such as `ebay_get_inventory_item`. When two APIs share a method name, the API name is added: `ebay_account_get_return_policies` and `ebay_metadata_get_return_policies`.
+- Path and query fields are camelCase arguments, such as `marketplaceId`. Their types follow the eBay spec, so most of them are strings, including `limit`.
+- A call that sends a JSON document takes it as a named argument, such as `inventoryItem`.
+- The server sets the marketplace and language headers from your settings, so tools do not take header arguments.
+- Read tools are marked `readOnlyHint`. Calls that change eBay are marked `destructiveHint`, so MCP clients can ask before they run.
+- Upload tools take `filePath`, a path to a local file.
+- Download tools save the file in `EBAY_DOWNLOAD_FOLDER` and return where it went. They fail when that setting is missing.
+- When `EBAY_SIGNING_KEY_JWE` and `EBAY_SIGNING_PRIVATE_KEY` are set, every call carries an [eBay digital signature](https://developer.ebay.com/develop/guides/digital-signatures-for-apis).
 
 Ask the assistant to check your eBay API rate limits. That calls `ebay_get_rate_limits` and proves the server, the keys, and the client.
-
-## OpenAPI types
-
-`pnpm sync` downloads the official OpenAPI documents and writes TypeScript types into `src/types/`. The same command writes `src/ebay-routes.ts`, the list of calls the server registers. Add a document URL in `scripts/spec-sources.ts` and run `pnpm sync` when eBay publishes another API.
 
 ## Develop
 

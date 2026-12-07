@@ -2,24 +2,62 @@
 import process from 'node:process';
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
 import { EbayClient } from './ebay-client.js';
-import { readCredentials } from './environment.js';
-import { createServer } from './server.js';
+import {
+  loadSettingsFile,
+  readCredentials,
+  readSigningKey,
+} from './environment.js';
+import { createEbayMcpServer } from './server.js';
+import { checkHealth, signIn } from './setup-commands.js';
 
-function main(): void {
+async function main(): Promise<void> {
+  loadSettingsFile();
   const credentials = readCredentials();
-  const client = new EbayClient(credentials);
+  const client = new EbayClient(credentials, readSigningKey());
+  const commandName = process.argv.at(2);
 
-  function createEbayServer() {
-    return createServer(client);
+  switch (commandName) {
+    case undefined: {
+      function createSessionServer() {
+        return createEbayMcpServer(client);
+      }
+
+      serveStdio(createSessionServer);
+      return;
+    }
+    // biome-ignore lint/suspicious/noUnnecessaryConditions: biome reads process.argv.at(2) as always undefined; TypeScript types it string | undefined.
+    case 'login': {
+      await signIn(client, credentials);
+      return;
+    }
+    // biome-ignore lint/suspicious/noUnnecessaryConditions: same false reading of process.argv.at(2) as above.
+    case 'check': {
+      const isHealthy = await checkHealth(client, credentials);
+
+      if (!isHealthy) {
+        process.exitCode = 1;
+      }
+
+      return;
+    }
+    default: {
+      throw new Error(
+        `Unknown command ${commandName}. Use login, check, or nothing to start the server.`,
+      );
+    }
   }
-
-  serveStdio(createEbayServer);
 }
 
 try {
-  main();
+  await main();
 } catch (error) {
-  const message = error instanceof Error ? error.message : 'ebay-mcp failed to start';
-  console.error(message);
+  let startupFailure = 'ebay-mcp failed';
+  const isError = error instanceof Error;
+
+  if (isError) {
+    startupFailure = error.message;
+  }
+
+  console.error(startupFailure);
   process.exit(1);
 }
