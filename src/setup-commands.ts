@@ -1,4 +1,7 @@
 import { spawn } from 'node:child_process';
+import { Buffer } from 'node:buffer';
+import { randomBytes, timingSafeEqual } from 'node:crypto';
+import path from 'node:path';
 import process from 'node:process';
 import { createInterface } from 'node:readline/promises';
 import { object, prettifyError, string } from 'zod';
@@ -11,6 +14,7 @@ import {
   readDownloadFolder,
   readRuName,
   readSigningKey,
+  readWindowsFolder,
 } from './environment.js';
 import { saveSettings } from './settings-file.js';
 
@@ -22,23 +26,65 @@ const createdSigningKeySchema = object({
   privateKey: string().min(1),
 });
 
-function openInBrowser(address: URL): void {
-  let opener = 'xdg-open';
-  let openerArguments = [address.href];
+/** The program that opens an address in the default browser, and what it is given. */
+export interface BrowserOpener {
+  program: string;
+  programArguments: string[];
+}
 
-  const isMac = process.platform == 'darwin';
-  const isWindows = process.platform == 'win32';
+/**
+ * Picks how to open the address on this platform, or null when it should only be printed.
+ * Only https addresses are opened. On Windows the address goes straight to rundll32,
+ * not through cmd, so characters such as & in it are never read as commands.
+ */
+export function pickBrowserOpener(
+  address: URL,
+  platform: NodeJS.Platform,
+  windowsFolder: string | null,
+): BrowserOpener | null {
+  const isHttps = address.protocol == 'https:';
+
+  if (!isHttps) {
+    return null;
+  }
+
+  const isMac = platform == 'darwin';
 
   if (isMac) {
-    opener = 'open';
+    return { program: 'open', programArguments: [address.href] };
   }
 
-  if (isWindows) {
-    opener = 'cmd';
-    openerArguments = ['/c', 'start', '', address.href];
+  const isWindows = platform == 'win32';
+
+  if (!isWindows) {
+    return { program: 'xdg-open', programArguments: [address.href] };
   }
 
-  const browser = spawn(opener, openerArguments, {
+  const isWindowsFolderMissing = windowsFolder == null;
+
+  if (isWindowsFolderMissing) {
+    return null;
+  }
+
+  return {
+    program: path.win32.join(windowsFolder, 'System32', 'rundll32.exe'),
+    programArguments: ['url.dll,FileProtocolHandler', address.href],
+  };
+}
+
+function openInBrowser(address: URL): void {
+  const browserOpener = pickBrowserOpener(
+    address,
+    process.platform,
+    readWindowsFolder(),
+  );
+  const isOpenerMissing = browserOpener == null;
+
+  if (isOpenerMissing) {
+    return;
+  }
+
+  const browser = spawn(browserOpener.program, browserOpener.programArguments, {
     detached: true,
     stdio: 'ignore',
   });
@@ -60,6 +106,44 @@ function pickFailureReason(error: unknown): string {
   }
 
   return 'unknown failure';
+}
+
+/**
+ * Returns the sign-in code from the address eBay sent the seller to.
+ * Throws unless the address carries the same state this sign-in sent, so a code from
+ * someone else's sign-in link cannot be pasted in to tie this server to their account.
+ */
+export function pickSignInCode(
+  signedInAddress: string,
+  signInState: string,
+): string {
+  const addressFields = new URL(signedInAddress.trim()).searchParams;
+  const returnedState = addressFields.get('state');
+  const hasReturnedState = returnedState != null;
+  let isSameState = false;
+
+  if (hasReturnedState) {
+    const returnedStateBytes = Buffer.from(returnedState);
+    const expectedStateBytes = Buffer.from(signInState);
+    const isSameLength = returnedStateBytes.length == expectedStateBytes.length;
+    isSameState =
+      isSameLength && timingSafeEqual(returnedStateBytes, expectedStateBytes);
+  }
+
+  if (!isSameState) {
+    throw new Error(
+      'The pasted address is not from this sign-in. Run ebay-mcp login again and paste the address it leads to.',
+    );
+  }
+
+  const authorizationCode = addressFields.get('code');
+  const isCodeMissing = authorizationCode == null || authorizationCode == '';
+
+  if (isCodeMissing) {
+    throw new Error('The pasted address has no code. Copy the whole address.');
+  }
+
+  return authorizationCode;
 }
 
 async function askForSignedInAddress(): Promise<string> {
@@ -107,20 +191,14 @@ export async function signInSeller(
   settingsFilePath: string,
 ): Promise<void> {
   const ruName = readRuName();
-  const signInUrl = createSignInUrl(credentials, ruName);
+  const signInState = randomBytes(32).toString('base64url');
+  const signInUrl = createSignInUrl(credentials, ruName, signInState);
 
   console.log(`Sign in to eBay in your browser:\n${signInUrl.href}\n`);
   openInBrowser(signInUrl);
 
   const signedInAddress = await askForSignedInAddress();
-  const authorizationCode = new URL(signedInAddress.trim()).searchParams.get(
-    'code',
-  );
-  const isCodeMissing = authorizationCode == null;
-
-  if (isCodeMissing) {
-    throw new Error('The pasted address has no code. Copy the whole address.');
-  }
+  const authorizationCode = pickSignInCode(signedInAddress, signInState);
 
   const refreshToken = await client.exchangeAuthorizationCode(
     authorizationCode,

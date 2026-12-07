@@ -44,7 +44,13 @@ function createFailedCallError(error: unknown, callName: string): Error {
   return new Error(`eBay request failed for ${callName}`, { cause: error });
 }
 
-/** Sends the call, and gives up when sending and reading the reply take longer than the timeout. */
+/** The statuses the Fetch standard follows as a redirect. */
+const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
+
+/**
+ * Sends the call, and gives up when sending and reading the reply take longer than the timeout.
+ * A redirect is refused, not followed: following it would send the call, and some headers, to an address eBay did not name in this server.
+ */
 export async function fetchEbayReply(
   url: URL,
   fetchSettings: RequestInit,
@@ -57,9 +63,20 @@ export async function fetchEbayReply(
     ebayReply = await fetch(url, {
       ...fetchSettings,
       signal: AbortSignal.timeout(timeoutMilliseconds),
+      // Set after the spread so a caller cannot turn following back on.
+      redirect: 'manual',
     });
   } catch (error) {
     throw createFailedCallError(error, callName);
+  }
+
+  const isRedirect = REDIRECT_STATUSES.has(ebayReply.status);
+
+  if (isRedirect) {
+    await ebayReply.body?.cancel();
+    throw new Error(
+      `eBay answered ${callName} with a redirect (${ebayReply.status}), which this server does not follow`,
+    );
   }
 
   return ebayReply;

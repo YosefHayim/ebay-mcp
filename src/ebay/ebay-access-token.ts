@@ -92,6 +92,7 @@ export function createTokenRequest(
 export function createSignInUrl(
   credentials: EbayCredentials,
   ruName: string,
+  signInState: string,
 ): URL {
   let signInUrl = new URL('https://auth.ebay.com/oauth2/authorize');
   let scopes = PRODUCTION_SCOPES;
@@ -106,6 +107,8 @@ export function createSignInUrl(
   signInUrl.searchParams.set('redirect_uri', ruName);
   signInUrl.searchParams.set('response_type', 'code');
   signInUrl.searchParams.set('scope', scopes.join(' '));
+  // eBay sends state back unchanged, which proves the pasted address came from this sign-in.
+  signInUrl.searchParams.set('state', signInState);
   return signInUrl;
 }
 

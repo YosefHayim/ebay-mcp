@@ -1,5 +1,4 @@
 import { Buffer } from 'node:buffer';
-import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { setTimeout as waitFor } from 'node:timers/promises';
 
@@ -42,6 +41,7 @@ import {
   TRADING_PATH,
   type TradingReplyFields,
 } from './trading-call.js';
+import { saveDownloadedFile } from './saved-download-file.js';
 import {
   loadAllowedUploadFile,
   type UploadFileLimits,
@@ -214,20 +214,19 @@ export class EbayClient {
       null,
       FILE_TRANSFER_TIMEOUT_MILLISECONDS,
     );
-    // basename keeps a hostile name such as ../../x inside the folder.
-    const fileName = path.basename(
-      pickDownloadFileName(ebayReply, fallbackFileName),
-    );
-    const filePath = path.resolve(downloadFolder, fileName);
+    // The whole reply is read before a file is opened, so a broken download leaves no file.
     const fileBytes = await loadReplyBytes(
       ebayReply,
       MOST_DOWNLOAD_BYTES,
       ebayRequest.path,
     );
 
-    await mkdir(downloadFolder, { recursive: true });
-    await writeFile(filePath, fileBytes);
-    return filePath;
+    return saveDownloadedFile(
+      downloadFolder,
+      pickDownloadFileName(ebayReply, fallbackFileName),
+      fallbackFileName,
+      fileBytes,
+    );
   }
 
   /** Trades the code from eBay's sign-in page for a long-lived refresh token. */

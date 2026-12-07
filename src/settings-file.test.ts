@@ -2,6 +2,7 @@ import {
   chmod,
   mkdir,
   mkdtemp,
+  readdir,
   readFile,
   rm,
   stat,
@@ -175,6 +176,41 @@ describe('saveSettings', () => {
     const settingsFileStats = await stat(path.join(settingsFolder, '.env'));
     expect(pickFileMode(settingsFolderStats.mode)).toBe(0o700);
     expect(pickFileMode(settingsFileStats.mode)).toBe(0o600);
+  });
+
+  test('keeps the old file whole and leaves no stray file when the save fails', async () => {
+    await writeFile(settingsPath, 'EBAY_CLIENT_ID=client-id\n', {
+      mode: 0o600,
+    });
+    vi.stubEnv('EBAY_CLIENT_ID', 'client-id');
+    vi.stubEnv('EBAY_CLIENT_SECRET', 'client-secret');
+    vi.stubEnv('EBAY_USER_REFRESH_TOKEN', 'old-token');
+    await chmod(workFolder, 0o500);
+
+    function saveIntoLockedFolder(): void {
+      saveSettings(settingsPath, { EBAY_USER_REFRESH_TOKEN: 'refresh-token' });
+    }
+
+    try {
+      expect(saveIntoLockedFolder).toThrow();
+    } finally {
+      await chmod(workFolder, 0o700);
+    }
+
+    expect(await readFile(settingsPath, 'utf8')).toBe(
+      'EBAY_CLIENT_ID=client-id\n',
+    );
+    expect(await readdir(workFolder)).toEqual(['test.settings']);
+    expect(readCredentials().refreshToken).toBe('old-token');
+  });
+
+  test('leaves only the settings file after a save', async () => {
+    saveSettings(settingsPath, { EBAY_USER_REFRESH_TOKEN: 'refresh-token' });
+
+    expect(await readdir(workFolder)).toEqual(['test.settings']);
+    expect(await readFile(settingsPath, 'utf8')).toBe(
+      'EBAY_USER_REFRESH_TOKEN="refresh-token"\n',
+    );
   });
 
   test('refuses to save through a symbolic link', async () => {

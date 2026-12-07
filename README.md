@@ -118,7 +118,7 @@ Every read tool is marked `readOnlyHint`. Every call that changes eBay is marked
 
 Upload tools take `filePath`. They read only files inside the absolute folders in `EBAY_MCP_MEDIA_DIRS`, split by `:` (`;` on Windows). They check the file type and size, and refuse a link that points outside those folders. Uploads are off without this setting.
 
-Download tools save the file in `EBAY_DOWNLOAD_FOLDER` and return where it went. Downloads are off without this setting.
+Download tools save the file in `EBAY_DOWNLOAD_FOLDER` and return where it went. Downloads are off without this setting. The file keeps only the last part of the name eBay suggests, with unsafe characters taken out. It never replaces a file: when `report.tsv` is taken, it saves `report (1).tsv`. Only you can read a saved file (mode 600).
 
 ### Settings
 
@@ -145,9 +145,11 @@ Your app keys get an app token for public calls, such as rate limits. `login` ge
 
 A call that gets `429 Too Many Requests` is sent again up to two more times, after the `Retry-After` wait when that wait is 10 seconds or less.
 
-`login` saves secrets only to a plain file that only you can read (mode 600), in a folder only you can open. It also creates a signing key when the settings file has none. When both signing settings are set, every call carries an [eBay digital signature](https://developer.ebay.com/develop/guides/digital-signatures-for-apis). eBay requires it for some calls by EU and UK sellers.
+`login` sends a random `state` to eBay and accepts the pasted address only when the same `state` comes back, so a sign-in link from someone else is refused. It saves secrets only to a plain file that only you can read (mode 600), in a folder only you can open. A save writes a new file and then swaps it in, so a failed save leaves the old file whole. It also creates a signing key when the settings file has none. When both signing settings are set, every call carries an [eBay digital signature](https://developer.ebay.com/develop/guides/digital-signatures-for-apis). eBay requires it for some calls by EU and UK sellers.
 
-A call that hangs is stopped after 60 seconds, or 10 minutes for a file upload or download. A reply larger than 20 MiB (200 MiB for a download) is refused. eBay's error text is cleaned of hidden terminal characters before it is shown.
+A call that hangs is stopped after 60 seconds, or 10 minutes for a file upload or download. A reply larger than 20 MiB (200 MiB for a download) is refused. A redirect from eBay is refused rather than followed, so your token never goes to another address. eBay's error text is cleaned of hidden terminal characters before it is shown.
+
+Releases are published to npm with provenance from a `v*` tag only. The publish job runs in a protected `release` environment that a maintainer approves, and only admins can create `v*` tags.
 
 ## Upgrading to 4.0.0
 

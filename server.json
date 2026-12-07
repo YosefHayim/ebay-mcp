@@ -65,6 +65,53 @@
           "isRequired": false,
           "default": "en-US",
           "format": "string"
+        },
+        {
+          "name": "EBAY_RU_NAME",
+          "description": "RuName (eBay redirect URL name) used by ebay-mcp login",
+          "isRequired": false,
+          "format": "string"
+        },
+        {
+          "name": "EBAY_SIGNING_KEY_JWE",
+          "description": "Digital signature key JWE, needed by EU and UK sellers for some calls",
+          "isRequired": false,
+          "isSecret": true,
+          "format": "string"
+        },
+        {
+          "name": "EBAY_SIGNING_PRIVATE_KEY",
+          "description": "Digital signature private key that goes with EBAY_SIGNING_KEY_JWE",
+          "isRequired": false,
+          "isSecret": true,
+          "format": "string"
+        },
+        {
+          "name": "EBAY_READ_ONLY",
+          "description": "true lists only read tools",
+          "isRequired": false,
+          "default": "false",
+          "choices": ["true", "false"],
+          "format": "string"
+        },
+        {
+          "name": "EBAY_MCP_TOOLS",
+          "description": "Comma-separated tool families to list, or all",
+          "isRequired": false,
+          "default": "all",
+          "format": "string"
+        },
+        {
+          "name": "EBAY_MCP_MEDIA_DIRS",
+          "description": "Absolute folders upload tools may read from, separated by the path delimiter. Empty turns uploads off",
+          "isRequired": false,
+          "format": "string"
+        },
+        {
+          "name": "EBAY_DOWNLOAD_FOLDER",
+          "description": "Folder download tools save files to. Empty turns downloads off",
+          "isRequired": false,
+          "format": "string"
         }
       ]
     }

@@ -1,6 +1,7 @@
 node_modules
 .git
 .env
+.env.*
 build
 coverage
 dist

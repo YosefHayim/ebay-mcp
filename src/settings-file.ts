@@ -1,11 +1,17 @@
 /** Where ebay-mcp keeps its settings file, how it loads it, and how it saves secrets to it. */
+import { randomBytes } from 'node:crypto';
 import {
   chmodSync,
+  closeSync,
   existsSync,
+  fsyncSync,
   lstatSync,
   mkdirSync,
+  openSync,
   readFileSync,
   realpathSync,
+  renameSync,
+  rmSync,
   writeFileSync,
 } from 'node:fs';
 import { homedir } from 'node:os';
@@ -146,11 +152,44 @@ export function saveSettings(
     } else {
       settingsLines.push(settingLine);
     }
-
-    process.env[settingName] = secret;
   }
 
-  writeFileSync(filePath, `${settingsLines.join('\n')}\n`, { mode: 0o600 });
-  // The mode above only applies to a new file, so an older, wider file is narrowed here.
-  chmodSync(filePath, 0o600);
+  replaceSettingsFile(filePath, `${settingsLines.join('\n')}\n`);
+
+  // The new secrets take effect only once they are safely on disk.
+  for (const [settingName, secret] of Object.entries(secretsByName)) {
+    process.env[settingName] = secret;
+  }
+}
+
+/**
+ * Writes the settings to a new owner-only file beside the old one, then renames it over the old one.
+ * A crash or a full disk leaves the old file whole, and the secrets are never readable by others,
+ * even for a moment, because the new file is created with mode 0600 instead of narrowed later.
+ */
+function replaceSettingsFile(filePath: string, settingsText: string): void {
+  const newFilePath = path.join(
+    path.dirname(filePath),
+    `.${path.basename(filePath)}.${randomBytes(8).toString('hex')}.tmp`,
+  );
+  // 'wx' refuses a name that already exists, so a planted file or link is never written through.
+  const newFileDescriptor = openSync(newFilePath, 'wx', 0o600);
+
+  try {
+    writeFileSync(newFileDescriptor, settingsText);
+    fsyncSync(newFileDescriptor);
+  } catch (error) {
+    closeSync(newFileDescriptor);
+    rmSync(newFilePath, { force: true });
+    throw error;
+  }
+
+  closeSync(newFileDescriptor);
+
+  try {
+    renameSync(newFilePath, filePath);
+  } catch (error) {
+    rmSync(newFilePath, { force: true });
+    throw error;
+  }
 }

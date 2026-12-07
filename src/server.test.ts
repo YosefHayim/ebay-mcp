@@ -231,6 +231,7 @@ describe('eBay MCP server', () => {
     const toolNames = await listToolNames(connection);
     expect(filteringChangeTools).toEqual([]);
     expect(toolNames).toContain('ebay_get_inventory_item');
+    expect(toolNames).toContain('ebay_find_listing_recommendations');
     expect(toolNames).not.toContain('ebay_delete_inventory_item');
   });
 
