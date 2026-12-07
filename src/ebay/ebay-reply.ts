@@ -1,24 +1,9 @@
-/** Sends a call to eBay and reads what comes back: query fields, errors, JSON, retry waits, and file names. */
-
-export type QueryField = string | number | boolean | undefined;
+/** Sends a call to eBay and reads what comes back: errors, JSON, retry waits, and file names. */
 
 /** How many times to send one call when eBay answers 429 Too Many Requests. */
 const MOST_TRIES = 3;
 /** A longer Retry-After fails at once instead of holding the tool call. */
 const LONGEST_RETRY_WAIT_SECONDS = 10;
-
-export function addQueryFields(
-  url: URL,
-  query: Record<string, QueryField>,
-): void {
-  for (const [fieldName, fieldSetting] of Object.entries(query)) {
-    const isFieldGiven = fieldSetting != null;
-
-    if (isFieldGiven) {
-      url.searchParams.set(fieldName, String(fieldSetting));
-    }
-  }
-}
 
 export async function fetchEbayReply(
   url: URL,
@@ -42,15 +27,15 @@ export async function fetchTokenReply(
   tokenRequest: RequestInit,
   callName: string,
 ): Promise<unknown> {
-  const ebayReply = await rejectFailedReply(
+  const ebayReply = await requireSuccessfulReply(
     await fetchEbayReply(tokenUrl, tokenRequest, callName),
     callName,
   );
-  return readEbayDocument(ebayReply, callName);
+  return parseReplyDocument(ebayReply, callName);
 }
 
 /** Returns the reply when eBay accepted the call, and throws eBay's reason when not. */
-export async function rejectFailedReply(
+export async function requireSuccessfulReply(
   ebayReply: Response,
   callName: string,
 ): Promise<Response> {
@@ -64,7 +49,7 @@ export async function rejectFailedReply(
   return ebayReply;
 }
 
-export async function readEbayDocument(
+export async function parseReplyDocument(
   ebayReply: Response,
   callName: string,
 ): Promise<unknown> {

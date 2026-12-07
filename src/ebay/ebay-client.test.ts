@@ -276,7 +276,7 @@ describe('sendRequest with GET', () => {
     stubEbayFetch([new Error('offline')]);
     const client = new EbayClient(credentials);
 
-    async function readLimits(): Promise<unknown> {
+    async function getRateLimits(): Promise<unknown> {
       const limits = await getEbayDocument(
         client,
         RATE_LIMIT_PATH,
@@ -285,7 +285,7 @@ describe('sendRequest with GET', () => {
       return limits;
     }
 
-    await expect(readLimits()).rejects.toThrow(
+    await expect(getRateLimits()).rejects.toThrow(
       'eBay request failed for the token request',
     );
   });
@@ -294,7 +294,7 @@ describe('sendRequest with GET', () => {
     stubEbayFetch([createDocumentReply({ error: 'invalid_client' }, 401)]);
     const client = new EbayClient(credentials);
 
-    async function readLimits(): Promise<unknown> {
+    async function getRateLimits(): Promise<unknown> {
       const limits = await getEbayDocument(
         client,
         RATE_LIMIT_PATH,
@@ -303,7 +303,7 @@ describe('sendRequest with GET', () => {
       return limits;
     }
 
-    await expect(readLimits()).rejects.toThrow(
+    await expect(getRateLimits()).rejects.toThrow(
       'eBay returned 401 for the token request',
     );
   });
@@ -312,7 +312,7 @@ describe('sendRequest with GET', () => {
     stubEbayFetch([createDocumentReply({ expires_in: 7200 })]);
     const client = new EbayClient(credentials);
 
-    async function readLimits(): Promise<unknown> {
+    async function getRateLimits(): Promise<unknown> {
       const limits = await getEbayDocument(
         client,
         RATE_LIMIT_PATH,
@@ -321,7 +321,7 @@ describe('sendRequest with GET', () => {
       return limits;
     }
 
-    await expect(readLimits()).rejects.toThrow(
+    await expect(getRateLimits()).rejects.toThrow(
       'eBay did not return an access token',
     );
   });
@@ -330,7 +330,7 @@ describe('sendRequest with GET', () => {
     stubEbayFetch([createDocumentReply({ access_token: 'app-token' })]);
     const client = new EbayClient(credentials);
 
-    async function readLimits(): Promise<unknown> {
+    async function getRateLimits(): Promise<unknown> {
       const limits = await getEbayDocument(
         client,
         RATE_LIMIT_PATH,
@@ -339,7 +339,7 @@ describe('sendRequest with GET', () => {
       return limits;
     }
 
-    await expect(readLimits()).rejects.toThrow(
+    await expect(getRateLimits()).rejects.toThrow(
       'eBay did not return expires_in',
     );
   });
@@ -408,7 +408,7 @@ describe('sendRequest with GET', () => {
     stubEbayFetch([createTokenReply(), new Error('offline')]);
     const client = new EbayClient(credentials);
 
-    async function readLimits(): Promise<unknown> {
+    async function getRateLimits(): Promise<unknown> {
       const limits = await getEbayDocument(
         client,
         RATE_LIMIT_PATH,
@@ -417,7 +417,7 @@ describe('sendRequest with GET', () => {
       return limits;
     }
 
-    await expect(readLimits()).rejects.toThrow(
+    await expect(getRateLimits()).rejects.toThrow(
       `eBay request failed for ${RATE_LIMIT_PATH}`,
     );
   });
@@ -427,7 +427,7 @@ describe('sendRequest with GET', () => {
     stubEbayFetch([createTokenReply(), html]);
     const client = new EbayClient(credentials);
 
-    async function readLimits(): Promise<unknown> {
+    async function getRateLimits(): Promise<unknown> {
       const limits = await getEbayDocument(
         client,
         RATE_LIMIT_PATH,
@@ -436,7 +436,7 @@ describe('sendRequest with GET', () => {
       return limits;
     }
 
-    await expect(readLimits()).rejects.toThrow(
+    await expect(getRateLimits()).rejects.toThrow(
       `eBay returned unreadable JSON for ${RATE_LIMIT_PATH}`,
     );
   });
@@ -478,7 +478,7 @@ describe('sendRequest with GET', () => {
     };
     const client = new EbayClient(withoutRefresh);
 
-    async function readLimits(): Promise<unknown> {
+    async function getRateLimits(): Promise<unknown> {
       const limits = await getEbayDocument(
         client,
         USER_RATE_LIMIT_PATH,
@@ -487,7 +487,7 @@ describe('sendRequest with GET', () => {
       return limits;
     }
 
-    await expect(readLimits()).rejects.toThrow(
+    await expect(getRateLimits()).rejects.toThrow(
       'EBAY_USER_REFRESH_TOKEN is missing',
     );
   });

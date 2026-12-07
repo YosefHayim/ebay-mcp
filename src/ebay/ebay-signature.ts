@@ -34,7 +34,7 @@ function createContentDigest(requestBytes: Uint8Array | null): string | null {
 export function createSignatureHeaders(
   signingKey: SigningKey,
   signedRequest: SignedRequest,
-  createdSeconds: number,
+  signedAtSeconds: number,
 ): SignatureHeaders {
   const { method, url, requestBytes } = signedRequest;
   const coveredNames: string[] = [];
@@ -60,7 +60,7 @@ export function createSignatureHeaders(
     `"@authority": ${url.host.toLowerCase()}`,
   );
 
-  const signatureParams = `(${coveredNames.join(' ')});created=${createdSeconds}`;
+  const signatureParams = `(${coveredNames.join(' ')});created=${signedAtSeconds}`;
   signedLines.push(`"@signature-params": ${signatureParams}`);
 
   const privateKey = createPrivateKey({

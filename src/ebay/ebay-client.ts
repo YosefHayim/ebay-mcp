@@ -21,16 +21,18 @@ import {
   type SigningKey,
 } from '../environment.js';
 import {
-  addQueryFields,
   fetchEbayReply,
   fetchTokenReply,
+  parseReplyDocument,
   pickDownloadFileName,
   pickRetryWaitSeconds,
-  type QueryField,
-  readEbayDocument,
-  rejectFailedReply,
+  requireSuccessfulReply,
 } from './ebay-reply.js';
-import { readUploadFile, type UploadFileLimits } from './upload-file.js';
+import { createEbayUrl, type QueryField } from './ebay-url.js';
+import {
+  loadAllowedUploadFile,
+  type UploadFileLimits,
+} from './allowed-upload-file.js';
 
 const TOKEN_PATH = '/identity/v1/oauth2/token';
 
@@ -83,12 +85,12 @@ export class EbayClient {
       mediaTypeHeaders['Content-Type'] = 'application/json';
     }
 
-    const ebayReply = await this.sendSignedRequest(
+    const ebayReply = await this.fetchReplyWithRetry(
       ebayRequest,
       mediaTypeHeaders,
       requestBytes,
     );
-    return readEbayDocument(ebayReply, ebayRequest.path);
+    return parseReplyDocument(ebayReply, ebayRequest.path);
   }
 
   /** Sends a local file and returns eBay's JSON, or the Location of what it created. */
@@ -96,7 +98,7 @@ export class EbayClient {
     ebayRequest: EbayRequest,
     fileUpload: FileUpload,
   ): Promise<unknown> {
-    const fileBytes = await readUploadFile(
+    const fileBytes = await loadAllowedUploadFile(
       fileUpload.filePath,
       fileUpload.uploadLimits,
     );
@@ -123,12 +125,12 @@ export class EbayClient {
       mediaType = encodedForm.headers.get('content-type') ?? mediaType;
     }
 
-    const ebayReply = await this.sendSignedRequest(
+    const ebayReply = await this.fetchReplyWithRetry(
       ebayRequest,
       { 'Content-Type': mediaType },
       requestBytes,
     );
-    const ebayDocument = await readEbayDocument(ebayReply, ebayRequest.path);
+    const ebayDocument = await parseReplyDocument(ebayReply, ebayRequest.path);
     const createdLocation = ebayReply.headers.get('location');
     const hasOnlyLocation = ebayDocument == null && createdLocation != null;
 
@@ -151,7 +153,7 @@ export class EbayClient {
       throw new Error('EBAY_DOWNLOAD_FOLDER is missing');
     }
 
-    const ebayReply = await this.sendSignedRequest(
+    const ebayReply = await this.fetchReplyWithRetry(
       ebayRequest,
       { Accept: '*/*' },
       null,
@@ -173,7 +175,7 @@ export class EbayClient {
     authorizationCode: string,
     ruName: string,
   ): Promise<string> {
-    const tokenUrl = this.createEndpointUrl('api', TOKEN_PATH);
+    const tokenUrl = createEbayUrl(this.credentials.site, 'api', TOKEN_PATH);
     const tokenRequest = createCodeExchangeRequest(
       this.credentials,
       authorizationCode,
@@ -188,7 +190,7 @@ export class EbayClient {
   }
 
   /** Sends the call, and tries again after a short wait when eBay answers 429. */
-  private async sendSignedRequest(
+  private async fetchReplyWithRetry(
     ebayRequest: EbayRequest,
     mediaTypeHeaders: Record<string, string>,
     requestBytes: Uint8Array<ArrayBuffer> | null,
@@ -198,7 +200,7 @@ export class EbayClient {
     for (let tryNumber = 1; ; tryNumber += 1) {
       // Each try is signed again, because the signature holds the time it was made.
       // biome-ignore lint/performance/noAwaitInLoops: each try must wait for the one before it.
-      const ebayReply = await this.fetchSignedReply(
+      const ebayReply = await this.fetchSignedReplyOnce(
         ebayRequest,
         accessToken,
         mediaTypeHeaders,
@@ -208,7 +210,7 @@ export class EbayClient {
       const isTryingAgain = retryWaitSeconds != null;
 
       if (!isTryingAgain) {
-        return rejectFailedReply(ebayReply, ebayRequest.path);
+        return requireSuccessfulReply(ebayReply, ebayRequest.path);
       }
 
       await ebayReply.body?.cancel();
@@ -216,22 +218,19 @@ export class EbayClient {
     }
   }
 
-  private fetchSignedReply(
+  /** Signs and sends the call one time. */
+  private fetchSignedReplyOnce(
     ebayRequest: EbayRequest,
     accessToken: string,
     mediaTypeHeaders: Record<string, string>,
     requestBytes: Uint8Array<ArrayBuffer> | null,
   ): Promise<Response> {
-    const url = this.createEndpointUrl(
+    const url = createEbayUrl(
+      this.credentials.site,
       ebayRequest.host ?? 'api',
       ebayRequest.path,
+      ebayRequest.query,
     );
-    const { query } = ebayRequest;
-    const hasQuery = query != null;
-
-    if (hasQuery) {
-      addQueryFields(url, query);
-    }
 
     let signatureHeaders: SignatureHeaders | null = null;
     const hasSigningKey = this.signingKey != null;
@@ -264,14 +263,6 @@ export class EbayClient {
     return fetchEbayReply(url, fetchSettings, ebayRequest.path);
   }
 
-  private createEndpointUrl(host: string, endpointPath: string): URL {
-    if (this.isSandbox()) {
-      return new URL(`https://${host}.sandbox.ebay.com${endpointPath}`);
-    }
-
-    return new URL(`https://${host}.ebay.com${endpointPath}`);
-  }
-
   private async getAccessToken(tokenKind: TokenKind): Promise<string> {
     const savedToken = this.savedTokens.get(tokenKind);
     const isSavedTokenFresh =
@@ -282,7 +273,7 @@ export class EbayClient {
       return savedToken.accessToken;
     }
 
-    const tokenUrl = this.createEndpointUrl('api', TOKEN_PATH);
+    const tokenUrl = createEbayUrl(this.credentials.site, 'api', TOKEN_PATH);
     const tokenReply = await fetchTokenReply(
       tokenUrl,
       createTokenRequest(this.credentials, tokenKind),

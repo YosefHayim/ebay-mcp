@@ -98,7 +98,7 @@ async function createSigningKey(client: EbayClient): Promise<void> {
 }
 
 /** Signs the seller in once and saves the refresh token the server renews from. */
-export async function signIn(
+export async function signInSeller(
   client: EbayClient,
   credentials: EbayCredentials,
 ): Promise<void> {
@@ -133,8 +133,8 @@ export async function signIn(
   }
 }
 
-/** Prints what works without printing any secret. Returns false when a check fails. */
-export async function checkHealth(
+/** Checks the app keys, seller sign-in, signing key and download folder, without printing any secret. Returns false when a check fails. */
+export async function checkSetup(
   client: EbayClient,
   credentials: EbayCredentials,
 ): Promise<boolean> {

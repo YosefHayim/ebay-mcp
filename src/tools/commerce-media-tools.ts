@@ -2,7 +2,7 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import { looseObject, object, string } from 'zod';
 
 import type { EbayClient } from '../ebay/ebay-client.js';
-import type { UploadFileLimits } from '../ebay/upload-file.js';
+import type { UploadFileLimits } from '../ebay/allowed-upload-file.js';
 
 const MEDIA_API_PATH = '/commerce/media/v1_beta';
 

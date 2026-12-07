@@ -18,7 +18,7 @@ function isInsideFolder(folder: string, filePath: string): boolean {
 }
 
 /** Reads a file an upload tool may send: inside EBAY_MCP_MEDIA_DIRS, of an allowed type, and not too big. */
-export async function readUploadFile(
+export async function loadAllowedUploadFile(
   filePath: string,
   uploadLimits: UploadFileLimits,
 ): Promise<Uint8Array<ArrayBuffer>> {
@@ -38,11 +38,13 @@ export async function readUploadFile(
       return realpath(uploadFolder);
     }),
   );
-  const isAllowedPlace = realUploadFolders.some(function holdsFile(folder) {
-    return isInsideFolder(folder, realFilePath);
-  });
+  const isInsideUploadFolder = realUploadFolders.some(
+    function holdsFile(folder) {
+      return isInsideFolder(folder, realFilePath);
+    },
+  );
 
-  if (!isAllowedPlace) {
+  if (!isInsideUploadFolder) {
     throw new Error(`${filePath} is outside EBAY_MCP_MEDIA_DIRS`);
   }
 
@@ -58,13 +60,13 @@ export async function readUploadFile(
   const fileHandle = await open(realFilePath, 'r');
 
   try {
-    const fileFacts = await fileHandle.stat();
+    const fileStats = await fileHandle.stat();
 
-    if (!fileFacts.isFile()) {
+    if (!fileStats.isFile()) {
       throw new Error(`${filePath} is not a file`);
     }
 
-    const isTooBig = maxFileBytes != null && fileFacts.size > maxFileBytes;
+    const isTooBig = maxFileBytes != null && fileStats.size > maxFileBytes;
 
     if (isTooBig) {
       throw new Error(

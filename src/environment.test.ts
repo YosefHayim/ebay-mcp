@@ -79,33 +79,37 @@ describe('readCredentials', () => {
     stubKeys();
     vi.stubEnv('EBAY_CLIENT_ID', '');
 
-    function read(): void {
+    function readCredentialsWithoutClientId(): void {
       readCredentials();
     }
 
-    expect(read).toThrow('EBAY_CLIENT_ID is missing');
+    expect(readCredentialsWithoutClientId).toThrow('EBAY_CLIENT_ID is missing');
   });
 
   test('rejects a missing client secret', () => {
     stubKeys();
     vi.stubEnv('EBAY_CLIENT_SECRET', '');
 
-    function read(): void {
+    function readCredentialsWithoutClientSecret(): void {
       readCredentials();
     }
 
-    expect(read).toThrow('EBAY_CLIENT_SECRET is missing');
+    expect(readCredentialsWithoutClientSecret).toThrow(
+      'EBAY_CLIENT_SECRET is missing',
+    );
   });
 
   test('rejects an unknown site', () => {
     stubKeys();
     vi.stubEnv('EBAY_ENVIRONMENT', 'staging');
 
-    function read(): void {
+    function readCredentialsWithUnknownSite(): void {
       readCredentials();
     }
 
-    expect(read).toThrow('EBAY_ENVIRONMENT must be sandbox or production');
+    expect(readCredentialsWithUnknownSite).toThrow(
+      'EBAY_ENVIRONMENT must be sandbox or production',
+    );
   });
 });
 
@@ -132,11 +136,11 @@ describe('readSigningKey', () => {
     vi.stubEnv('EBAY_SIGNING_KEY_JWE', 'jwe');
     vi.stubEnv('EBAY_SIGNING_PRIVATE_KEY', '');
 
-    function read(): void {
+    function readHalfSigningKey(): void {
       readSigningKey();
     }
 
-    expect(read).toThrow('Set both EBAY_SIGNING_KEY_JWE');
+    expect(readHalfSigningKey).toThrow('Set both EBAY_SIGNING_KEY_JWE');
   });
 });
 
@@ -161,11 +165,13 @@ describe('readUploadFolders', () => {
   test('rejects a relative folder', () => {
     vi.stubEnv('EBAY_MCP_MEDIA_DIRS', 'photos');
 
-    function read(): void {
+    function readRelativeUploadFolder(): void {
       readUploadFolders();
     }
 
-    expect(read).toThrow('EBAY_MCP_MEDIA_DIRS must list absolute folders');
+    expect(readRelativeUploadFolder).toThrow(
+      'EBAY_MCP_MEDIA_DIRS must list absolute folders',
+    );
   });
 });
 
@@ -208,11 +214,13 @@ describe('readIsReadOnly', () => {
   test('rejects any other word', () => {
     vi.stubEnv('EBAY_READ_ONLY', 'yes');
 
-    function read(): void {
+    function readUnknownReadOnlyWord(): void {
       readIsReadOnly();
     }
 
-    expect(read).toThrow('EBAY_READ_ONLY must be true or false');
+    expect(readUnknownReadOnlyWord).toThrow(
+      'EBAY_READ_ONLY must be true or false',
+    );
   });
 });
 

@@ -3,11 +3,11 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { readUploadFile } from './upload-file.js';
+import { loadAllowedUploadFile } from './allowed-upload-file.js';
 
 const PICTURE_LIMITS = { fileExtensions: ['.png'], maxFileBytes: 10 };
 
-describe('readUploadFile', () => {
+describe('loadAllowedUploadFile', () => {
   let workFolder = '';
   let uploadFolder = '';
 
@@ -27,7 +27,7 @@ describe('readUploadFile', () => {
     const filePath = path.join(uploadFolder, 'shoe.PNG');
     await writeFile(filePath, 'png-bytes');
 
-    const fileBytes = await readUploadFile(filePath, PICTURE_LIMITS);
+    const fileBytes = await loadAllowedUploadFile(filePath, PICTURE_LIMITS);
 
     expect(Buffer.from(fileBytes).toString()).toBe('png-bytes');
   });
@@ -37,18 +37,18 @@ describe('readUploadFile', () => {
     const filePath = path.join(uploadFolder, 'shoe.png');
     await writeFile(filePath, 'png');
 
-    await expect(readUploadFile(filePath, PICTURE_LIMITS)).rejects.toThrow(
-      'Uploads are off',
-    );
+    await expect(
+      loadAllowedUploadFile(filePath, PICTURE_LIMITS),
+    ).rejects.toThrow('Uploads are off');
   });
 
   test('refuses a file outside the upload folder', async () => {
     const filePath = path.join(workFolder, 'secret.png');
     await writeFile(filePath, 'png');
 
-    await expect(readUploadFile(filePath, PICTURE_LIMITS)).rejects.toThrow(
-      'is outside EBAY_MCP_MEDIA_DIRS',
-    );
+    await expect(
+      loadAllowedUploadFile(filePath, PICTURE_LIMITS),
+    ).rejects.toThrow('is outside EBAY_MCP_MEDIA_DIRS');
   });
 
   test('refuses a link inside the folder that points outside it', async () => {
@@ -57,26 +57,26 @@ describe('readUploadFile', () => {
     await writeFile(outsidePath, 'png');
     await symlink(outsidePath, linkPath);
 
-    await expect(readUploadFile(linkPath, PICTURE_LIMITS)).rejects.toThrow(
-      'is outside EBAY_MCP_MEDIA_DIRS',
-    );
+    await expect(
+      loadAllowedUploadFile(linkPath, PICTURE_LIMITS),
+    ).rejects.toThrow('is outside EBAY_MCP_MEDIA_DIRS');
   });
 
   test('refuses a file type the tool does not send', async () => {
     const filePath = path.join(uploadFolder, 'notes.txt');
     await writeFile(filePath, 'text');
 
-    await expect(readUploadFile(filePath, PICTURE_LIMITS)).rejects.toThrow(
-      'must be one of: .png',
-    );
+    await expect(
+      loadAllowedUploadFile(filePath, PICTURE_LIMITS),
+    ).rejects.toThrow('must be one of: .png');
   });
 
   test('refuses a file bigger than the limit', async () => {
     const filePath = path.join(uploadFolder, 'big.png');
     await writeFile(filePath, 'more than ten bytes');
 
-    await expect(readUploadFile(filePath, PICTURE_LIMITS)).rejects.toThrow(
-      'is bigger than 10 bytes',
-    );
+    await expect(
+      loadAllowedUploadFile(filePath, PICTURE_LIMITS),
+    ).rejects.toThrow('is bigger than 10 bytes');
   });
 });

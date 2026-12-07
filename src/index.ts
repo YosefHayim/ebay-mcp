@@ -9,8 +9,9 @@ import {
   readSigningKey,
   readToolFamilyNames,
 } from './environment.js';
-import { createEbayMcpServer, pickToolFamilies } from './server.js';
-import { checkHealth, signIn } from './setup-commands.js';
+import { createEbayMcpServer } from './server.js';
+import { checkSetup, signInSeller } from './setup-commands.js';
+import { pickToolFamilies } from './tools/tool-families.js';
 
 async function main(): Promise<void> {
   loadSettingsFile();
@@ -35,12 +36,12 @@ async function main(): Promise<void> {
     }
     // biome-ignore lint/suspicious/noUnnecessaryConditions: biome reads process.argv.at(2) as always undefined; TypeScript types it string | undefined.
     case 'login': {
-      await signIn(client, credentials);
+      await signInSeller(client, credentials);
       return;
     }
     // biome-ignore lint/suspicious/noUnnecessaryConditions: same false reading of process.argv.at(2) as above.
     case 'check': {
-      const isHealthy = await checkHealth(client, credentials);
+      const isHealthy = await checkSetup(client, credentials);
 
       if (!isHealthy) {
         process.exitCode = 1;
