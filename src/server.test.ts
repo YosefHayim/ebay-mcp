@@ -7,7 +7,11 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 
 import { EbayClient } from './ebay-client.js';
 import type { EbayCredentials } from './environment.js';
-import { createEbayMcpServer } from './server.js';
+import {
+  createEbayMcpServer,
+  pickToolFamilies,
+  type ToolSelection,
+} from './server.js';
 
 const credentials: EbayCredentials = {
   clientId: 'client-id',
@@ -18,6 +22,11 @@ const credentials: EbayCredentials = {
   contentLanguage: 'en-US',
 };
 
+const EVERY_TOOL: ToolSelection = {
+  toolFamilies: pickToolFamilies(null),
+  isReadOnly: false,
+};
+
 interface McpConnection {
   sendMcpRequest: (
     method: string,
@@ -25,7 +34,9 @@ interface McpConnection {
   ) => Promise<unknown>;
 }
 
-async function connectToEbayServer(): Promise<McpConnection> {
+async function connectToEbayServer(
+  toolSelection: ToolSelection = EVERY_TOOL,
+): Promise<McpConnection> {
   const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
   const pendingReplies = new Map<
     string | number,
@@ -48,7 +59,10 @@ async function connectToEbayServer(): Promise<McpConnection> {
     }
   };
 
-  const server = createEbayMcpServer(new EbayClient(credentials));
+  const server = createEbayMcpServer(
+    new EbayClient(credentials),
+    toolSelection,
+  );
   await server.connect(serverSide);
   await clientSide.start();
 
@@ -85,6 +99,16 @@ async function connectToEbayServer(): Promise<McpConnection> {
   });
 
   return { sendMcpRequest };
+}
+
+async function listToolNames(connection: McpConnection): Promise<string[]> {
+  const listReply = await connection.sendMcpRequest('tools/list', {});
+  const { tools } = (listReply as { result: { tools: { name: string }[] } })
+    .result;
+
+  return tools.map(function pickToolName(tool) {
+    return tool.name;
+  });
 }
 
 function stubEbayFetch(ebayDocument: unknown): Request[] {
@@ -133,6 +157,53 @@ describe('eBay MCP server', () => {
     expect(toolNames).toContain('ebay_get_inventory_item');
     expect(toolNames).toContain('ebay_account_get_return_policies');
     expect(toolNames).toContain('ebay_metadata_get_return_policies');
+  });
+
+  test('lists only the tools of the chosen families', async () => {
+    const connection = await connectToEbayServer({
+      toolFamilies: pickToolFamilies(['sell-inventory']),
+      isReadOnly: false,
+    });
+
+    const toolNames = await listToolNames(connection);
+
+    expect(toolNames).toContain('ebay_ping');
+    expect(toolNames).toContain('ebay_get_inventory_item');
+    expect(toolNames).not.toContain('ebay_get_payment_dispute');
+  });
+
+  test('rejects an unknown tool family', () => {
+    function pickUnknownFamily(): void {
+      pickToolFamilies(['sell-shipping']);
+    }
+
+    expect(pickUnknownFamily).toThrow(
+      'Unknown EBAY_MCP_TOOLS family "sell-shipping"',
+    );
+  });
+
+  test('lists only read tools in read-only mode', async () => {
+    const connection = await connectToEbayServer({
+      toolFamilies: pickToolFamilies(null),
+      isReadOnly: true,
+    });
+
+    const listReply = await connection.sendMcpRequest('tools/list', {});
+
+    const { tools } = (
+      listReply as {
+        result: {
+          tools: { name: string; annotations?: { readOnlyHint?: boolean } }[];
+        };
+      }
+    ).result;
+    const filteringChangeTools = tools.filter(function isChangeTool(tool) {
+      return tool.annotations?.readOnlyHint != true;
+    });
+    const toolNames = await listToolNames(connection);
+    expect(filteringChangeTools).toEqual([]);
+    expect(toolNames).toContain('ebay_get_inventory_item');
+    expect(toolNames).not.toContain('ebay_delete_inventory_item');
   });
 
   test('marks reads as read-only and deletes as destructive', async () => {

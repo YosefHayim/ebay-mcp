@@ -673,7 +673,9 @@ function registerTaskTools(server: McpServer, client: EbayClient): void {
         taskId: string().min(1).describe('The ID of the task.'),
         filePath: string()
           .min(1)
-          .describe('The path of the local file to upload.'),
+          .describe(
+            'The path of the local file to upload. It must be inside a folder listed in EBAY_MCP_MEDIA_DIRS.',
+          ),
       }),
     },
     async function uploadFile({ taskId, filePath }) {
@@ -683,7 +685,12 @@ function registerTaskTools(server: McpServer, client: EbayClient): void {
           path: `${FEED_API_PATH}/task/${encodeURIComponent(taskId)}/upload_file`,
           tokenKind: 'user',
         },
-        { filePath, formFieldName: 'file' },
+        {
+          filePath,
+          formFieldName: 'file',
+          // Feed types differ (XML, CSV, zipped), so only the folder is checked.
+          uploadLimits: { fileExtensions: null, maxFileBytes: null },
+        },
       );
       return {
         content: [{ type: 'text', text: JSON.stringify(ebayReply, null, 2) }],

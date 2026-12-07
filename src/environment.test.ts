@@ -5,7 +5,10 @@ import process from 'node:process';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import {
   readCredentials,
+  readIsReadOnly,
   readSigningKey,
+  readToolFamilyNames,
+  readUploadFolders,
   saveSettings,
 } from './environment.js';
 
@@ -134,6 +137,82 @@ describe('readSigningKey', () => {
     }
 
     expect(read).toThrow('Set both EBAY_SIGNING_KEY_JWE');
+  });
+});
+
+describe('readUploadFolders', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  test('returns no folders when the setting is missing', () => {
+    vi.stubEnv('EBAY_MCP_MEDIA_DIRS', undefined);
+
+    expect(readUploadFolders()).toEqual([]);
+  });
+
+  test('splits the folders on the path list separator', () => {
+    const folderList = ['/photos', ' /videos '].join(path.delimiter);
+    vi.stubEnv('EBAY_MCP_MEDIA_DIRS', folderList);
+
+    expect(readUploadFolders()).toEqual(['/photos', '/videos']);
+  });
+
+  test('rejects a relative folder', () => {
+    vi.stubEnv('EBAY_MCP_MEDIA_DIRS', 'photos');
+
+    function read(): void {
+      readUploadFolders();
+    }
+
+    expect(read).toThrow('EBAY_MCP_MEDIA_DIRS must list absolute folders');
+  });
+});
+
+describe('readToolFamilyNames', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  test('keeps every family when the setting is missing or all', () => {
+    vi.stubEnv('EBAY_MCP_TOOLS', undefined);
+    expect(readToolFamilyNames()).toBeNull();
+
+    vi.stubEnv('EBAY_MCP_TOOLS', 'all');
+    expect(readToolFamilyNames()).toBeNull();
+  });
+
+  test('splits the family names on commas', () => {
+    vi.stubEnv('EBAY_MCP_TOOLS', 'sell-inventory, sell-account,');
+
+    expect(readToolFamilyNames()).toEqual(['sell-inventory', 'sell-account']);
+  });
+});
+
+describe('readIsReadOnly', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  test('reads true, false, and a missing setting', () => {
+    vi.stubEnv('EBAY_READ_ONLY', 'true');
+    expect(readIsReadOnly()).toBe(true);
+
+    vi.stubEnv('EBAY_READ_ONLY', 'false');
+    expect(readIsReadOnly()).toBe(false);
+
+    vi.stubEnv('EBAY_READ_ONLY', undefined);
+    expect(readIsReadOnly()).toBe(false);
+  });
+
+  test('rejects any other word', () => {
+    vi.stubEnv('EBAY_READ_ONLY', 'yes');
+
+    function read(): void {
+      readIsReadOnly();
+    }
+
+    expect(read).toThrow('EBAY_READ_ONLY must be true or false');
   });
 });
 

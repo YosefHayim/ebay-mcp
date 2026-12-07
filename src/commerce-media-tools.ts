@@ -2,8 +2,41 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import { looseObject, object, string } from 'zod';
 
 import type { EbayClient } from './ebay-client.js';
+import type { UploadFileLimits } from './upload-file.js';
 
 const MEDIA_API_PATH = '/commerce/media/v1_beta';
+
+/** @see https://developer.ebay.com/api-docs/commerce/media/resources/image/methods/createImageFromFile lists the types; the 12 MB cap is eBay's picture limit kept from version 2. */
+const PICTURE_LIMITS: UploadFileLimits = {
+  fileExtensions: [
+    '.jpg',
+    '.jpeg',
+    '.gif',
+    '.png',
+    '.bmp',
+    '.tif',
+    '.tiff',
+    '.avif',
+    '.heic',
+    '.webp',
+  ],
+  maxFileBytes: 12 * 1024 * 1024,
+};
+/** The video spec names no types or size; MP4 or MOV up to 150 MB is kept from version 2. */
+const VIDEO_LIMITS: UploadFileLimits = {
+  fileExtensions: ['.mp4', '.mov'],
+  maxFileBytes: 150 * 1024 * 1024,
+};
+/** @see https://developer.ebay.com/api-docs/commerce/media/resources/document/methods/uploadDocument */
+const DOCUMENT_LIMITS: UploadFileLimits = {
+  fileExtensions: ['.pdf', '.jpg', '.jpeg', '.png'],
+  maxFileBytes: 10_485_760,
+};
+/** @see https://developer.ebay.com/api-docs/commerce/media/resources/post_order/methods/uploadPostOrderDocument */
+const POST_ORDER_DOCUMENT_LIMITS: UploadFileLimits = {
+  fileExtensions: ['.pdf', '.jpg', '.jpeg', '.bmp', '.gif', '.png'],
+  maxFileBytes: 5_242_880,
+};
 
 function registerImageTools(server: McpServer, client: EbayClient): void {
   /** @see https://developer.ebay.com/api-docs/commerce/media/resources/image/methods/createImageFromUrl */
@@ -71,7 +104,9 @@ function registerImageTools(server: McpServer, client: EbayClient): void {
       inputSchema: object({
         filePath: string()
           .min(1)
-          .describe('The path of the local file to upload.'),
+          .describe(
+            'The path of the local file to upload. It must be inside a folder listed in EBAY_MCP_MEDIA_DIRS.',
+          ),
       }),
     },
     async function createImageFromFile({ filePath }) {
@@ -82,7 +117,7 @@ function registerImageTools(server: McpServer, client: EbayClient): void {
           tokenKind: 'user',
           host: 'apim',
         },
-        { filePath, formFieldName: 'image' },
+        { filePath, formFieldName: 'image', uploadLimits: PICTURE_LIMITS },
       );
       return {
         content: [{ type: 'text', text: JSON.stringify(ebayReply, null, 2) }],
@@ -158,7 +193,9 @@ function registerVideoTools(server: McpServer, client: EbayClient): void {
           .describe('The video ID returned by ebay_create_video.'),
         filePath: string()
           .min(1)
-          .describe('The path of the local file to upload.'),
+          .describe(
+            'The path of the local file to upload. It must be inside a folder listed in EBAY_MCP_MEDIA_DIRS.',
+          ),
       }),
     },
     async function uploadVideo({ videoId, filePath }) {
@@ -169,7 +206,7 @@ function registerVideoTools(server: McpServer, client: EbayClient): void {
           tokenKind: 'user',
           host: 'apim',
         },
-        { filePath, formFieldName: null },
+        { filePath, formFieldName: null, uploadLimits: VIDEO_LIMITS },
       );
       return {
         content: [{ type: 'text', text: JSON.stringify(ebayReply, null, 2) }],
@@ -271,7 +308,9 @@ function registerDocumentTools(server: McpServer, client: EbayClient): void {
           .describe('The document ID returned by ebay_create_document.'),
         filePath: string()
           .min(1)
-          .describe('The path of the local file to upload.'),
+          .describe(
+            'The path of the local file to upload. It must be inside a folder listed in EBAY_MCP_MEDIA_DIRS.',
+          ),
       }),
     },
     async function uploadDocument({ documentId, filePath }) {
@@ -281,7 +320,7 @@ function registerDocumentTools(server: McpServer, client: EbayClient): void {
           path: `${MEDIA_API_PATH}/document/${encodeURIComponent(documentId)}/upload`,
           tokenKind: 'user',
         },
-        { filePath, formFieldName: 'file' },
+        { filePath, formFieldName: 'file', uploadLimits: DOCUMENT_LIMITS },
       );
       return {
         content: [{ type: 'text', text: JSON.stringify(ebayReply, null, 2) }],
@@ -364,7 +403,9 @@ function registerPostOrderTools(server: McpServer, client: EbayClient): void {
       inputSchema: object({
         filePath: string()
           .min(1)
-          .describe('The path of the local file to upload.'),
+          .describe(
+            'The path of the local file to upload. It must be inside a folder listed in EBAY_MCP_MEDIA_DIRS.',
+          ),
         documentUsageType: string()
           .min(1)
           .describe(
@@ -393,6 +434,7 @@ function registerPostOrderTools(server: McpServer, client: EbayClient): void {
           filePath,
           formFieldName: 'file',
           formFields: { documentUsageType, entityType, entityId },
+          uploadLimits: POST_ORDER_DOCUMENT_LIMITS,
         },
       );
       return {

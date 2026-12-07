@@ -8,11 +8,6 @@ import type { TokenKind } from './ebay-access-token.js';
 import { EbayClient } from './ebay-client.js';
 import type { EbayCredentials } from './environment.js';
 
-// Matches the start of a SHA-256 Content-Digest header: sha-256=:
-const CONTENT_DIGEST_PATTERN = /^sha-256=:/;
-// Matches the start of a Signature header: sig1=:
-const SIGNATURE_PATTERN = /^sig1=:/;
-
 const credentials: EbayCredentials = {
   clientId: 'client-id',
   clientSecret: 'client-secret',
@@ -54,6 +49,13 @@ function createDocumentReply(document: unknown, status = 200): Response {
   return new Response(serializedDocument, {
     status,
     headers: { 'Content-Type': 'application/json' },
+  });
+}
+
+function createRateLimitReply(retryAfter: string): Response {
+  return new Response('{"message":"slow down"}', {
+    status: 429,
+    headers: { 'Content-Type': 'application/json', 'Retry-After': retryAfter },
   });
 }
 
@@ -345,22 +347,61 @@ describe('sendRequest with GET', () => {
   test('throws when the call is rejected', async () => {
     stubEbayFetch([
       createTokenReply(),
-      createDocumentReply({ message: 'slow down' }, 429),
+      createDocumentReply({ message: 'not allowed' }, 403),
     ]);
     const client = new EbayClient(credentials);
 
-    async function readLimits(): Promise<unknown> {
-      const limits = await getEbayDocument(
-        client,
-        RATE_LIMIT_PATH,
-        'application',
-      );
-      return limits;
-    }
-
-    await expect(readLimits()).rejects.toThrow(
-      `eBay returned 429 for ${RATE_LIMIT_PATH}: {"message":"slow down"}`,
+    await expect(
+      getEbayDocument(client, RATE_LIMIT_PATH, 'application'),
+    ).rejects.toThrow(
+      `eBay returned 403 for ${RATE_LIMIT_PATH}: {"message":"not allowed"}`,
     );
+  });
+
+  test('sends a 429 call again after the Retry-After wait', async () => {
+    const calls = stubEbayFetch([
+      createTokenReply(),
+      createRateLimitReply('0'),
+      createDocumentReply({ rateLimits: [] }),
+    ]);
+    const client = new EbayClient(credentials);
+
+    const limits = await getEbayDocument(
+      client,
+      RATE_LIMIT_PATH,
+      'application',
+    );
+
+    expect(limits).toEqual({ rateLimits: [] });
+    expect(calls).toHaveLength(3);
+  });
+
+  test('gives up after three 429 replies', async () => {
+    const calls = stubEbayFetch([
+      createTokenReply(),
+      createRateLimitReply('0'),
+      createRateLimitReply('0'),
+      createRateLimitReply('0'),
+    ]);
+    const client = new EbayClient(credentials);
+
+    await expect(
+      getEbayDocument(client, RATE_LIMIT_PATH, 'application'),
+    ).rejects.toThrow(`eBay returned 429 for ${RATE_LIMIT_PATH}`);
+    expect(calls).toHaveLength(4);
+  });
+
+  test('fails at once when Retry-After asks for a long wait', async () => {
+    const calls = stubEbayFetch([
+      createTokenReply(),
+      createRateLimitReply('60'),
+    ]);
+    const client = new EbayClient(credentials);
+
+    await expect(
+      getEbayDocument(client, RATE_LIMIT_PATH, 'application'),
+    ).rejects.toThrow(`eBay returned 429 for ${RATE_LIMIT_PATH}`);
+    expect(calls).toHaveLength(2);
   });
 
   test('throws when the call cannot connect', async () => {
@@ -522,13 +563,14 @@ describe('signing, files, and sign-in', () => {
     const [tokenCall, refundCall] = calls;
     expect(tokenCall?.headers.get('x-ebay-signature-key')).toBeNull();
     expect(refundCall?.headers.get('x-ebay-signature-key')).toBe('test-jwe');
-    expect(refundCall?.headers.get('Content-Digest')).toMatch(
-      CONTENT_DIGEST_PATTERN,
-    );
-    expect(refundCall?.headers.get('Signature')).toMatch(SIGNATURE_PATTERN);
+    const contentDigest = refundCall?.headers.get('Content-Digest') ?? '';
+    const signature = refundCall?.headers.get('Signature') ?? '';
+    expect(contentDigest.startsWith('sha-256=:')).toBe(true);
+    expect(signature.startsWith('sig1=:')).toBe(true);
   });
 
   test('uploads a file as multipart and returns the created location', async () => {
+    vi.stubEnv('EBAY_MCP_MEDIA_DIRS', workFolder);
     const filePath = path.join(workFolder, 'evidence.pdf');
     await writeFile(filePath, 'pdf-bytes');
     const calls = stubEbayFetch([
@@ -551,6 +593,7 @@ describe('signing, files, and sign-in', () => {
         filePath,
         formFieldName: 'file',
         formFields: { entityType: 'RETURN' },
+        uploadLimits: { fileExtensions: ['.pdf'], maxFileBytes: 100 },
       },
     );
 
@@ -566,6 +609,7 @@ describe('signing, files, and sign-in', () => {
   });
 
   test('uploads raw bytes when there is no form field', async () => {
+    vi.stubEnv('EBAY_MCP_MEDIA_DIRS', workFolder);
     const filePath = path.join(workFolder, 'clip.mp4');
     await writeFile(filePath, 'video-bytes');
     const calls = stubEbayFetch([
@@ -581,7 +625,11 @@ describe('signing, files, and sign-in', () => {
         tokenKind: 'user',
         host: 'apim',
       },
-      { filePath, formFieldName: null },
+      {
+        filePath,
+        formFieldName: null,
+        uploadLimits: { fileExtensions: null, maxFileBytes: null },
+      },
     );
 
     expect(uploaded).toBeNull();

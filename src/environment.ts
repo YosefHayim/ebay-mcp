@@ -1,4 +1,5 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
 import process from 'node:process';
 
 declare global {
@@ -14,6 +15,9 @@ declare global {
       EBAY_SIGNING_KEY_JWE?: string;
       EBAY_SIGNING_PRIVATE_KEY?: string;
       EBAY_DOWNLOAD_FOLDER?: string;
+      EBAY_MCP_TOOLS?: string;
+      EBAY_READ_ONLY?: string;
+      EBAY_MCP_MEDIA_DIRS?: string;
     }
   }
 }
@@ -33,9 +37,6 @@ export interface SigningKey {
 }
 
 export const SETTINGS_FILE_PATH = '.env';
-
-// Matches a double quote or a line break, which would end a quoted setting early.
-const UNSAFE_SECRET_PATTERN = /["\r\n]/;
 
 /** Loads .env from the current folder. Values already set win over the file. */
 export function loadSettingsFile(): void {
@@ -131,6 +132,69 @@ export function readDownloadFolder(): string | null {
   return downloadFolder;
 }
 
+/** Lists the absolute folders upload tools may read from. Empty means uploads are off. */
+export function readUploadFolders(): string[] {
+  const folderList = process.env.EBAY_MCP_MEDIA_DIRS ?? '';
+  const listingUploadFolders = folderList
+    .split(path.delimiter)
+    .map(function trimFolder(folder) {
+      return folder.trim();
+    })
+    .filter(function isFolderGiven(folder) {
+      return folder != '';
+    });
+
+  for (const uploadFolder of listingUploadFolders) {
+    const isAbsoluteFolder = path.isAbsolute(uploadFolder);
+
+    if (!isAbsoluteFolder) {
+      throw new Error(
+        `EBAY_MCP_MEDIA_DIRS must list absolute folders, got ${uploadFolder}`,
+      );
+    }
+  }
+
+  return listingUploadFolders;
+}
+
+/** Lists the tool families named in EBAY_MCP_TOOLS, or null to keep every family. */
+export function readToolFamilyNames(): string[] | null {
+  const familyList = process.env.EBAY_MCP_TOOLS ?? '';
+  const isEveryFamily = familyList == '' || familyList == 'all';
+
+  if (isEveryFamily) {
+    return null;
+  }
+
+  const listingFamilyNames = familyList
+    .split(',')
+    .map(function trimFamilyName(familyName) {
+      return familyName.trim();
+    })
+    .filter(function isFamilyNameGiven(familyName) {
+      return familyName != '';
+    });
+
+  return listingFamilyNames;
+}
+
+/** True when EBAY_READ_ONLY=true asks for read tools only. */
+export function readIsReadOnly(): boolean {
+  const readOnlySetting = process.env.EBAY_READ_ONLY ?? '';
+  const isReadOnly = readOnlySetting == 'true';
+  const isReadWrite = readOnlySetting == '' || readOnlySetting == 'false';
+
+  if (isReadOnly) {
+    return true;
+  }
+
+  if (isReadWrite) {
+    return false;
+  }
+
+  throw new Error('EBAY_READ_ONLY must be true or false');
+}
+
 export function readRuName(): string {
   const ruName = process.env.EBAY_RU_NAME ?? '';
   const isRuNameMissing = ruName == '';
@@ -155,7 +219,9 @@ export function saveSettings(
   }
 
   for (const [settingName, secret] of Object.entries(secretsByName)) {
-    const isUnsafeSecret = UNSAFE_SECRET_PATTERN.test(secret);
+    // A quote or a line break would end the quoted setting early.
+    const isUnsafeSecret =
+      secret.includes('"') || secret.includes('\r') || secret.includes('\n');
 
     if (isUnsafeSecret) {
       throw new Error(

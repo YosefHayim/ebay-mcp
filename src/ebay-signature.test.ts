@@ -14,11 +14,9 @@ const REFUND_URL = new URL(
   'https://apiz.sandbox.ebay.com/sell/fulfillment/v1/order/1/issue_refund',
 );
 
-// Matches the base64 between the colons in: sig1=:abc=:
-const SIGNATURE_PATTERN = /^sig1=:(.+):$/;
-
+/** Picks the base64 between the colons in: sig1=:abc=: */
 function pickSignature(signatureHeader: string): Buffer {
-  const signature = SIGNATURE_PATTERN.exec(signatureHeader)?.[1] ?? '';
+  const signature = signatureHeader.slice('sig1=:'.length, -':'.length);
   return Buffer.from(signature, 'base64');
 }
 

@@ -5,9 +5,11 @@ import { EbayClient } from './ebay-client.js';
 import {
   loadSettingsFile,
   readCredentials,
+  readIsReadOnly,
   readSigningKey,
+  readToolFamilyNames,
 } from './environment.js';
-import { createEbayMcpServer } from './server.js';
+import { createEbayMcpServer, pickToolFamilies } from './server.js';
 import { checkHealth, signIn } from './setup-commands.js';
 
 async function main(): Promise<void> {
@@ -18,8 +20,14 @@ async function main(): Promise<void> {
 
   switch (commandName) {
     case undefined: {
+      // Read both settings before serving, so a bad name fails at startup.
+      const toolSelection = {
+        toolFamilies: pickToolFamilies(readToolFamilyNames()),
+        isReadOnly: readIsReadOnly(),
+      };
+
       function createSessionServer() {
-        return createEbayMcpServer(client);
+        return createEbayMcpServer(client, toolSelection);
       }
 
       serveStdio(createSessionServer);

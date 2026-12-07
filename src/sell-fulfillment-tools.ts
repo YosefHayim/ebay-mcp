@@ -535,7 +535,7 @@ function registerPaymentDisputeTools(
     'ebay_upload_evidence_file',
     {
       description:
-        'Uploads a local JPEG, PNG, or PDF evidence file for a payment dispute and returns its file ID.',
+        'Uploads a local JPEG or PNG evidence file for a payment dispute and returns its file ID.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         paymentDisputeId: string()
@@ -543,7 +543,9 @@ function registerPaymentDisputeTools(
           .describe('The ID of the payment dispute.'),
         filePath: string()
           .min(1)
-          .describe('The path of the local file to upload.'),
+          .describe(
+            'The path of the local file to upload. It must be inside a folder listed in EBAY_MCP_MEDIA_DIRS.',
+          ),
       }),
     },
     async function uploadEvidenceFile({ paymentDisputeId, filePath }) {
@@ -554,7 +556,15 @@ function registerPaymentDisputeTools(
           tokenKind: 'user',
           host: 'apiz',
         },
-        { filePath, formFieldName: 'file' },
+        {
+          filePath,
+          formFieldName: 'file',
+          // @see https://developer.ebay.com/api-docs/sell/fulfillment/resources/payment_dispute/methods/uploadEvidenceFile names JPEG and PNG and no size limit.
+          uploadLimits: {
+            fileExtensions: ['.jpg', '.jpeg', '.png'],
+            maxFileBytes: null,
+          },
+        },
       );
       return {
         content: [{ type: 'text', text: JSON.stringify(ebayReply, null, 2) }],

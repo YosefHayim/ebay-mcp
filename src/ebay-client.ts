@@ -1,6 +1,7 @@
 import { Buffer } from 'node:buffer';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { setTimeout as waitFor } from 'node:timers/promises';
 
 import {
   createCodeExchangeRequest,
@@ -19,11 +20,14 @@ import {
   readDownloadFolder,
   type SigningKey,
 } from './environment.js';
+import { readUploadFile, type UploadFileLimits } from './upload-file.js';
 
 const TOKEN_PATH = '/identity/v1/oauth2/token';
 
-// Matches the file name in: attachment; filename="report.tsv"
-const FILE_NAME_PATTERN = /filename="?([^";]+)"?/i;
+/** How many times to send one call when eBay answers 429 Too Many Requests. */
+const MOST_TRIES = 3;
+/** A longer Retry-After fails at once instead of holding the tool call. */
+const LONGEST_RETRY_WAIT_SECONDS = 10;
 
 type QueryField = string | number | boolean | undefined;
 
@@ -42,6 +46,7 @@ export interface FileUpload {
   /** The multipart field that holds the file, or null to send the raw bytes. */
   formFieldName: string | null;
   formFields?: Record<string, string>;
+  uploadLimits: UploadFileLimits;
 }
 
 async function fetchEbayReply(
@@ -57,6 +62,14 @@ async function fetchEbayReply(
     throw new Error(`eBay request failed for ${callName}`, { cause: error });
   }
 
+  return ebayReply;
+}
+
+/** Returns the reply when eBay accepted the call, and throws eBay's reason when not. */
+async function rejectFailedReply(
+  ebayReply: Response,
+  callName: string,
+): Promise<Response> {
   if (!ebayReply.ok) {
     const failureReason = await ebayReply.text();
     throw new Error(
@@ -97,13 +110,66 @@ function addQueryFields(url: URL, query: Record<string, QueryField>): void {
   }
 }
 
+/** Seconds to wait before trying a 429 call again, or null to stop trying. */
+function pickRetryWaitSeconds(
+  ebayReply: Response,
+  tryNumber: number,
+): number | null {
+  const isRateLimited = ebayReply.status == 429;
+  const hasTriesLeft = tryNumber < MOST_TRIES;
+
+  if (!isRateLimited || !hasTriesLeft) {
+    return null;
+  }
+
+  // Wait 1 second after the first try and 2 after the second, unless eBay says how long.
+  let waitSeconds = 2 ** (tryNumber - 1);
+  const retryAfter = ebayReply.headers.get('retry-after') ?? '';
+  const retryAfterSeconds = Number(retryAfter);
+  // Retry-After may also be a date; only a whole number of seconds is used.
+  const hasRetryAfterSeconds =
+    retryAfter.trim() != '' &&
+    Number.isInteger(retryAfterSeconds) &&
+    retryAfterSeconds >= 0;
+
+  if (hasRetryAfterSeconds) {
+    waitSeconds = retryAfterSeconds;
+  }
+
+  const isWaitTooLong = waitSeconds > LONGEST_RETRY_WAIT_SECONDS;
+
+  if (isWaitTooLong) {
+    return null;
+  }
+
+  return waitSeconds;
+}
+
+/** Picks the name in a header such as: attachment; filename="report.tsv" */
 function pickDownloadFileName(
   ebayReply: Response,
   fallbackFileName: string,
 ): string {
   const disposition = ebayReply.headers.get('content-disposition') ?? '';
-  const suggestedFileName = FILE_NAME_PATTERN.exec(disposition)?.[1];
-  const hasSuggestedFileName = suggestedFileName != null;
+  const fileNamePart = disposition
+    .split(';')
+    .map(function trimPart(part) {
+      return part.trim();
+    })
+    .find(function isFileNamePart(part) {
+      return part.toLowerCase().startsWith('filename=');
+    });
+  const hasFileNamePart = fileNamePart != null;
+
+  if (!hasFileNamePart) {
+    return fallbackFileName;
+  }
+
+  const suggestedFileName = fileNamePart
+    .slice('filename='.length)
+    .replaceAll('"', '')
+    .trim();
+  const hasSuggestedFileName = suggestedFileName != '';
 
   if (hasSuggestedFileName) {
     return suggestedFileName;
@@ -156,7 +222,10 @@ export class EbayClient {
     ebayRequest: EbayRequest,
     fileUpload: FileUpload,
   ): Promise<unknown> {
-    const fileBytes = await readFile(fileUpload.filePath);
+    const fileBytes = await readUploadFile(
+      fileUpload.filePath,
+      fileUpload.uploadLimits,
+    );
     let requestBytes: Uint8Array<ArrayBuffer> = fileBytes;
     let mediaType = 'application/octet-stream';
     const { formFieldName } = fileUpload;
@@ -236,21 +305,49 @@ export class EbayClient {
       authorizationCode,
       ruName,
     );
-    const ebayReply = await fetchEbayReply(
-      tokenUrl,
-      tokenRequest,
+    const ebayReply = await rejectFailedReply(
+      await fetchEbayReply(tokenUrl, tokenRequest, 'the sign-in code exchange'),
       'the sign-in code exchange',
     );
     const tokenReply = await readEbayDocument(ebayReply, TOKEN_PATH);
     return pickRefreshToken(tokenReply);
   }
 
+  /** Sends the call, and tries again after a short wait when eBay answers 429. */
   private async sendSignedRequest(
     ebayRequest: EbayRequest,
     mediaTypeHeaders: Record<string, string>,
     requestBytes: Uint8Array<ArrayBuffer> | null,
   ): Promise<Response> {
     const accessToken = await this.getAccessToken(ebayRequest.tokenKind);
+
+    for (let tryNumber = 1; ; tryNumber += 1) {
+      // Each try is signed again, because the signature holds the time it was made.
+      // biome-ignore lint/performance/noAwaitInLoops: each try must wait for the one before it.
+      const ebayReply = await this.fetchSignedReply(
+        ebayRequest,
+        accessToken,
+        mediaTypeHeaders,
+        requestBytes,
+      );
+      const retryWaitSeconds = pickRetryWaitSeconds(ebayReply, tryNumber);
+      const isTryingAgain = retryWaitSeconds != null;
+
+      if (!isTryingAgain) {
+        return rejectFailedReply(ebayReply, ebayRequest.path);
+      }
+
+      await ebayReply.body?.cancel();
+      await waitFor(retryWaitSeconds * 1000);
+    }
+  }
+
+  private fetchSignedReply(
+    ebayRequest: EbayRequest,
+    accessToken: string,
+    mediaTypeHeaders: Record<string, string>,
+    requestBytes: Uint8Array<ArrayBuffer> | null,
+  ): Promise<Response> {
     const url = this.createEndpointUrl(
       ebayRequest.host ?? 'api',
       ebayRequest.path,
@@ -312,9 +409,12 @@ export class EbayClient {
     }
 
     const tokenUrl = this.createEndpointUrl('api', TOKEN_PATH);
-    const ebayReply = await fetchEbayReply(
-      tokenUrl,
-      createTokenRequest(this.credentials, tokenKind),
+    const ebayReply = await rejectFailedReply(
+      await fetchEbayReply(
+        tokenUrl,
+        createTokenRequest(this.credentials, tokenKind),
+        'the token request',
+      ),
       'the token request',
     );
     const tokenReply = await readEbayDocument(ebayReply, 'the token request');

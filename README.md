@@ -66,6 +66,10 @@ The other 359 tools each make one eBay API call, across 26 eBay APIs. Each API h
 - Read tools are marked `readOnlyHint`. Calls that change eBay are marked `destructiveHint`, so MCP clients can ask before they run.
 - Upload tools take `filePath`, a path to a local file.
 - Download tools save the file in `EBAY_DOWNLOAD_FOLDER` and return where it went. They fail when that setting is missing.
+- Upload tools read only files inside the absolute folders in `EBAY_MCP_MEDIA_DIRS` (split by `:`, or `;` on Windows). They check the file type and size, and refuse links that point outside those folders.
+- `EBAY_MCP_TOOLS` limits the tools to some families, such as `sell-inventory,sell-account`. The family name is the tool file name without `-tools.ts`.
+- `EBAY_READ_ONLY=true` keeps only tools marked read-only, so the server cannot change your account.
+- A call that gets 429 Too Many Requests is sent again up to two more times, after the `Retry-After` wait when it is 10 seconds or less.
 - When `EBAY_SIGNING_KEY_JWE` and `EBAY_SIGNING_PRIVATE_KEY` are set, every call carries an [eBay digital signature](https://developer.ebay.com/develop/guides/digital-signatures-for-apis).
 
 Ask the assistant to check your eBay API rate limits. That calls `ebay_get_rate_limits` and proves the server, the keys, and the client.
