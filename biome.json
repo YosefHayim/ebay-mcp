@@ -1,15 +1,20 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.5.1/schema.json",
-  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true, "defaultBranch": "main" },
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true,
+    "defaultBranch": "main"
+  },
   "files": {
     "ignoreUnknown": true,
-    "includes": ["**", "!src/types", "!src/ebay-routes.ts"]
+    "includes": ["**"]
   },
   "formatter": {
     "enabled": true,
     "indentStyle": "space",
     "indentWidth": 2,
-    "lineWidth": 100
+    "lineWidth": 80
   },
   "javascript": {
     "formatter": {
@@ -45,17 +50,21 @@
         "useNamingConvention": "off",
         "useFilenamingConvention": {
           "level": "warn",
-          "options": { "filenameCases": ["kebab-case"] }
+          "options": {
+            "filenameCases": ["kebab-case"]
+          }
         },
         "useImportType": "warn",
         "noMagicNumbers": "off",
         "noCommonJs": "off",
-        "useExportsLast": "warn",
+        "useExportsLast": "off",
         "noIncrementDecrement": "off",
         "noProcessEnv": "warn",
         "noExcessiveLinesPerFile": {
           "level": "warn",
-          "options": { "maxLines": 300 }
+          "options": {
+            "maxLines": 300
+          }
         }
       },
       "correctness": {
@@ -94,7 +103,9 @@
         "noExcessiveCognitiveComplexity": "warn",
         "noExcessiveLinesPerFunction": {
           "level": "warn",
-          "options": { "maxLines": 60 }
+          "options": {
+            "maxLines": 60
+          }
         },
         "noVoid": "off"
       }
@@ -106,11 +117,20 @@
   },
   "overrides": [
     {
-      "includes": ["src/index.ts", "src/ebay-client.ts", "src/environment.ts", "scripts/**"],
+      "includes": [
+        "src/index.ts",
+        "src/ebay-client.ts",
+        "src/environment.ts",
+        "src/setup-commands.ts"
+      ],
       "linter": {
         "rules": {
-          "style": { "noProcessEnv": "off" },
-          "suspicious": { "noConsole": "off" }
+          "style": {
+            "noProcessEnv": "off"
+          },
+          "suspicious": {
+            "noConsole": "off"
+          }
         }
       }
     },
@@ -118,16 +138,35 @@
       "includes": ["src/**/*.test.ts"],
       "linter": {
         "rules": {
-          "complexity": { "noExcessiveLinesPerFunction": "off" },
-          "style": { "noExcessiveLinesPerFile": "off" }
+          "complexity": {
+            "noExcessiveLinesPerFunction": "off"
+          },
+          "style": {
+            "noExcessiveLinesPerFile": "off"
+          }
         }
       }
     },
     {
-      "includes": ["vitest.config.ts"],
+      "includes": ["src/*-tools.ts"],
       "linter": {
         "rules": {
-          "style": { "noDefaultExport": "off" }
+          "complexity": {
+            "noExcessiveLinesPerFunction": "off"
+          },
+          "style": {
+            "noExcessiveLinesPerFile": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["vitest.config.ts", "eslint.config.js"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noDefaultExport": "off"
+          }
         }
       }
     }
