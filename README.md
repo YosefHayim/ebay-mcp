@@ -1,28 +1,14 @@
-<p align="center">
-  <img src=".github/readme/ebay-mcp-hero.png" alt="eBay MCP server: connect Claude, Cursor and other AI assistants to the eBay APIs" width="820" />
-</p>
+# ebay-mcp
 
-<p align="center">
-  <strong>A local MCP server with 360 tools for the eBay Sell, Commerce and Developer APIs. It runs on your machine with your own keys.</strong>
-</p>
+A local [MCP](https://modelcontextprotocol.io) server for the eBay Sell, Commerce and Developer APIs. It runs on your machine with your own keys.
 
-<p align="center"><sub>Unofficial open-source project. Not affiliated with, authorized or endorsed by eBay Inc.</sub></p>
-
-<p align="center">
-  <a href="https://www.npmjs.com/package/ebay-mcp"><img src="https://img.shields.io/npm/v/ebay-mcp?logo=npm&color=cb3837" alt="npm version" /></a>
-  <a href="https://www.npmjs.com/package/ebay-mcp"><img src="https://img.shields.io/npm/dm/ebay-mcp?logo=npm&color=cb3837" alt="npm downloads per month" /></a>
-  <a href="https://github.com/YosefHayim/ebay-mcp/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/YosefHayim/ebay-mcp/ci.yml?branch=main&logo=github&label=CI" alt="CI status" /></a>
-  <a href="https://www.npmjs.com/package/ebay-mcp"><img src="https://img.shields.io/npm/l/ebay-mcp?color=blue" alt="MIT license" /></a>
-  <img src="https://img.shields.io/badge/tools-360-8957e5?logo=ebay&logoColor=white" alt="360 eBay API tools" />
-</p>
+This is a community project. It is not affiliated with, authorized or endorsed by eBay Inc.
 
 ## Why
 
 Your AI assistant **calls eBay for you, one tool per eBay call**. Ask "what are my active listings?" or "what are my rate limits?" and it picks the right tool, fills the fields, and reads the reply. It works with Claude Desktop, Claude Code, Cursor, and any other [MCP](https://modelcontextprotocol.io) client.
 
 It runs over stdio on your computer. There is no cloud relay, and your keys stay in your settings.
-
-[Watch the demo](.github/readme/video-tutorial.mp4): Claude reads a sandbox seller account through the server.
 
 ## Quick start
 
@@ -32,13 +18,9 @@ You need [Node.js](https://nodejs.org/) 24 or newer and a free [eBay developer a
 
 In the [Developer Portal](https://developer.ebay.com/my/keys), copy the **App ID (Client ID)** and **Cert ID (Client Secret)**. Start with the sandbox keys.
 
-![Step 1: copy the Client ID and Client Secret from the eBay Developer Portal](.github/readme/setup-step-1-copy-client-id-and-secret.png)
-
 ### 2. Copy your RuName
 
 Open **User Tokens**, then **Get a Token from eBay via Your Application**. Copy the **RuName (eBay Redirect URL name)**. Sign-in needs it.
-
-![Step 2: copy the RuName from the eBay sign-in settings](.github/readme/setup-step-2-copy-redirect-url.png)
 
 ### 3. Sign in as a seller
 
@@ -58,8 +40,6 @@ npx -y ebay-mcp login
 ```
 
 It opens eBay's sign-in page. Sign in and accept. eBay sends the browser to a new address. Paste that whole address into the terminal. The refresh token is saved to `.env`, and the server renews access tokens from it on its own.
-
-![Step 3: sign in to the eBay sandbox](.github/readme/setup-step-3-run-setup-and-oauth-login.png)
 
 Check that everything works. It never prints a secret.
 
