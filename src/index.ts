@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import process from 'node:process';
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
-import { EbayClient } from './ebay-client.js';
+import { EbayClient } from './ebay/ebay-client.js';
 import {
   loadSettingsFile,
   readCredentials,

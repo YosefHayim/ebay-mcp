@@ -3,8 +3,8 @@ import process from 'node:process';
 import { createInterface } from 'node:readline/promises';
 import { object, prettifyError, string } from 'zod';
 
-import { createSignInUrl } from './ebay-access-token.js';
-import type { EbayClient } from './ebay-client.js';
+import { createSignInUrl } from './ebay/ebay-access-token.js';
+import type { EbayClient } from './ebay/ebay-client.js';
 import {
   type EbayCredentials,
   readDownloadFolder,

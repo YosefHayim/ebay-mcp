@@ -119,7 +119,7 @@
     {
       "includes": [
         "src/index.ts",
-        "src/ebay-client.ts",
+        "src/ebay/ebay-client.ts",
         "src/environment.ts",
         "src/setup-commands.ts"
       ],
@@ -148,7 +148,7 @@
       }
     },
     {
-      "includes": ["src/*-tools.ts"],
+      "includes": ["src/tools/*-tools.ts"],
       "linter": {
         "rules": {
           "complexity": {
