@@ -40,7 +40,7 @@ export function createEbayMcpServer(
   client: EbayClient,
   toolSelection: ToolSelection,
 ): McpServer {
-  const server = new McpServer({ name: 'ebay', version: '3.0.0' });
+  const server = new McpServer({ name: 'ebay', version: '4.0.0' });
 
   if (toolSelection.isReadOnly) {
     keepOnlyReadTools(server);

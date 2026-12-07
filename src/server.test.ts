@@ -165,7 +165,7 @@ describe('eBay MCP server', () => {
     vi.unstubAllGlobals();
   });
 
-  test('lists ping and the 370 eBay tools once each', async () => {
+  test('lists ping and the 368 eBay tools once each', async () => {
     const connection = await connectToEbayServer();
 
     const listReply = await connection.sendMcpRequest('tools/list', {});
@@ -175,13 +175,16 @@ describe('eBay MCP server', () => {
     const toolNames = tools.map(function pickToolName(tool) {
       return tool.name;
     });
-    expect(toolNames).toHaveLength(371);
-    expect(new Set(toolNames).size).toBe(371);
+    expect(toolNames).toHaveLength(369);
+    expect(new Set(toolNames).size).toBe(369);
     expect(toolNames).toContain('ebay_create_listing');
     expect(toolNames).toContain('ebay_ping');
     expect(toolNames).toContain('ebay_get_inventory_item');
     expect(toolNames).toContain('ebay_account_get_return_policies');
     expect(toolNames).toContain('ebay_metadata_get_return_policies');
+    // These returned a private key or a client secret into the chat.
+    expect(toolNames).not.toContain('ebay_create_signing_key');
+    expect(toolNames).not.toContain('ebay_register_client');
   });
 
   test('lists only the tools of the chosen families', async () => {

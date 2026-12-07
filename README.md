@@ -24,7 +24,7 @@ Open **User Tokens**, then **Get a Token from eBay via Your Application**. Copy 
 
 ### 3. Sign in as a seller
 
-Make a `.env` file in an empty folder:
+Make the settings file `~/.ebay-mcp/.env` (on Windows, `%USERPROFILE%\.ebay-mcp\.env`):
 
 ```sh
 EBAY_CLIENT_ID=your-client-id
@@ -33,13 +33,13 @@ EBAY_ENVIRONMENT=sandbox
 EBAY_RU_NAME=your-ru-name
 ```
 
-Then run this in the same folder:
+Then run:
 
 ```sh
 npx -y ebay-mcp login
 ```
 
-It opens eBay's sign-in page. Sign in and accept. eBay sends the browser to a new address. Paste that whole address into the terminal. The refresh token is saved to `.env`, and the server renews access tokens from it on its own.
+It opens eBay's sign-in page. Sign in and accept. eBay sends the browser to a new address. Paste that whole address into the terminal. The refresh token is saved to `~/.ebay-mcp/.env`, and the server renews access tokens from it on its own.
 
 Check that everything works. It never prints a secret.
 
@@ -49,13 +49,13 @@ npx -y ebay-mcp check
 
 ### 4. Add it to your MCP client
 
-Claude Code, from the folder with `.env`:
+Claude Code:
 
 ```sh
 claude mcp add ebay -- npx -y ebay-mcp
 ```
 
-Any other client takes this JSON. Copy the values from `.env`:
+Any other client takes this JSON. The server reads `~/.ebay-mcp/.env` on its own, so the `env` block is needed only when you keep the keys in the client instead:
 
 ```json
 {
@@ -74,7 +74,7 @@ Any other client takes this JSON. Copy the values from `.env`:
 }
 ```
 
-Settings come from the client's `env` block and from `.env` in the folder the server starts in. Values in `env` win.
+Settings come from the client's `env` block and from `~/.ebay-mcp/.env`. Values in `env` win. To use another file, set `EBAY_MCP_SETTINGS_FILE` to its full path. A `.env` in the folder the server starts in is not read, because any folder could plant one; the server says so on stderr.
 
 Now ask: **"Check my eBay API rate limits."** That calls `ebay_get_rate_limits` and proves the server, the keys, and the client all work.
 
@@ -82,7 +82,7 @@ Now ask: **"Check my eBay API rate limits."** That calls `ebay_get_rate_limits` 
 
 ### Tools
 
-`ebay_ping` checks that the server is connected. The other 370 tools each make one eBay call, across 26 eBay REST APIs and the Trading API. Each API has its own file, `src/tools/<api>-tools.ts`, and every tool links to its eBay docs page.
+`ebay_ping` checks that the server is connected. The other 368 tools each make one eBay call, across 25 eBay REST APIs and the Trading API. Each API has its own file, `src/tools/<api>-tools.ts`, and every tool links to its eBay docs page.
 
 - The tool name is `ebay_` plus the eBay method name, such as `ebay_get_inventory_item`. When two APIs share a method name, the API name is added: `ebay_account_get_return_policies` and `ebay_metadata_get_return_policies`.
 - Path and query fields are camelCase arguments, such as `marketplaceId`. Their types follow the eBay spec, so most are strings, including `limit`.
@@ -100,7 +100,7 @@ The `trading` family has 11 tools for listings made the classic way, which most 
 
 ### Pick fewer tools
 
-Some clients slow down or refuse with 371 tools. `EBAY_MCP_TOOLS` keeps only some families:
+Some clients slow down or refuse with 369 tools. `EBAY_MCP_TOOLS` keeps only some families:
 
 ```sh
 EBAY_MCP_TOOLS=sell-inventory,sell-account,sell-fulfillment
@@ -124,6 +124,7 @@ Download tools save the file in `EBAY_DOWNLOAD_FOLDER` and return where it went.
 
 | Setting | What it does |
 | --- | --- |
+| `EBAY_MCP_SETTINGS_FILE` | Full path of the settings file. Default `~/.ebay-mcp/.env`. Set it in the client's `env` block. |
 | `EBAY_CLIENT_ID`, `EBAY_CLIENT_SECRET` | Your app keys. Required. |
 | `EBAY_ENVIRONMENT` | `sandbox` (default) or `production`. |
 | `EBAY_RU_NAME` | Your RuName. Only `login` needs it. |
@@ -144,7 +145,14 @@ Your app keys get an app token for public calls, such as rate limits. `login` ge
 
 A call that gets `429 Too Many Requests` is sent again up to two more times, after the `Retry-After` wait when that wait is 10 seconds or less.
 
-`login` also creates a signing key when `.env` has none. When both signing settings are set, every call carries an [eBay digital signature](https://developer.ebay.com/develop/guides/digital-signatures-for-apis). eBay requires it for some calls by EU and UK sellers.
+`login` saves secrets only to a plain file that only you can read (mode 600), in a folder only you can open. It also creates a signing key when the settings file has none. When both signing settings are set, every call carries an [eBay digital signature](https://developer.ebay.com/develop/guides/digital-signatures-for-apis). eBay requires it for some calls by EU and UK sellers.
+
+A call that hangs is stopped after 60 seconds, or 10 minutes for a file upload or download. A reply larger than 20 MiB (200 MiB for a download) is refused. eBay's error text is cleaned of hidden terminal characters before it is shown.
+
+## Upgrading to 4.0.0
+
+- Move your `.env` to `~/.ebay-mcp/.env`, or set `EBAY_MCP_SETTINGS_FILE` to its full path. The server no longer reads `.env` from the folder it starts in.
+- `ebay_create_signing_key` and the `developer-client-registration` family are gone, because they returned secrets into the chat. `login` still creates a signing key. An `EBAY_MCP_TOOLS` list that names `developer-client-registration` now stops the server at startup.
 
 ## Status and scope
 

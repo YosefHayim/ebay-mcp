@@ -2,6 +2,8 @@
 import XMLBuilder from 'fast-xml-builder';
 import { XMLParser } from 'fast-xml-parser';
 
+import { cleanEbayErrorMessage } from './ebay-error-message.js';
+
 export const TRADING_PATH = '/ws/api.dll';
 /** The Trading API version this server's requests are written for. */
 const TRADING_COMPATIBILITY_LEVEL = '1451';
@@ -108,9 +110,12 @@ function listTradingErrorMessages(tradingErrors: unknown): string {
   for (const tradingError of errorList) {
     if (isXmlElement(tradingError)) {
       const errorElement: TradingErrorElement = tradingError;
-      const message = errorElement.LongMessage ?? errorElement.ShortMessage;
+      const errorMessage = String(
+        errorElement.LongMessage ?? errorElement.ShortMessage,
+      );
+      const errorCode = String(errorElement.ErrorCode);
       errorMessages.push(
-        `${String(message)} (code ${String(errorElement.ErrorCode)})`,
+        `${cleanEbayErrorMessage(errorMessage)} (code ${cleanEbayErrorMessage(errorCode)})`,
       );
     }
   }

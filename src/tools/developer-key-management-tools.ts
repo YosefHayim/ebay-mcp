@@ -1,5 +1,5 @@
 import type { McpServer } from '@modelcontextprotocol/server';
-import { looseObject, object, string } from 'zod';
+import { object, string } from 'zod';
 
 import type { EbayClient } from '../ebay/ebay-client.js';
 
@@ -24,33 +24,6 @@ export function registerDeveloperKeyManagementTools(
         path: `${KEY_MANAGEMENT_API_PATH}/signing_key`,
         tokenKind: 'application',
         host: 'apiz',
-      });
-      return {
-        content: [{ type: 'text', text: JSON.stringify(ebayReply, null, 2) }],
-      };
-    },
-  );
-
-  /** @see https://developer.ebay.com/api-docs/developer/key-management/resources/signing_key/methods/createSigningKey */
-  server.registerTool(
-    'ebay_create_signing_key',
-    {
-      description:
-        'This method creates keypairs using one of the following ciphers: ED25519 (Edwards Curve) RSA Following a successful completion, the following keys are returned: Private Key Public Key Public Key as JWE Once keypairs are…',
-      annotations: { readOnlyHint: false, destructiveHint: true },
-      inputSchema: object({
-        createSigningKeyRequest: looseObject({})
-          .optional()
-          .describe('eBay CreateSigningKeyRequest.'),
-      }),
-    },
-    async function createSigningKey({ createSigningKeyRequest }) {
-      const ebayReply = await client.sendRequest({
-        method: 'POST',
-        path: `${KEY_MANAGEMENT_API_PATH}/signing_key`,
-        tokenKind: 'application',
-        host: 'apiz',
-        document: createSigningKeyRequest,
       });
       return {
         content: [{ type: 'text', text: JSON.stringify(ebayReply, null, 2) }],

@@ -56,9 +56,12 @@ importers:
       typescript-eslint:
         specifier: ^8.74.0
         version: 8.74.0(eslint@10.16.0)(typescript@5.9.3)
+      vite:
+        specifier: ^7.3.8
+        version: 7.3.8(@types/node@25.9.3)(tsx@4.22.4)
       vitest:
         specifier: ^4.1.12
-        version: 4.1.12(@types/node@25.9.3)(vite@7.3.5(@types/node@25.9.3)(tsx@4.22.4))
+        version: 4.1.12(@types/node@25.9.3)(vite@7.3.8(@types/node@25.9.3)(tsx@4.22.4))
 
 packages:
 
@@ -977,8 +980,8 @@ packages:
   uri-js@4.4.1:
     resolution: {integrity: sha512-7rKUyy33Q1yc98pQ1DAmLtwX109F7TIfWlW1Ydo8Wl1ii1SeHieeh0HHfPeL2fMXK6z0s8ecKs9frCuLJvndBg==}
 
-  vite@7.3.5:
-    resolution: {integrity: sha512-KuOaNhcnGFN2zIPGA7wRmzF+lJA1sea7rHq17aiJ++9lzY1WWG6Jpwqwe1KNbRVPIqHmr8GLYx7jbrQcN/7/ww==}
+  vite@7.3.8:
+    resolution: {integrity: sha512-3tTi78MAKhVk9h+YZVXMQ8POmneJuE97QUPAWtJghHzhH7BAyiqQOC2KZh1DWOsu/USB2cRXhznPByaabvYXfw==}
     engines: {node: ^20.19.0 || >=22.12.0}
     hasBin: true
     peerDependencies:
@@ -1481,13 +1484,13 @@ snapshots:
       chai: 6.3.0
       tinyrainbow: 3.1.0
 
-  '@vitest/mocker@4.1.12(vite@7.3.5(@types/node@25.9.3)(tsx@4.22.4))':
+  '@vitest/mocker@4.1.12(vite@7.3.8(@types/node@25.9.3)(tsx@4.22.4))':
     dependencies:
       '@vitest/spy': 4.1.12
       estree-walker: 3.0.3
       magic-string: 0.30.21
     optionalDependencies:
-      vite: 7.3.5(@types/node@25.9.3)(tsx@4.22.4)
+      vite: 7.3.8(@types/node@25.9.3)(tsx@4.22.4)
 
   '@vitest/pretty-format@4.1.12':
     dependencies:
@@ -1912,7 +1915,7 @@ snapshots:
     dependencies:
       punycode: 2.3.1
 
-  vite@7.3.5(@types/node@25.9.3)(tsx@4.22.4):
+  vite@7.3.8(@types/node@25.9.3)(tsx@4.22.4):
     dependencies:
       esbuild: 0.28.1
       fdir: 6.5.0(picomatch@4.0.4)
@@ -1925,10 +1928,10 @@ snapshots:
       fsevents: 2.3.3
       tsx: 4.22.4
 
-  vitest@4.1.12(@types/node@25.9.3)(vite@7.3.5(@types/node@25.9.3)(tsx@4.22.4)):
+  vitest@4.1.12(@types/node@25.9.3)(vite@7.3.8(@types/node@25.9.3)(tsx@4.22.4)):
     dependencies:
       '@vitest/expect': 4.1.12
-      '@vitest/mocker': 4.1.12(vite@7.3.5(@types/node@25.9.3)(tsx@4.22.4))
+      '@vitest/mocker': 4.1.12(vite@7.3.8(@types/node@25.9.3)(tsx@4.22.4))
       '@vitest/pretty-format': 4.1.12
       '@vitest/runner': 4.1.12
       '@vitest/snapshot': 4.1.12
@@ -1945,7 +1948,7 @@ snapshots:
       tinyexec: 1.2.4
       tinyglobby: 0.2.17
       tinyrainbow: 3.1.0
-      vite: 7.3.5(@types/node@25.9.3)(tsx@4.22.4)
+      vite: 7.3.8(@types/node@25.9.3)(tsx@4.22.4)
       why-is-node-running: 2.3.0
     optionalDependencies:
       '@types/node': 25.9.3

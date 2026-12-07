@@ -121,6 +121,7 @@
         "src/index.ts",
         "src/ebay/ebay-client.ts",
         "src/environment.ts",
+        "src/settings-file.ts",
         "src/setup-commands.ts"
       ],
       "linter": {
