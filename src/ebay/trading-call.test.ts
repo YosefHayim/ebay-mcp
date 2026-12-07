@@ -31,6 +31,63 @@ describe('createTradingRequestXml', () => {
   });
 });
 
+describe('createTradingRequestXml field checks', () => {
+  test.each([
+    ['a<b'],
+    ['?x'],
+    ['x:y'],
+    [''],
+    ['@_xmlns'],
+    ['@_xmlns:evil'],
+    ['@_a b'],
+  ])('rejects the field name %j, even inside a list', (fieldName) => {
+    function createWithBadName(): void {
+      createTradingRequestXml('GetItem', {
+        Item: [{ ItemID: '1' }, { [fieldName]: 'x' }],
+      });
+    }
+
+    expect(createWithBadName).toThrow(
+      `Trading request field name "${fieldName}" is not allowed`,
+    );
+  });
+
+  test('rejects a call name that is not a plain element name', () => {
+    function createWithBadCallName(): void {
+      createTradingRequestXml('GetItem><Evil', {});
+    }
+
+    expect(createWithBadCallName).toThrow(
+      'Trading call name "GetItem><Evil" is not allowed',
+    );
+  });
+
+  test.each([
+    ['USD&x'],
+    ['<x'],
+  ])('rejects the attribute value %j', (currencyId) => {
+    function createWithBadAttribute(): void {
+      createTradingRequestXml('AddItem', {
+        Item: { StartPrice: { '#text': '1', '@_currencyID': currencyId } },
+      });
+    }
+
+    expect(createWithBadAttribute).toThrow(
+      'Trading request attribute "@_currencyID" cannot hold & or <',
+    );
+  });
+
+  test('escapes closing tags inside a text value', () => {
+    const requestXml = createTradingRequestXml('GetItem', {
+      ItemID: '</ItemID><Evil/>',
+    });
+
+    expect(requestXml).toContain(
+      '<ItemID>&lt;/ItemID&gt;&lt;Evil/&gt;</ItemID>',
+    );
+  });
+});
+
 describe('createTradingHeaders', () => {
   test('names the call, the site number, and the user token', () => {
     const tradingHeaders = createTradingHeaders(

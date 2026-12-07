@@ -66,11 +66,98 @@ export function createTradingHeaders(
   };
 }
 
+// Matches an XML element name this server writes: a letter or _, then letters, digits, _, . or -.
+const ELEMENT_NAME_PATTERN = /^[A-Za-z_][A-Za-z0-9_.-]*$/u;
+const ATTRIBUTE_PREFIX = '@_';
+const TEXT_KEY = '#text';
+
+/**
+ * Throws when a field name would not be a plain XML element or attribute name.
+ * The XML builder writes names as given, so a name such as "a><Evil" would change the request.
+ */
+function requireSafeFieldName(fieldName: string): void {
+  const isText = fieldName == TEXT_KEY;
+
+  if (isText) {
+    return;
+  }
+
+  const isAttribute = fieldName.startsWith(ATTRIBUTE_PREFIX);
+  let elementName = fieldName;
+
+  if (isAttribute) {
+    elementName = fieldName.slice(ATTRIBUTE_PREFIX.length);
+  }
+
+  const isPlainName = ELEMENT_NAME_PATTERN.test(elementName);
+  // The request's own namespace is set here; a field may not replace or add one.
+  const isNamespace = elementName.startsWith('xmlns');
+
+  if (!isPlainName || isNamespace) {
+    throw new Error(`Trading request field name "${fieldName}" is not allowed`);
+  }
+}
+
+/**
+ * Throws when an attribute value has & or <. The XML builder escapes both, but Trading
+ * attributes such as currencyID and unit never need them, so refusing them keeps markup out.
+ */
+function requireSafeAttributeValue(
+  fieldName: string,
+  fieldValue: unknown,
+): void {
+  const isString = typeof fieldValue == 'string';
+  const hasMarkup =
+    isString && (fieldValue.includes('&') || fieldValue.includes('<'));
+
+  if (hasMarkup) {
+    throw new Error(
+      `Trading request attribute "${fieldName}" cannot hold & or <`,
+    );
+  }
+}
+
+/** Walks every object and list in the fields and checks each name and attribute value. */
+function requireSafeRequestFields(requestFields: unknown): void {
+  const isList = Array.isArray(requestFields);
+
+  if (isList) {
+    for (const listedField of requestFields) {
+      requireSafeRequestFields(listedField);
+    }
+
+    return;
+  }
+
+  if (!isXmlElement(requestFields)) {
+    return;
+  }
+
+  for (const [fieldName, fieldValue] of Object.entries(requestFields)) {
+    requireSafeFieldName(fieldName);
+    const isAttribute = fieldName.startsWith(ATTRIBUTE_PREFIX);
+
+    if (isAttribute) {
+      requireSafeAttributeValue(fieldName, fieldValue);
+    }
+
+    requireSafeRequestFields(fieldValue);
+  }
+}
+
 /** Wraps the call's fields in <CallNameRequest>, the shape every Trading call takes. */
 export function createTradingRequestXml(
   callName: string,
   requestFields: Record<string, unknown>,
 ): string {
+  const isPlainCallName = ELEMENT_NAME_PATTERN.test(callName);
+
+  if (!isPlainCallName) {
+    throw new Error(`Trading call name "${callName}" is not allowed`);
+  }
+
+  requireSafeRequestFields(requestFields);
+
   const requestXml = tradingXmlBuilder.build({
     [`${callName}Request`]: {
       '@_xmlns': TRADING_NAMESPACE,

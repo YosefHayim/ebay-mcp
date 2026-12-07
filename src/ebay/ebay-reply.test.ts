@@ -115,6 +115,27 @@ describe('eBay reply reading', () => {
     );
   });
 
+  test('refuses a redirect instead of following it', async () => {
+    let requestCount = 0;
+    writeReply = function sendRedirect(_request, reply) {
+      requestCount += 1;
+      reply.writeHead(302, { Location: '/elsewhere' });
+      reply.end();
+    };
+
+    const pendingReply = fetchEbayReply(
+      serverUrl,
+      { redirect: 'follow' },
+      'GetItem',
+      5000,
+    );
+
+    await expect(pendingReply).rejects.toThrow(
+      'eBay answered GetItem with a redirect (302), which this server does not follow',
+    );
+    expect(requestCount).toBe(1);
+  });
+
   test('reads a reply within the limit', async () => {
     writeReply = function sendShortReply(_request, reply) {
       reply.writeHead(200);

@@ -15,7 +15,7 @@ export function registerSellRecommendationTools(
     {
       description:
         'The find method currently returns information for a single recommendation type (AD) which contains information that sellers can use to configure Promoted Listings ad campaigns.',
-      annotations: { readOnlyHint: false, destructiveHint: true },
+      annotations: { readOnlyHint: true },
       inputSchema: object({
         filter: string()
           .optional()

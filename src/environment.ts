@@ -18,6 +18,7 @@ declare global {
       EBAY_READ_ONLY?: string;
       EBAY_MCP_MEDIA_DIRS?: string;
       EBAY_MCP_SETTINGS_FILE?: string;
+      SystemRoot?: string;
     }
   }
 }
@@ -182,6 +183,18 @@ export function readIsReadOnly(): boolean {
   }
 
   throw new Error('EBAY_READ_ONLY must be true or false');
+}
+
+/** The Windows folder, such as C:\\Windows, or null when Windows does not say. */
+export function readWindowsFolder(): string | null {
+  const windowsFolder = process.env.SystemRoot ?? '';
+  const isWindowsFolderMissing = windowsFolder == '';
+
+  if (isWindowsFolderMissing) {
+    return null;
+  }
+
+  return windowsFolder;
 }
 
 export function readRuName(): string {

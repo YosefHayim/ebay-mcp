@@ -4,11 +4,15 @@ on:
     tags: [v*.*.*]
 permissions:
   contents: read
-  id-token: write
 jobs:
   publish:
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    # Only v* tags may use this environment, and a maintainer approves each run before it publishes.
+    environment: release
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
@@ -22,8 +26,8 @@ jobs:
           npm version "$VERSION" --no-git-tag-version --allow-same-version
           jq --arg v "$VERSION" '.version = $v | .packages[0].version = $v' server.json > server.json.new
           mv server.json.new server.json
-      # npm trusted publishing needs npm 11.5.1 or newer.
-      - run: npm install --global npm@11
+      # npm trusted publishing needs npm 11.5.1 or newer; an exact version keeps the publish tool fixed.
+      - run: npm install --global npm@11.21.3
       - run: pnpm publish --no-git-checks --access public --provenance
       # The MCP registry checks the npm package, so wait until npm serves it.
       - name: Wait for npm
