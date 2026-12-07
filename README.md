@@ -1,18 +1,61 @@
 # ebay-mcp
 
-A local [MCP](https://modelcontextprotocol.io) server that calls the eBay Sell and Developer APIs with your own keys. It runs on your machine over stdio. There is no cloud relay.
+A local [MCP](https://modelcontextprotocol.io) server for the eBay Sell, Commerce and Developer APIs, plus the Trading API for listings. It runs on your machine with your own keys.
 
-Unofficial open-source project. Not affiliated with, authorized, or endorsed by eBay Inc.
+This is a community project. It is not affiliated with, authorized or endorsed by eBay Inc.
 
-## Setup
+## Why
 
-Node.js 24 or newer.
+Your AI assistant **calls eBay for you, one tool per eBay call**. Ask "what are my active listings?" or "what are my rate limits?" and it picks the right tool, fills the fields, and reads the reply. It works with Claude Desktop, Claude Code, Cursor, and any other [MCP](https://modelcontextprotocol.io) client.
 
-```bash
-npm install -g ebay-mcp
+It runs over stdio on your computer. There is no cloud relay, and your keys stay in your settings.
+
+## Quick start
+
+You need [Node.js](https://nodejs.org/) 24 or newer and a free [eBay developer account](https://developer.ebay.com/).
+
+### 1. Copy your app keys
+
+In the [Developer Portal](https://developer.ebay.com/my/keys), copy the **App ID (Client ID)** and **Cert ID (Client Secret)**. Start with the sandbox keys.
+
+### 2. Copy your RuName
+
+Open **User Tokens**, then **Get a Token from eBay via Your Application**. Copy the **RuName (eBay Redirect URL name)**. Sign-in needs it.
+
+### 3. Sign in as a seller
+
+Make a `.env` file in an empty folder:
+
+```sh
+EBAY_CLIENT_ID=your-client-id
+EBAY_CLIENT_SECRET=your-client-secret
+EBAY_ENVIRONMENT=sandbox
+EBAY_RU_NAME=your-ru-name
 ```
 
-Add this to your MCP client:
+Then run this in the same folder:
+
+```sh
+npx -y ebay-mcp login
+```
+
+It opens eBay's sign-in page. Sign in and accept. eBay sends the browser to a new address. Paste that whole address into the terminal. The refresh token is saved to `.env`, and the server renews access tokens from it on its own.
+
+Check that everything works. It never prints a secret.
+
+```sh
+npx -y ebay-mcp check
+```
+
+### 4. Add it to your MCP client
+
+Claude Code, from the folder with `.env`:
+
+```sh
+claude mcp add ebay -- npx -y ebay-mcp
+```
+
+Any other client takes this JSON. Copy the values from `.env`:
 
 ```json
 {
@@ -21,45 +64,120 @@ Add this to your MCP client:
       "command": "npx",
       "args": ["-y", "ebay-mcp"],
       "env": {
-        "EBAY_CLIENT_ID": "your_client_id",
-        "EBAY_CLIENT_SECRET": "your_client_secret",
+        "EBAY_CLIENT_ID": "your-client-id",
+        "EBAY_CLIENT_SECRET": "your-client-secret",
         "EBAY_ENVIRONMENT": "sandbox",
-        "EBAY_USER_REFRESH_TOKEN": "your_refresh_token"
+        "EBAY_USER_REFRESH_TOKEN": "your-refresh-token"
       }
     }
   }
 }
 ```
 
-Create keys in the [eBay Developer Portal](https://developer.ebay.com/my/keys). `EBAY_ENVIRONMENT` is `sandbox` or `production`. Inventory calls need a user refresh token from the [OAuth authorization code grant](https://developer.ebay.com/api-docs/static/oauth-authorization-code-grant.html). Application rate limits need only the client id and secret.
+Settings come from the client's `env` block and from `.env` in the folder the server starts in. Values in `env` win.
 
-See [`.env.example`](.env.example) for every variable.
+Now ask: **"Check my eBay API rate limits."** That calls `ebay_get_rate_limits` and proves the server, the keys, and the client all work.
 
-## Tools
+## Usage
 
-`ebay_ping` checks that the server is connected.
+### Tools
 
-Every other tool is one operation from the official eBay OpenAPI documents. The tool name is `ebay_` plus the operation id in snake case. Path and query fields are the arguments. A call with a JSON document takes a `document` argument.
+`ebay_ping` checks that the server is connected. The other 370 tools each make one eBay call, across 26 eBay REST APIs and the Trading API. Each API has its own file, `src/tools/<api>-tools.ts`, and every tool links to its eBay docs page.
 
-| Tool | eBay call | Token |
-| --- | --- | --- |
-| `ebay_ping` | none | none |
-| `ebay_get_rate_limits` | `GET /developer/analytics/v1_beta/rate_limit/` | application |
-| `ebay_get_user_rate_limits` | `GET /developer/analytics/v1_beta/user_rate_limit/` | user |
-| `ebay_get_inventory_items` | `GET /sell/inventory/v1/inventory_item` | user |
-| `ebay_get_inventory_item` | `GET /sell/inventory/v1/inventory_item/{sku}` | user |
+- The tool name is `ebay_` plus the eBay method name, such as `ebay_get_inventory_item`. When two APIs share a method name, the API name is added: `ebay_account_get_return_policies` and `ebay_metadata_get_return_policies`.
+- Path and query fields are camelCase arguments, such as `marketplaceId`. Their types follow the eBay spec, so most are strings, including `limit`.
+- A call that sends a JSON document takes it as a named argument, such as `inventoryItem`.
+- The server sets the marketplace and language headers from your settings. Tools do not take header arguments.
 
-Ask the assistant to check your eBay API rate limits. That calls `ebay_get_rate_limits` and proves the server, the keys, and the client.
+### Trading API tools
 
-## OpenAPI types
+The `trading` family has 11 tools for listings made the classic way, which most sellers still use: get your active listings, get one listing, get your seller list, get a listing's sales, get and answer Best Offers, and verify, create, revise, end and relist a listing.
 
-`pnpm sync` downloads the official OpenAPI documents and writes TypeScript types into `src/types/`. The same command writes `src/ebay-routes.ts`, the list of calls the server registers. Add a document URL in `scripts/spec-sources.ts` and run `pnpm sync` when eBay publishes another API.
+- A listing is the Trading `Item` fields as JSON, such as `{"Title": "...", "StartPrice": {"#text": "9.99", "@_currencyID": "USD"}}`. An XML attribute is written with `@_` and the element text with `#text`.
+- `format` is `FIXED_PRICE` (the default) or `AUCTION`. It picks the matching eBay call, such as `AddFixedPriceItem` or `AddItem`.
+- Each tool returns eBay's reply as JSON. When eBay answers `Failure`, the tool returns eBay's error messages instead.
+- The marketplace setting picks the eBay site. Trading calls need the seller sign-in from `login`.
 
-## Develop
+### Pick fewer tools
 
-```bash
+Some clients slow down or refuse with 371 tools. `EBAY_MCP_TOOLS` keeps only some families:
+
+```sh
+EBAY_MCP_TOOLS=sell-inventory,sell-account,sell-fulfillment
+```
+
+The family name is the tool file name without `-tools.ts`. A wrong name stops the server at startup.
+
+### Read-only mode
+
+`EBAY_READ_ONLY=true` keeps only tools that read. The server then cannot change your eBay account. Use it when you try production for the first time.
+
+Every read tool is marked `readOnlyHint`. Every call that changes eBay is marked `destructiveHint`, so your client can ask before it runs one.
+
+### Uploads and downloads
+
+Upload tools take `filePath`. They read only files inside the absolute folders in `EBAY_MCP_MEDIA_DIRS`, split by `:` (`;` on Windows). They check the file type and size, and refuse a link that points outside those folders. Uploads are off without this setting.
+
+Download tools save the file in `EBAY_DOWNLOAD_FOLDER` and return where it went. Downloads are off without this setting.
+
+### Settings
+
+| Setting | What it does |
+| --- | --- |
+| `EBAY_CLIENT_ID`, `EBAY_CLIENT_SECRET` | Your app keys. Required. |
+| `EBAY_ENVIRONMENT` | `sandbox` (default) or `production`. |
+| `EBAY_RU_NAME` | Your RuName. Only `login` needs it. |
+| `EBAY_USER_REFRESH_TOKEN` | Saved by `login`. Seller calls need it. |
+| `EBAY_MARKETPLACE_ID` | Marketplace header. Default `EBAY_US`. |
+| `EBAY_CONTENT_LANGUAGE` | Language header. Default `en-US`. |
+| `EBAY_MCP_TOOLS` | Tool families to keep. Default `all`. |
+| `EBAY_READ_ONLY` | `true` keeps only read tools. Default `false`. |
+| `EBAY_MCP_MEDIA_DIRS` | Folders upload tools may read from. |
+| `EBAY_DOWNLOAD_FOLDER` | Folder download tools save to. |
+| `EBAY_SIGNING_KEY_JWE`, `EBAY_SIGNING_PRIVATE_KEY` | Saved by `login`. Signs every call. |
+
+[`.env.example`](.env.example) has every setting with a short note.
+
+## How it works
+
+Your app keys get an app token for public calls, such as rate limits. `login` gets a seller refresh token. The server trades it for a fresh access token when the old one runs out.
+
+A call that gets `429 Too Many Requests` is sent again up to two more times, after the `Retry-After` wait when that wait is 10 seconds or less.
+
+`login` also creates a signing key when `.env` has none. When both signing settings are set, every call carries an [eBay digital signature](https://developer.ebay.com/develop/guides/digital-signatures-for-apis). eBay requires it for some calls by EU and UK sellers.
+
+## Status and scope
+
+Active community project. It covers the eBay REST APIs and the main Trading API listing calls. It runs over stdio only.
+
+The sandbox is free to try. In production, a tool that changes eBay changes your real account. Turn on read-only mode until you trust the setup.
+
+## Help
+
+`ebay-mcp check` prints one line per part:
+
+| Line | Meaning |
+| --- | --- |
+| `fail  app keys were refused` | The client id or secret is wrong, or belongs to the other environment. |
+| `fail  seller sign-in was refused` | The refresh token expired or was revoked. Run `ebay-mcp login` again. |
+| `skip  no seller sign-in yet` | Run `ebay-mcp login`. Seller calls fail until you do. |
+| `skip  no signing key` | Only EU and UK sellers need one. |
+| `skip  EBAY_DOWNLOAD_FOLDER is not set` | Download tools are off. |
+
+A missing `EBAY_CLIENT_ID` or `EBAY_CLIENT_SECRET` stops the server at startup with the setting's name.
+
+## Development
+
+From the repo root, with [Node.js](https://nodejs.org/) 24 and [pnpm](https://pnpm.io/):
+
+```sh
 pnpm install
 pnpm dev
-pnpm test
 pnpm check
 ```
+
+`pnpm check` lints, typechecks, tests, then builds.
+
+## License
+
+MIT.

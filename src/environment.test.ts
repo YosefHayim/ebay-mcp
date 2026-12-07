@@ -1,5 +1,16 @@
-import { afterEach, describe, expect, test, vi } from 'vitest';
-import { readCredentials } from './environment.js';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import process from 'node:process';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import {
+  readCredentials,
+  readIsReadOnly,
+  readSigningKey,
+  readToolFamilyNames,
+  readUploadFolders,
+  saveSettings,
+} from './environment.js';
 
 function stubKeys(): void {
   vi.stubEnv('EBAY_CLIENT_ID', 'client-id');
@@ -68,32 +79,198 @@ describe('readCredentials', () => {
     stubKeys();
     vi.stubEnv('EBAY_CLIENT_ID', '');
 
-    function read(): void {
+    function readCredentialsWithoutClientId(): void {
       readCredentials();
     }
 
-    expect(read).toThrow('EBAY_CLIENT_ID is missing');
+    expect(readCredentialsWithoutClientId).toThrow('EBAY_CLIENT_ID is missing');
   });
 
   test('rejects a missing client secret', () => {
     stubKeys();
     vi.stubEnv('EBAY_CLIENT_SECRET', '');
 
-    function read(): void {
+    function readCredentialsWithoutClientSecret(): void {
       readCredentials();
     }
 
-    expect(read).toThrow('EBAY_CLIENT_SECRET is missing');
+    expect(readCredentialsWithoutClientSecret).toThrow(
+      'EBAY_CLIENT_SECRET is missing',
+    );
   });
 
   test('rejects an unknown site', () => {
     stubKeys();
     vi.stubEnv('EBAY_ENVIRONMENT', 'staging');
 
-    function read(): void {
+    function readCredentialsWithUnknownSite(): void {
       readCredentials();
     }
 
-    expect(read).toThrow('EBAY_ENVIRONMENT must be sandbox or production');
+    expect(readCredentialsWithUnknownSite).toThrow(
+      'EBAY_ENVIRONMENT must be sandbox or production',
+    );
+  });
+});
+
+describe('readSigningKey', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  test('returns null when no key is set', () => {
+    vi.stubEnv('EBAY_SIGNING_KEY_JWE', '');
+    vi.stubEnv('EBAY_SIGNING_PRIVATE_KEY', '');
+
+    expect(readSigningKey()).toBeNull();
+  });
+
+  test('returns both parts of the key', () => {
+    vi.stubEnv('EBAY_SIGNING_KEY_JWE', 'jwe');
+    vi.stubEnv('EBAY_SIGNING_PRIVATE_KEY', 'private-key');
+
+    expect(readSigningKey()).toEqual({ jwe: 'jwe', privateKey: 'private-key' });
+  });
+
+  test('rejects half a key', () => {
+    vi.stubEnv('EBAY_SIGNING_KEY_JWE', 'jwe');
+    vi.stubEnv('EBAY_SIGNING_PRIVATE_KEY', '');
+
+    function readHalfSigningKey(): void {
+      readSigningKey();
+    }
+
+    expect(readHalfSigningKey).toThrow('Set both EBAY_SIGNING_KEY_JWE');
+  });
+});
+
+describe('readUploadFolders', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  test('returns no folders when the setting is missing', () => {
+    vi.stubEnv('EBAY_MCP_MEDIA_DIRS', undefined);
+
+    expect(readUploadFolders()).toEqual([]);
+  });
+
+  test('splits the folders on the path list separator', () => {
+    const folderList = ['/photos', ' /videos '].join(path.delimiter);
+    vi.stubEnv('EBAY_MCP_MEDIA_DIRS', folderList);
+
+    expect(readUploadFolders()).toEqual(['/photos', '/videos']);
+  });
+
+  test('rejects a relative folder', () => {
+    vi.stubEnv('EBAY_MCP_MEDIA_DIRS', 'photos');
+
+    function readRelativeUploadFolder(): void {
+      readUploadFolders();
+    }
+
+    expect(readRelativeUploadFolder).toThrow(
+      'EBAY_MCP_MEDIA_DIRS must list absolute folders',
+    );
+  });
+});
+
+describe('readToolFamilyNames', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  test('keeps every family when the setting is missing or all', () => {
+    vi.stubEnv('EBAY_MCP_TOOLS', undefined);
+    expect(readToolFamilyNames()).toBeNull();
+
+    vi.stubEnv('EBAY_MCP_TOOLS', 'all');
+    expect(readToolFamilyNames()).toBeNull();
+  });
+
+  test('splits the family names on commas', () => {
+    vi.stubEnv('EBAY_MCP_TOOLS', 'sell-inventory, sell-account,');
+
+    expect(readToolFamilyNames()).toEqual(['sell-inventory', 'sell-account']);
+  });
+});
+
+describe('readIsReadOnly', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  test('reads true, false, and a missing setting', () => {
+    vi.stubEnv('EBAY_READ_ONLY', 'true');
+    expect(readIsReadOnly()).toBe(true);
+
+    vi.stubEnv('EBAY_READ_ONLY', 'false');
+    expect(readIsReadOnly()).toBe(false);
+
+    vi.stubEnv('EBAY_READ_ONLY', undefined);
+    expect(readIsReadOnly()).toBe(false);
+  });
+
+  test('rejects any other word', () => {
+    vi.stubEnv('EBAY_READ_ONLY', 'yes');
+
+    function readUnknownReadOnlyWord(): void {
+      readIsReadOnly();
+    }
+
+    expect(readUnknownReadOnlyWord).toThrow(
+      'EBAY_READ_ONLY must be true or false',
+    );
+  });
+});
+
+describe('saveSettings', () => {
+  let settingsPath = '';
+
+  beforeEach(async () => {
+    const workFolder = await mkdtemp(path.join(tmpdir(), 'ebay-mcp-'));
+    settingsPath = path.join(workFolder, 'test.settings');
+  });
+
+  afterEach(async () => {
+    vi.unstubAllEnvs();
+    await rm(path.dirname(settingsPath), { recursive: true, force: true });
+  });
+
+  test('replaces a saved line, adds a new one, and keeps the rest', async () => {
+    stubKeys();
+    vi.stubEnv('EBAY_USER_REFRESH_TOKEN', undefined);
+    vi.stubEnv('EBAY_SIGNING_KEY_JWE', undefined);
+    await writeFile(
+      settingsPath,
+      '# eBay keys\nEBAY_CLIENT_ID=client-id\nEBAY_USER_REFRESH_TOKEN=\n',
+    );
+
+    saveSettings(settingsPath, {
+      EBAY_USER_REFRESH_TOKEN: 'v^1.1#i^1#r^1',
+      EBAY_SIGNING_KEY_JWE: 'jwe',
+    });
+
+    expect(await readFile(settingsPath, 'utf8')).toBe(
+      '# eBay keys\nEBAY_CLIENT_ID=client-id\nEBAY_USER_REFRESH_TOKEN="v^1.1#i^1#r^1"\nEBAY_SIGNING_KEY_JWE="jwe"\n',
+    );
+    expect(readCredentials().refreshToken).toBe('v^1.1#i^1#r^1');
+  });
+
+  test('saves a token that Node reads back whole', () => {
+    stubKeys();
+    saveSettings(settingsPath, { EBAY_USER_REFRESH_TOKEN: 'v^1.1#i^1#r^1' });
+    vi.stubEnv('EBAY_USER_REFRESH_TOKEN', undefined);
+    process.loadEnvFile(settingsPath);
+
+    expect(readCredentials().refreshToken).toBe('v^1.1#i^1#r^1');
+  });
+
+  test('rejects a secret with a quote', () => {
+    function save(): void {
+      saveSettings(settingsPath, { EBAY_SIGNING_KEY_JWE: 'a"b' });
+    }
+
+    expect(save).toThrow('EBAY_SIGNING_KEY_JWE cannot be saved');
   });
 });

@@ -1,7 +1,7 @@
 {
   "name": "ebay-mcp",
   "version": "3.0.0",
-  "description": "A local MCP server that calls the eBay REST APIs with your own keys.",
+  "description": "A local MCP server that calls the eBay REST and Trading APIs with your own keys.",
   "keywords": [
     "mcp",
     "ebay",
@@ -30,27 +30,31 @@
   },
   "scripts": {
     "dev": "tsx src/index.ts",
-    "build": "tsc",
+    "build": "tsc -p tsconfig.build.json",
     "start": "node build/index.js",
     "test": "vitest run",
-    "lint": "biome check .",
-    "lint:fix": "biome check --write .",
-    "typecheck": "tsc --noEmit && tsc -p tsconfig.scripts.json --noEmit",
+    "lint": "biome check . && eslint .",
+    "lint:fix": "biome check --write . && eslint --fix .",
+    "typecheck": "tsc",
     "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build",
-    "sync": "tsx scripts/sync-specs.ts",
     "prepare": "husky"
   },
   "dependencies": {
     "@modelcontextprotocol/server": "2.4.0",
+    "fast-xml-builder": "^1.3.2",
+    "fast-xml-parser": "^5.12.1",
     "zod": "^4.2.0"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.5.1",
+    "@eslint/js": "^10.0.1",
     "@types/node": "^25.9.3",
+    "eslint": "^10.16.0",
+    "eslint-config-biome": "^2.1.3",
     "husky": "^9.1.7",
-    "openapi-typescript": "^7.13.0",
     "tsx": "^4.22.4",
     "typescript": "^5.9.3",
+    "typescript-eslint": "^8.74.0",
     "vitest": "^4.1.12"
   },
   "engines": {
