@@ -14,13 +14,14 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           registry-url: https://registry.npmjs.org
+      # Check the committed files first; the version step below rewrites server.json with jq.
+      - run: pnpm check
       - name: Set version from tag
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
           npm version "$VERSION" --no-git-tag-version --allow-same-version
           jq --arg v "$VERSION" '.version = $v | .packages[0].version = $v' server.json > server.json.new
           mv server.json.new server.json
-      - run: pnpm check
       # npm trusted publishing needs npm 11.5.1 or newer.
       - run: npm install --global npm@11
       - run: pnpm publish --no-git-checks --access public --provenance
