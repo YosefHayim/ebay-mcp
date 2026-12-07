@@ -90,6 +90,21 @@ describe('pickTradingReply', () => {
     );
   });
 
+  test('removes hidden characters from eBay error messages', () => {
+    const replyXml =
+      '<EndItemResponse xmlns="urn:ebay:apis:eBLBaseComponents"><Ack>Failure</Ack>' +
+      '<Errors><LongMessage>Auction\u001B[8m ended\u202E.</LongMessage><ErrorCode>10\u200B47</ErrorCode></Errors>' +
+      '</EndItemResponse>';
+
+    function pickFailedReply(): void {
+      pickTradingReply('EndItem', replyXml);
+    }
+
+    expect(pickFailedReply).toThrow(
+      'eBay refused EndItem: Auction[8m ended. (code 1047)',
+    );
+  });
+
   test('throws when the reply is not for the call that was sent', () => {
     function pickOtherReply(): void {
       pickTradingReply('GetItem', '<html>Service unavailable</html>');

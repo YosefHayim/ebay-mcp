@@ -21,8 +21,14 @@ import {
   type SigningKey,
 } from '../environment.js';
 import {
+  CALL_TIMEOUT_MILLISECONDS,
+  FILE_TRANSFER_TIMEOUT_MILLISECONDS,
   fetchEbayReply,
   fetchTokenReply,
+  loadReplyBytes,
+  loadReplyString,
+  MOST_DOCUMENT_BYTES,
+  MOST_DOWNLOAD_BYTES,
   parseReplyDocument,
   pickDownloadFileName,
   pickRetryWaitSeconds,
@@ -61,6 +67,12 @@ export interface FileUpload {
   uploadLimits: UploadFileLimits;
 }
 
+/** One signed try of a call, ready for fetch. */
+interface SignedEbayCall {
+  url: URL;
+  fetchSettings: RequestInit;
+}
+
 export class EbayClient {
   private readonly savedTokens = new Map<TokenKind, SavedToken>();
   private readonly credentials: EbayCredentials;
@@ -96,6 +108,7 @@ export class EbayClient {
       ebayRequest,
       mediaTypeHeaders,
       requestBytes,
+      CALL_TIMEOUT_MILLISECONDS,
     );
     return parseReplyDocument(ebayReply, ebayRequest.path);
   }
@@ -124,8 +137,14 @@ export class EbayClient {
       tradingRequest,
       {},
       requestBytes,
+      CALL_TIMEOUT_MILLISECONDS,
     );
-    return pickTradingReply(callName, await ebayReply.text());
+    const replyXml = await loadReplyString(
+      ebayReply,
+      MOST_DOCUMENT_BYTES,
+      callName,
+    );
+    return pickTradingReply(callName, replyXml);
   }
 
   /** Sends a local file and returns eBay's JSON, or the Location of what it created. */
@@ -164,6 +183,7 @@ export class EbayClient {
       ebayRequest,
       { 'Content-Type': mediaType },
       requestBytes,
+      FILE_TRANSFER_TIMEOUT_MILLISECONDS,
     );
     const ebayDocument = await parseReplyDocument(ebayReply, ebayRequest.path);
     const createdLocation = ebayReply.headers.get('location');
@@ -192,13 +212,18 @@ export class EbayClient {
       ebayRequest,
       { Accept: '*/*' },
       null,
+      FILE_TRANSFER_TIMEOUT_MILLISECONDS,
     );
     // basename keeps a hostile name such as ../../x inside the folder.
     const fileName = path.basename(
       pickDownloadFileName(ebayReply, fallbackFileName),
     );
     const filePath = path.resolve(downloadFolder, fileName);
-    const fileBytes = new Uint8Array(await ebayReply.arrayBuffer());
+    const fileBytes = await loadReplyBytes(
+      ebayReply,
+      MOST_DOWNLOAD_BYTES,
+      ebayRequest.path,
+    );
 
     await mkdir(downloadFolder, { recursive: true });
     await writeFile(filePath, fileBytes);
@@ -229,17 +254,24 @@ export class EbayClient {
     ebayRequest: EbayRequest,
     mediaTypeHeaders: Record<string, string>,
     requestBytes: Uint8Array<ArrayBuffer> | null,
+    timeoutMilliseconds: number,
   ): Promise<Response> {
     const accessToken = await this.getAccessToken(ebayRequest.tokenKind);
 
     for (let tryNumber = 1; ; tryNumber += 1) {
       // Each try is signed again, because the signature holds the time it was made.
-      // biome-ignore lint/performance/noAwaitInLoops: each try must wait for the one before it.
-      const ebayReply = await this.fetchSignedReplyOnce(
+      const signedCall = this.createSignedCall(
         ebayRequest,
         accessToken,
         mediaTypeHeaders,
         requestBytes,
+      );
+      // biome-ignore lint/performance/noAwaitInLoops: each try must wait for the one before it.
+      const ebayReply = await fetchEbayReply(
+        signedCall.url,
+        signedCall.fetchSettings,
+        ebayRequest.path,
+        timeoutMilliseconds,
       );
       const retryWaitSeconds = pickRetryWaitSeconds(ebayReply, tryNumber);
       const isTryingAgain = retryWaitSeconds != null;
@@ -253,13 +285,13 @@ export class EbayClient {
     }
   }
 
-  /** Signs and sends the call one time. */
-  private fetchSignedReplyOnce(
+  /** Builds one signed try of the call: where it goes and what fetch sends. */
+  private createSignedCall(
     ebayRequest: EbayRequest,
     accessToken: string,
     mediaTypeHeaders: Record<string, string>,
     requestBytes: Uint8Array<ArrayBuffer> | null,
-  ): Promise<Response> {
+  ): SignedEbayCall {
     const url = createEbayUrl(
       this.credentials.site,
       ebayRequest.host ?? 'api',
@@ -295,7 +327,7 @@ export class EbayClient {
       fetchSettings.body = requestBytes;
     }
 
-    return fetchEbayReply(url, fetchSettings, ebayRequest.path);
+    return { url, fetchSettings };
   }
 
   private async getAccessToken(tokenKind: TokenKind): Promise<string> {

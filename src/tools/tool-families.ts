@@ -4,7 +4,6 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import type { EbayClient } from '../ebay/ebay-client.js';
 import { registerDeveloperAnalyticsTools } from './developer-analytics-tools.js';
 import { registerDeveloperKeyManagementTools } from './developer-key-management-tools.js';
-import { registerDeveloperClientRegistrationTools } from './developer-client-registration-tools.js';
 import { registerSellInventoryTools } from './sell-inventory-tools.js';
 import { registerSellFeedTools } from './sell-feed-tools.js';
 import { registerCommerceMediaTools } from './commerce-media-tools.js';
@@ -44,10 +43,6 @@ const TOOL_FAMILIES: ToolFamily[] = [
   {
     familyName: 'developer-key-management',
     registerTools: registerDeveloperKeyManagementTools,
-  },
-  {
-    familyName: 'developer-client-registration',
-    registerTools: registerDeveloperClientRegistrationTools,
   },
   { familyName: 'sell-inventory', registerTools: registerSellInventoryTools },
   { familyName: 'sell-feed', registerTools: registerSellFeedTools },

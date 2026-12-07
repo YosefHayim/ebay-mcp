@@ -1,4 +1,3 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 
@@ -18,6 +17,7 @@ declare global {
       EBAY_MCP_TOOLS?: string;
       EBAY_READ_ONLY?: string;
       EBAY_MCP_MEDIA_DIRS?: string;
+      EBAY_MCP_SETTINGS_FILE?: string;
     }
   }
 }
@@ -34,17 +34,6 @@ export interface EbayCredentials {
 export interface SigningKey {
   jwe: string;
   privateKey: string;
-}
-
-export const SETTINGS_FILE_PATH = '.env';
-
-/** Loads .env from the current folder. Values already set win over the file. */
-export function loadSettingsFile(): void {
-  const hasSettingsFile = existsSync(SETTINGS_FILE_PATH);
-
-  if (hasSettingsFile) {
-    process.loadEnvFile(SETTINGS_FILE_PATH);
-  }
 }
 
 export function readCredentials(): EbayCredentials {
@@ -204,48 +193,4 @@ export function readRuName(): string {
   }
 
   return ruName;
-}
-
-/** Writes each secret as NAME="secret", replacing a line that already sets it. */
-export function saveSettings(
-  filePath: string,
-  secretsByName: Record<string, string>,
-): void {
-  let settingsLines: string[] = [];
-  const hasSettingsFile = existsSync(filePath);
-
-  if (hasSettingsFile) {
-    settingsLines = readFileSync(filePath, 'utf8').trimEnd().split('\n');
-  }
-
-  for (const [settingName, secret] of Object.entries(secretsByName)) {
-    // A quote or a line break would end the quoted setting early.
-    const isUnsafeSecret =
-      secret.includes('"') || secret.includes('\r') || secret.includes('\n');
-
-    if (isUnsafeSecret) {
-      throw new Error(
-        `${settingName} cannot be saved: it has a quote or a line break`,
-      );
-    }
-
-    const settingLine = `${settingName}="${secret}"`;
-
-    function isSettingLine(line: string): boolean {
-      return line.startsWith(`${settingName}=`);
-    }
-
-    const settingLineIndex = settingsLines.findIndex(isSettingLine);
-    const hasSettingLine = settingLineIndex != -1;
-
-    if (hasSettingLine) {
-      settingsLines[settingLineIndex] = settingLine;
-    } else {
-      settingsLines.push(settingLine);
-    }
-
-    process.env[settingName] = secret;
-  }
-
-  writeFileSync(filePath, `${settingsLines.join('\n')}\n`, { mode: 0o600 });
 }

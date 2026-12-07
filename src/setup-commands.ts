@@ -5,14 +5,14 @@ import { object, prettifyError, string } from 'zod';
 
 import { createSignInUrl } from './ebay/ebay-access-token.js';
 import type { EbayClient } from './ebay/ebay-client.js';
+import { cleanEbayErrorMessage } from './ebay/ebay-error-message.js';
 import {
   type EbayCredentials,
   readDownloadFolder,
   readRuName,
   readSigningKey,
-  SETTINGS_FILE_PATH,
-  saveSettings,
 } from './environment.js';
+import { saveSettings } from './settings-file.js';
 
 const RATE_LIMIT_PATH = '/developer/analytics/v1_beta/rate_limit/';
 const USER_RATE_LIMIT_PATH = '/developer/analytics/v1_beta/user_rate_limit/';
@@ -56,7 +56,7 @@ function pickFailureReason(error: unknown): string {
   const isError = error instanceof Error;
 
   if (isError) {
-    return error.message;
+    return cleanEbayErrorMessage(error.message);
   }
 
   return 'unknown failure';
@@ -76,7 +76,10 @@ async function askForSignedInAddress(): Promise<string> {
 }
 
 /** @see https://developer.ebay.com/api-docs/developer/key-management/resources/signing_key/methods/createSigningKey */
-async function createSigningKey(client: EbayClient): Promise<void> {
+async function createSigningKey(
+  client: EbayClient,
+  settingsFilePath: string,
+): Promise<void> {
   const createdKey = await client.sendRequest({
     method: 'POST',
     path: '/developer/key_management/v1/signing_key',
@@ -90,17 +93,18 @@ async function createSigningKey(client: EbayClient): Promise<void> {
     throw new Error(prettifyError(checkedKey.error));
   }
 
-  saveSettings(SETTINGS_FILE_PATH, {
+  saveSettings(settingsFilePath, {
     EBAY_SIGNING_KEY_JWE: checkedKey.data.jwe,
     EBAY_SIGNING_PRIVATE_KEY: checkedKey.data.privateKey,
   });
-  console.log(`Saved a new signing key to ${SETTINGS_FILE_PATH}.`);
+  console.log(`Saved a new signing key to ${settingsFilePath}.`);
 }
 
 /** Signs the seller in once and saves the refresh token the server renews from. */
 export async function signInSeller(
   client: EbayClient,
   credentials: EbayCredentials,
+  settingsFilePath: string,
 ): Promise<void> {
   const ruName = readRuName();
   const signInUrl = createSignInUrl(credentials, ruName);
@@ -123,13 +127,13 @@ export async function signInSeller(
     ruName,
   );
 
-  saveSettings(SETTINGS_FILE_PATH, { EBAY_USER_REFRESH_TOKEN: refreshToken });
-  console.log(`Saved your eBay sign-in to ${SETTINGS_FILE_PATH}.`);
+  saveSettings(settingsFilePath, { EBAY_USER_REFRESH_TOKEN: refreshToken });
+  console.log(`Saved your eBay sign-in to ${settingsFilePath}.`);
 
   const hasSigningKey = readSigningKey() != null;
 
   if (!hasSigningKey) {
-    await createSigningKey(client);
+    await createSigningKey(client, settingsFilePath);
   }
 }
 
@@ -137,10 +141,12 @@ export async function signInSeller(
 export async function checkSetup(
   client: EbayClient,
   credentials: EbayCredentials,
+  settingsFilePath: string,
 ): Promise<boolean> {
   let isHealthy = true;
 
   console.log(`eBay site: ${credentials.site}`);
+  console.log(`settings file: ${settingsFilePath}`);
 
   try {
     await client.sendRequest({

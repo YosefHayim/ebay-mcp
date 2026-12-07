@@ -18,6 +18,12 @@
       },
       "environmentVariables": [
         {
+          "name": "EBAY_MCP_SETTINGS_FILE",
+          "description": "Full path of the settings file. Defaults to ~/.ebay-mcp/.env",
+          "isRequired": false,
+          "format": "string"
+        },
+        {
           "name": "EBAY_CLIENT_ID",
           "description": "eBay Developer app client ID",
           "isRequired": true,
