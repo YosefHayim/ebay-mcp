@@ -15,6 +15,7 @@ const credentials: EbayCredentials = {
   refreshToken: 'refresh+token',
   marketplaceId: 'EBAY_US',
   contentLanguage: 'en-US',
+  buyerLocation: null,
 };
 
 function getEbayDocument(
@@ -121,6 +122,7 @@ describe('isSandbox', () => {
       refreshToken: credentials.refreshToken,
       marketplaceId: credentials.marketplaceId,
       contentLanguage: credentials.contentLanguage,
+      buyerLocation: null,
     };
     const client = new EbayClient(production);
 
@@ -221,6 +223,7 @@ describe('sendRequest with GET', () => {
       refreshToken: credentials.refreshToken,
       marketplaceId: 'EBAY_GB',
       contentLanguage: 'en-GB',
+      buyerLocation: null,
     };
     const client = new EbayClient(production);
 
@@ -475,6 +478,7 @@ describe('sendRequest with GET', () => {
       refreshToken: null,
       marketplaceId: credentials.marketplaceId,
       contentLanguage: credentials.contentLanguage,
+      buyerLocation: null,
     };
     const client = new EbayClient(withoutRefresh);
 
@@ -703,5 +707,142 @@ describe('signing, files, and sign-in', () => {
     expect(await tokenCall?.text()).toBe(
       'grant_type=authorization_code&code=code-1&redirect_uri=my-ru-name',
     );
+  });
+});
+
+describe('application scopes and buyer headers', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const DEAL_SCOPE = 'https://api.ebay.com/oauth/api_scope/buy.deal';
+  const FEED_SCOPE = 'https://api.ebay.com/oauth/api_scope/buy.item.feed';
+
+  function getScopedDocument(
+    client: EbayClient,
+    applicationScope: string,
+  ): Promise<unknown> {
+    return client.sendRequest({
+      method: 'GET',
+      path: '/buy/deal/v1/event',
+      tokenKind: 'application',
+      applicationScope,
+    });
+  }
+
+  test('keeps one application token per scope and reuses each', async () => {
+    const calls = stubEbayFetch([
+      createTokenReply('deal-token'),
+      createDocumentReply({ events: ['deal'] }),
+      createTokenReply('feed-token'),
+      createDocumentReply({ events: ['feed'] }),
+      createDocumentReply({ events: ['deal-again'] }),
+    ]);
+    const client = new EbayClient(credentials);
+
+    await getScopedDocument(client, DEAL_SCOPE);
+    await getScopedDocument(client, FEED_SCOPE);
+    const third = await getScopedDocument(client, DEAL_SCOPE);
+
+    const [dealTokenCall, dealCall, feedTokenCall, feedCall, dealAgainCall] =
+      calls;
+    expect(third).toEqual({ events: ['deal-again'] });
+    expect(countTokenCalls(calls)).toBe(2);
+    expect(new URLSearchParams(await dealTokenCall?.text()).get('scope')).toBe(
+      DEAL_SCOPE,
+    );
+    expect(new URLSearchParams(await feedTokenCall?.text()).get('scope')).toBe(
+      FEED_SCOPE,
+    );
+    expect(dealCall?.headers.get('Authorization')).toBe('Bearer deal-token');
+    expect(feedCall?.headers.get('Authorization')).toBe('Bearer feed-token');
+    expect(dealAgainCall?.headers.get('Authorization')).toBe(
+      'Bearer deal-token',
+    );
+  });
+
+  test('a refused scope fails only the calls that need it', async () => {
+    stubEbayFetch([
+      createDocumentReply({ error: 'invalid_scope' }, 400),
+      createTokenReply('base-token'),
+      createDocumentReply({ rateLimits: [] }),
+    ]);
+    const client = new EbayClient(credentials);
+
+    const refusedCall = getScopedDocument(client, DEAL_SCOPE);
+    await expect(refusedCall).rejects.toThrow(
+      `eBay returned 400 for the token request for application ${DEAL_SCOPE}`,
+    );
+    const baseDocument = await getEbayDocument(
+      client,
+      RATE_LIMIT_PATH,
+      'application',
+    );
+
+    expect(baseDocument).toEqual({ rateLimits: [] });
+  });
+
+  test('does not put the client secret or pair in a token error', async () => {
+    stubEbayFetch([createDocumentReply({ error: 'invalid_scope' }, 400)]);
+    const client = new EbayClient(credentials);
+
+    const refusedMessage = await getScopedDocument(client, DEAL_SCOPE).catch(
+      function pickErrorMessage(refusal: unknown) {
+        return String(refusal);
+      },
+    );
+
+    expect(refusedMessage).not.toContain('client-secret');
+    expect(refusedMessage).not.toContain(createEncodedClientPair());
+  });
+
+  test('call headers cannot replace the token or the marketplace', async () => {
+    const calls = stubEbayFetch([
+      createTokenReply('app-token'),
+      createDocumentReply({}),
+    ]);
+    const client = new EbayClient(credentials);
+
+    await client.sendRequest({
+      method: 'GET',
+      path: RATE_LIMIT_PATH,
+      tokenKind: 'application',
+      extraHeaders: {
+        Authorization: 'Bearer other-token',
+        'X-EBAY-C-MARKETPLACE-ID': 'EBAY_DE',
+        Accept: 'text/tab-separated-values',
+      },
+    });
+
+    const [, rateCall] = calls;
+    expect(rateCall?.headers.get('Authorization')).toBe('Bearer app-token');
+    expect(rateCall?.headers.get('X-EBAY-C-MARKETPLACE-ID')).toBe('EBAY_US');
+    expect(rateCall?.headers.get('Accept')).toBe('text/tab-separated-values');
+  });
+
+  test('sends the buyer location only on calls that take it', async () => {
+    const calls = stubEbayFetch([
+      createTokenReply('app-token'),
+      createDocumentReply({}),
+      createDocumentReply({}),
+    ]);
+    const client = new EbayClient({
+      ...credentials,
+      buyerLocation: 'country=US,zip=19406',
+    });
+
+    await client.sendRequest({
+      method: 'GET',
+      path: '/buy/browse/v1/item_summary/search',
+      tokenKind: 'application',
+      takesBuyerLocation: true,
+    });
+    await getEbayDocument(client, RATE_LIMIT_PATH, 'application');
+
+    const [, searchCall, rateCall] = calls;
+    expect(searchCall?.headers.get('X-EBAY-C-ENDUSERCTX')).toBe(
+      'contextualLocation=country%3DUS%2Czip%3D19406',
+    );
+    expect(rateCall?.headers.has('X-EBAY-C-ENDUSERCTX')).toBe(false);
   });
 });

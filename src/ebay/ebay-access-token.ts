@@ -11,7 +11,6 @@ export interface SavedToken {
   expiresAtMilliseconds: number;
 }
 
-const APPLICATION_SCOPE = 'https://api.ebay.com/oauth/api_scope';
 const MISSING_ACCESS_TOKEN = 'eBay did not return an access token';
 const MISSING_EXPIRES_IN = 'eBay did not return expires_in';
 const MISSING_REFRESH_TOKEN = 'eBay did not return a refresh token';
@@ -40,13 +39,14 @@ const refreshTokenReplySchema = object(
 function createTokenGrantForm(
   credentials: EbayCredentials,
   tokenKind: TokenKind,
+  applicationScope: string,
 ): URLSearchParams {
   const isApplication = tokenKind == 'application';
 
   if (isApplication) {
     return new URLSearchParams({
       grant_type: 'client_credentials',
-      scope: APPLICATION_SCOPE,
+      scope: applicationScope,
     });
   }
 
@@ -80,11 +80,17 @@ function createBasicTokenRequest(
   };
 }
 
+/** The token request for a user token, or for an application token with the given scope. */
 export function createTokenRequest(
   credentials: EbayCredentials,
   tokenKind: TokenKind,
+  applicationScope: string,
 ): RequestInit {
-  const grantForm = createTokenGrantForm(credentials, tokenKind);
+  const grantForm = createTokenGrantForm(
+    credentials,
+    tokenKind,
+    applicationScope,
+  );
   return createBasicTokenRequest(credentials, grantForm);
 }
 
@@ -93,6 +99,7 @@ export function createSignInUrl(
   credentials: EbayCredentials,
   ruName: string,
   signInState: string,
+  chosenScopes: string[] | null,
 ): URL {
   let signInUrl = new URL('https://auth.ebay.com/oauth2/authorize');
   let scopes = PRODUCTION_SCOPES;
@@ -101,6 +108,12 @@ export function createSignInUrl(
   if (isSandbox) {
     signInUrl = new URL('https://auth.sandbox.ebay.com/oauth2/authorize');
     scopes = SANDBOX_SCOPES;
+  }
+
+  const hasChosenScopes = chosenScopes != null;
+
+  if (hasChosenScopes) {
+    scopes = chosenScopes;
   }
 
   signInUrl.searchParams.set('client_id', credentials.clientId);

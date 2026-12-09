@@ -1,6 +1,6 @@
 # ebay-mcp
 
-A local [MCP](https://modelcontextprotocol.io) server for the eBay Sell, Commerce, Developer and Buy Browse APIs, plus the Trading API for listings. It runs on your machine with your own keys.
+A local [MCP](https://modelcontextprotocol.io) server for the eBay Sell, Commerce, Developer and Buy APIs, plus the Trading API for listings. It runs on your machine with your own keys.
 
 This is a community project. It is not affiliated with, authorized or endorsed by eBay Inc.
 
@@ -82,12 +82,12 @@ Now ask: **"Check my eBay API rate limits."** That calls `ebay_get_rate_limits` 
 
 ### Tools
 
-`ebay_ping` checks that the server is connected. The other 374 tools each make one eBay call, across 26 eBay REST APIs and the Trading API. Each API has its own file, `src/tools/<api>-tools.ts`, and every tool links to its eBay docs page.
+`ebay_ping` checks that the server is connected. The other 403 tools each make one eBay call, across 34 eBay REST API families and the Trading API. 393 of them load by default; the two buying families load only when you name them. Each API has its own file, `src/tools/<api>-tools.ts`, and every tool links to its eBay docs page.
 
 - The tool name is `ebay_` plus the eBay method name, such as `ebay_get_inventory_item`. When two APIs share a method name, the API name is added: `ebay_account_get_return_policies` and `ebay_metadata_get_return_policies`.
 - Path and query fields are camelCase arguments, such as `marketplaceId`. Their types follow the eBay spec, so most are strings, including `limit`.
 - A call that sends a JSON document takes it as a named argument, such as `inventoryItem`.
-- The server sets the marketplace and language headers from your settings. Tools do not take header arguments.
+- The server sets the marketplace, language and buyer location headers from your settings. Tools do not take header arguments, except `range` on feed downloads.
 
 ### Trading API tools
 
@@ -98,25 +98,35 @@ The `trading` family has 11 tools for listings made the classic way, which most 
 - Each tool returns eBay's reply as JSON. When eBay answers `Failure`, the tool returns eBay's error messages instead.
 - The marketplace setting picks the eBay site. Trading calls need the seller sign-in from `login`.
 
-### Buy Browse tools
+### Buy tools
 
-The `buy-browse` family has 6 read-only tools for what is for sale on eBay right now, from any seller. They need only your app keys, not `login`.
+These tools look at what is for sale on eBay, from any seller. The ones that only read are on by default.
 
-- `ebay_search` searches active listings by keyword, category, GTIN or ePID. `filter` takes eBay's [field filters](https://developer.ebay.com/api-docs/buy/static/ref-buy-browse-filters.html), such as `price:[10..50],priceCurrency:USD,conditions:{NEW}`. `offset` must be zero or a multiple of `limit`.
-- `ebay_get_item` returns one listing by the `itemId` that search returns, such as `v1|110587051479|0`. `fieldgroups=COMPACT` gives a short reply.
-- `ebay_get_item_by_legacy_id`, `ebay_get_items_by_item_group`, `ebay_search_by_image` and `ebay_check_compatibility` cover the rest of the Browse API.
+- **Buy Browse** (`buy-browse`, app keys only, no `login`): `ebay_search` searches active listings by keyword, category, GTIN or ePID. `filter` takes eBay's [field filters](https://developer.ebay.com/api-docs/buy/static/ref-buy-browse-filters.html), such as `price:[10..50],priceCurrency:USD,conditions:{NEW}`, and `offset` must be zero or a multiple of `limit`. `ebay_get_item` returns one listing by the `itemId` that search returns, such as `v1|110587051479|0`; `fieldgroups=COMPACT` gives a short reply. `ebay_get_item_by_legacy_id`, `ebay_get_items_by_item_group`, `ebay_search_by_image`, `ebay_check_compatibility` and `ebay_get_items` cover the rest.
+- **Commerce Catalog** (`commerce-catalog`, needs `login`): `ebay_catalog_search` finds catalog products and their ePID, which `ebay_search` takes as `epid`. `ebay_get_product` returns one product.
+- **Limited Release Buy APIs**: `buy-marketplace-insights` (`ebay_marketplace_insights_search`, sold items from the last 90 days), `buy-deal`, `buy-marketing`, `buy-feed` and `buy-feed-beta`, and `ebay_get_items`. eBay opens these only to apps it approves. Each uses its own app token, so when eBay refuses a scope, only that API's tools fail, with eBay's `invalid_scope` error.
+- **Feed downloads** save the file in `EBAY_DOWNLOAD_FOLDER`. They take `range`, such as `bytes=0-10485759`, because eBay sends feed files in chunks of at most 100 MB (10 MB in the sandbox). This is the one header a tool takes.
+- `EBAY_BUYER_LOCATION`, such as `country=US,zip=19406`, tells eBay where the buyer is, for shipping costs and price sorting. It is sent only on the Buy calls that take it.
 - From 2.x: `ebay_find_active_items` is now `ebay_search`, and `ebay_get_item_details` is now `ebay_get_item`. They return eBay's reply as it is.
 - Listing titles, descriptions and aspects are written by sellers, so treat them as untrusted text. Turn on `EBAY_READ_ONLY=true` when you only browse, so text in a listing cannot lead your assistant to change your account.
 
+### Buying tools
+
+`buy-order` (guest checkout sessions) and `buy-offer` (auction bids) can buy for real, so they load only when `EBAY_MCP_TOOLS` names them, such as `EBAY_MCP_TOOLS=all,buy-offer`. Read-only mode still hides every call that changes something.
+
+- `ebay_place_proxy_bid` is binding: if the bid wins, the buyer must pay. It is marked `destructiveHint`, so your client can ask before it runs. If your client does not ask, check each bid yourself.
+- The `buy-order` calls create and change a guest checkout session. They take no payment; the buyer pays in eBay's Checkout with eBay widget.
+- Both are Limited Release. Bidding also needs the `buy.offer.auction` scope in your sign-in. eBay refuses a sign-in that asks for a scope your app does not have, so `login` does not ask for it by default. Set `EBAY_OAUTH_SCOPES` to every scope your app has on the Developer Portal, including `https://api.ebay.com/oauth/api_scope/buy.offer.auction`, and run `login` again.
+
 ### Pick fewer tools
 
-Some clients slow down or refuse with 375 tools. `EBAY_MCP_TOOLS` keeps only some families:
+Some clients slow down or refuse with 394 tools. `EBAY_MCP_TOOLS` keeps only some families:
 
 ```sh
 EBAY_MCP_TOOLS=sell-inventory,sell-account,sell-fulfillment
 ```
 
-The family name is the tool file name without `-tools.ts`. A wrong name stops the server at startup.
+The family name is the tool file name without `-tools.ts`. `all` means every family except `buy-order` and `buy-offer`, and it can be combined with them: `EBAY_MCP_TOOLS=all,buy-offer`. A wrong name stops the server at startup.
 
 ### Read-only mode
 
@@ -141,10 +151,12 @@ Download tools save the file in `EBAY_DOWNLOAD_FOLDER` and return where it went.
 | `EBAY_USER_REFRESH_TOKEN` | Saved by `login`. Seller calls need it. |
 | `EBAY_MARKETPLACE_ID` | Marketplace header. Default `EBAY_US`. |
 | `EBAY_CONTENT_LANGUAGE` | Language header. Default `en-US`. |
-| `EBAY_MCP_TOOLS` | Tool families to keep. Default `all`. |
+| `EBAY_MCP_TOOLS` | Tool families to keep. Default `all`, which leaves out `buy-order` and `buy-offer`. |
 | `EBAY_READ_ONLY` | `true` keeps only read tools. Default `false`. |
 | `EBAY_MCP_MEDIA_DIRS` | Folders upload tools may read from. |
 | `EBAY_DOWNLOAD_FOLDER` | Folder download tools save to. |
+| `EBAY_BUYER_LOCATION` | Where the buyer is for Buy calls, such as `country=US,zip=19406`. |
+| `EBAY_OAUTH_SCOPES` | The exact scopes `login` asks for, split by spaces or commas. Default: the seller scopes. |
 | `EBAY_SIGNING_KEY_JWE`, `EBAY_SIGNING_PRIVATE_KEY` | Saved by `login`. Signs every call. |
 
 [`.env.example`](.env.example) has every setting with a short note.

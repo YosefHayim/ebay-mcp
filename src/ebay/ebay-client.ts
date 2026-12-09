@@ -34,6 +34,7 @@ import {
   requireSuccessfulReply,
 } from './ebay-reply.js';
 import { createEbayUrl, type QueryField } from './ebay-url.js';
+import { BASE_APPLICATION_SCOPE } from './oauth-scopes.js';
 import {
   createTradingHeaders,
   createTradingRequestXml,
@@ -53,10 +54,16 @@ export interface EbayRequest {
   method: string;
   path: string;
   tokenKind: TokenKind;
+  /** The application token scope, from a constant in the tool file and never from tool input. Defaults to the base scope. */
+  applicationScope?: string;
+  /** The eBay host name, such as apix; a constant in the tool file and never from tool input. */
   host?: string;
   query?: Record<string, QueryField>;
   document?: unknown;
+  /** Headers the call needs; they cannot replace the token, marketplace or buyer location headers. */
   extraHeaders?: Record<string, string>;
+  /** True for Buy calls that take X-EBAY-C-ENDUSERCTX, which then carries EBAY_BUYER_LOCATION when it is set. */
+  takesBuyerLocation?: boolean;
 }
 
 export interface FileUpload {
@@ -67,6 +74,20 @@ export interface FileUpload {
   uploadLimits: UploadFileLimits;
 }
 
+/** Names a saved token: the user token, or the application token of one scope. */
+function pickSavedTokenName(
+  tokenKind: TokenKind,
+  applicationScope: string,
+): string {
+  const isUserToken = tokenKind == 'user';
+
+  if (isUserToken) {
+    return 'user';
+  }
+
+  return `application ${applicationScope}`;
+}
+
 /** One signed try of a call, ready for fetch. */
 interface SignedEbayCall {
   url: URL;
@@ -74,7 +95,8 @@ interface SignedEbayCall {
 }
 
 export class EbayClient {
-  private readonly savedTokens = new Map<TokenKind, SavedToken>();
+  /** Saved access tokens by pickSavedTokenName, so each application scope keeps its own token. */
+  private readonly savedTokens = new Map<string, SavedToken>();
   private readonly credentials: EbayCredentials;
   private readonly signingKey: SigningKey | null;
   private readonly currentTimeMilliseconds: () => number;
@@ -118,7 +140,10 @@ export class EbayClient {
     callName: string,
     requestFields: Record<string, unknown>,
   ): Promise<TradingReplyFields> {
-    const accessToken = await this.getAccessToken('user');
+    const accessToken = await this.getAccessToken(
+      'user',
+      BASE_APPLICATION_SCOPE,
+    );
     const tradingRequest: EbayRequest = {
       method: 'POST',
       path: TRADING_PATH,
@@ -255,7 +280,10 @@ export class EbayClient {
     requestBytes: Uint8Array<ArrayBuffer> | null,
     timeoutMilliseconds: number,
   ): Promise<Response> {
-    const accessToken = await this.getAccessToken(ebayRequest.tokenKind);
+    const accessToken = await this.getAccessToken(
+      ebayRequest.tokenKind,
+      ebayRequest.applicationScope ?? BASE_APPLICATION_SCOPE,
+    );
 
     for (let tryNumber = 1; ; tryNumber += 1) {
       // Each try is signed again, because the signature holds the time it was made.
@@ -309,16 +337,29 @@ export class EbayClient {
       );
     }
 
+    // The call's own headers go first, so they cannot replace the token or the marketplace.
     const headers = new Headers({
       Accept: 'application/json',
       'Accept-Language': this.credentials.contentLanguage,
-      Authorization: `Bearer ${accessToken}`,
       'Content-Language': this.credentials.contentLanguage,
-      'X-EBAY-C-MARKETPLACE-ID': this.credentials.marketplaceId,
       ...mediaTypeHeaders,
       ...ebayRequest.extraHeaders,
+      Authorization: `Bearer ${accessToken}`,
+      'X-EBAY-C-MARKETPLACE-ID': this.credentials.marketplaceId,
       ...signatureHeaders,
     });
+    const { buyerLocation } = this.credentials;
+    const isSendingBuyerLocation =
+      ebayRequest.takesBuyerLocation == true && buyerLocation != null;
+
+    if (isSendingBuyerLocation) {
+      // eBay reads the location as one encoded value, such as contextualLocation=country%3DUS%2Czip%3D19406.
+      headers.set(
+        'X-EBAY-C-ENDUSERCTX',
+        `contextualLocation=${encodeURIComponent(buyerLocation)}`,
+      );
+    }
+
     const fetchSettings: RequestInit = { method: ebayRequest.method, headers };
     const hasRequestBytes = requestBytes != null;
 
@@ -329,8 +370,12 @@ export class EbayClient {
     return { url, fetchSettings };
   }
 
-  private async getAccessToken(tokenKind: TokenKind): Promise<string> {
-    const savedToken = this.savedTokens.get(tokenKind);
+  private async getAccessToken(
+    tokenKind: TokenKind,
+    applicationScope: string,
+  ): Promise<string> {
+    const savedTokenName = pickSavedTokenName(tokenKind, applicationScope);
+    const savedToken = this.savedTokens.get(savedTokenName);
     const isSavedTokenFresh =
       savedToken != null &&
       this.currentTimeMilliseconds() < savedToken.expiresAtMilliseconds;
@@ -342,15 +387,15 @@ export class EbayClient {
     const tokenUrl = createEbayUrl(this.credentials.site, 'api', TOKEN_PATH);
     const tokenReply = await fetchTokenReply(
       tokenUrl,
-      createTokenRequest(this.credentials, tokenKind),
-      'the token request',
+      createTokenRequest(this.credentials, tokenKind, applicationScope),
+      `the token request for ${savedTokenName}`,
     );
     const freshToken = createSavedToken(
       tokenReply,
       this.currentTimeMilliseconds(),
     );
 
-    this.savedTokens.set(tokenKind, freshToken);
+    this.savedTokens.set(savedTokenName, freshToken);
     return freshToken.accessToken;
   }
 }

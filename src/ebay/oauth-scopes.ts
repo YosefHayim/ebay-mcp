@@ -1,5 +1,22 @@
+/** The scope of the application token for public calls, such as Buy Browse search. */
+export const BASE_APPLICATION_SCOPE = 'https://api.ebay.com/oauth/api_scope';
+
+// Application token scopes for Limited Release Buy APIs. eBay grants each one to an app only after approval,
+// so each gets its own token: a refused scope then fails only its own tools.
+export const BUY_ITEM_BULK_SCOPE =
+  'https://api.ebay.com/oauth/api_scope/buy.item.bulk';
+export const BUY_DEAL_SCOPE = 'https://api.ebay.com/oauth/api_scope/buy.deal';
+export const BUY_MARKETING_SCOPE =
+  'https://api.ebay.com/oauth/api_scope/buy.marketing';
+export const BUY_ITEM_FEED_SCOPE =
+  'https://api.ebay.com/oauth/api_scope/buy.item.feed';
+export const BUY_MARKETPLACE_INSIGHTS_SCOPE =
+  'https://api.ebay.com/oauth/api_scope/buy.marketplace.insights';
+export const BUY_GUEST_ORDER_SCOPE =
+  'https://api.ebay.com/oauth/api_scope/buy.guest.order';
+
 /**
- * The scopes `ebay-mcp login` asks the seller to grant.
+ * The scopes `ebay-mcp login` asks the seller to grant, unless EBAY_OAUTH_SCOPES lists others.
  * @see https://developer.ebay.com/api-docs/static/oauth-scopes.html
  */
 export const PRODUCTION_SCOPES = [
