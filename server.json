@@ -108,6 +108,18 @@
           "format": "string"
         },
         {
+          "name": "EBAY_BUYER_LOCATION",
+          "description": "Buyer location sent on Buy calls as X-EBAY-C-ENDUSERCTX, for example country=US,zip=19406",
+          "isRequired": false,
+          "format": "string"
+        },
+        {
+          "name": "EBAY_OAUTH_SCOPES",
+          "description": "Exact scope URLs ebay-mcp login asks for, split by spaces or commas. Empty asks for the default scopes",
+          "isRequired": false,
+          "format": "string"
+        },
+        {
           "name": "EBAY_DOWNLOAD_FOLDER",
           "description": "Folder download tools save files to. Empty turns downloads off",
           "isRequired": false,

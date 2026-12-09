@@ -2,6 +2,7 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import { looseObject, object, string } from 'zod';
 
 import type { EbayClient } from '../ebay/ebay-client.js';
+import { BUY_ITEM_BULK_SCOPE } from '../ebay/oauth-scopes.js';
 
 const BROWSE_API_PATH = '/buy/browse/v1';
 
@@ -103,6 +104,7 @@ export function registerBuyBrowseTools(
         method: 'GET',
         path: `${BROWSE_API_PATH}/item_summary/search`,
         tokenKind: 'application',
+        takesBuyerLocation: true,
         query: {
           aspect_filter: aspectFilter,
           auto_correct: autoCorrect,
@@ -194,6 +196,7 @@ export function registerBuyBrowseTools(
         method: 'POST',
         path: `${BROWSE_API_PATH}/item_summary/search_by_image`,
         tokenKind: 'application',
+        takesBuyerLocation: true,
         query: {
           aspect_filter: aspectFilter,
           category_ids: categoryIds,
@@ -246,10 +249,59 @@ export function registerBuyBrowseTools(
         method: 'GET',
         path: `${BROWSE_API_PATH}/item/${encodeURIComponent(itemId)}`,
         tokenKind: 'application',
+        takesBuyerLocation: true,
         query: {
           fieldgroups,
           quantity_for_shipping_estimate: quantityForShippingEstimate,
         },
+      });
+      return {
+        content: [{ type: 'text', text: JSON.stringify(ebayReply, null, 2) }],
+      };
+    },
+  );
+
+  /** @see https://developer.ebay.com/api-docs/buy/browse/resources/item/methods/getItems */
+  server.registerTool(
+    'ebay_get_items',
+    {
+      description:
+        'This method retrieves the details of up to 20 listings or 10 item groups in one call. For one listing use ebay_get_item. It is Limited Release: the app needs the buy.item.bulk scope.',
+      annotations: { readOnlyHint: true },
+      inputSchema: object({
+        itemIds: string()
+          .optional()
+          .describe(
+            'A comma separated list of up to 20 RESTful item IDs, such as v1|110587051479|0. Use itemIds or itemGroupIds, not both.',
+          ),
+        itemGroupIds: string()
+          .optional()
+          .describe(
+            'A comma separated list of up to 10 item group IDs. Use itemIds or itemGroupIds, not both.',
+          ),
+        quantityForShippingEstimate: string()
+          .optional()
+          .describe(
+            'This query parameter sets the item quantity to be used when calculating the shipping estimate information.',
+          ),
+      }),
+    },
+    async function getItems({
+      itemIds,
+      itemGroupIds,
+      quantityForShippingEstimate,
+    }) {
+      const ebayReply = await client.sendRequest({
+        method: 'GET',
+        path: `${BROWSE_API_PATH}/item/`,
+        tokenKind: 'application',
+        applicationScope: BUY_ITEM_BULK_SCOPE,
+        query: {
+          item_ids: itemIds,
+          item_group_ids: itemGroupIds,
+          quantity_for_shipping_estimate: quantityForShippingEstimate,
+        },
+        takesBuyerLocation: true,
       });
       return {
         content: [{ type: 'text', text: JSON.stringify(ebayReply, null, 2) }],
@@ -301,6 +353,7 @@ export function registerBuyBrowseTools(
         method: 'GET',
         path: `${BROWSE_API_PATH}/item/get_item_by_legacy_id`,
         tokenKind: 'application',
+        takesBuyerLocation: true,
         query: {
           legacy_item_id: legacyItemId,
           legacy_variation_id: legacyVariationId,
@@ -349,6 +402,7 @@ export function registerBuyBrowseTools(
         method: 'GET',
         path: `${BROWSE_API_PATH}/item/get_items_by_item_group`,
         tokenKind: 'application',
+        takesBuyerLocation: true,
         query: {
           item_group_id: itemGroupId,
           fieldgroups,

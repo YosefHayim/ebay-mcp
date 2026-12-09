@@ -3,6 +3,9 @@ import {
   LATEST_PROTOCOL_VERSION,
   type JSONRPCMessage,
 } from '@modelcontextprotocol/server';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
 import { EbayClient } from './ebay/ebay-client.js';
@@ -17,10 +20,16 @@ const credentials: EbayCredentials = {
   refreshToken: 'refresh-token',
   marketplaceId: 'EBAY_US',
   contentLanguage: 'en-US',
+  buyerLocation: null,
 };
 
 const EVERY_TOOL: ToolSelection = {
   toolFamilies: pickToolFamilies(null),
+  isReadOnly: false,
+};
+
+const EVERY_TOOL_WITH_BUYING: ToolSelection = {
+  toolFamilies: pickToolFamilies(['all', 'buy-order', 'buy-offer']),
   isReadOnly: false,
 };
 
@@ -33,6 +42,7 @@ interface McpConnection {
 
 async function connectToEbayServer(
   toolSelection: ToolSelection = EVERY_TOOL,
+  ebayCredentials: EbayCredentials = credentials,
 ): Promise<McpConnection> {
   const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
   const pendingReplies = new Map<
@@ -57,7 +67,7 @@ async function connectToEbayServer(
   };
 
   const server = createEbayMcpServer(
-    new EbayClient(credentials),
+    new EbayClient(ebayCredentials),
     toolSelection,
   );
   await server.connect(serverSide);
@@ -163,9 +173,10 @@ function stubTradingFetch(replyXml: string): Request[] {
 describe('eBay MCP server', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
   });
 
-  test('lists ping and the 374 eBay tools once each', async () => {
+  test('lists ping and the 393 default eBay tools once each', async () => {
     const connection = await connectToEbayServer();
 
     const listReply = await connection.sendMcpRequest('tools/list', {});
@@ -175,8 +186,13 @@ describe('eBay MCP server', () => {
     const toolNames = tools.map(function pickToolName(tool) {
       return tool.name;
     });
-    expect(toolNames).toHaveLength(375);
-    expect(new Set(toolNames).size).toBe(375);
+    expect(toolNames).toHaveLength(394);
+    expect(new Set(toolNames).size).toBe(394);
+    expect(toolNames).toContain('ebay_catalog_search');
+    expect(toolNames).toContain('ebay_get_item_feed');
+    // Buying and bidding load only when EBAY_MCP_TOOLS names them.
+    expect(toolNames).not.toContain('ebay_place_proxy_bid');
+    expect(toolNames).not.toContain('ebay_initiate_guest_checkout_session');
     expect(toolNames).toContain('ebay_create_listing');
     expect(toolNames).toContain('ebay_ping');
     expect(toolNames).toContain('ebay_get_inventory_item');
@@ -457,39 +473,44 @@ describe('eBay MCP server', () => {
     });
   });
 
-  interface BrowseCallCase {
+  interface BuyCallCase {
     toolName: string;
     toolArguments: Record<string, unknown>;
-    expectedMethod: string;
-    expectedUrl: string;
-    /** The JSON document eBay should get, or null for a GET. */
+    /** The method and URL eBay should get, such as GET https://api.sandbox.ebay.com/... */
+    expectedCall: string;
+    /** The JSON document eBay should get, or null when the call sends none. */
     expectedDocument: string | null;
+    /** The form the token request sends, which proves the token kind and scope. */
+    expectedTokenForm: string;
   }
 
-  const BROWSE_CALL_CASES: BrowseCallCase[] = [
+  const BUY_CALL_CASES: BuyCallCase[] = [
     {
       toolName: 'ebay_get_item',
       toolArguments: { itemId: 'v1|110587051479|0', fieldgroups: 'COMPACT' },
-      expectedMethod: 'GET',
-      expectedUrl:
-        'https://api.sandbox.ebay.com/buy/browse/v1/item/v1%7C110587051479%7C0?fieldgroups=COMPACT',
+      expectedCall:
+        'GET https://api.sandbox.ebay.com/buy/browse/v1/item/v1%7C110587051479%7C0?fieldgroups=COMPACT',
       expectedDocument: null,
+      expectedTokenForm:
+        'grant_type=client_credentials&scope=https%3A%2F%2Fapi.ebay.com%2Foauth%2Fapi_scope',
     },
     {
       toolName: 'ebay_get_item_by_legacy_id',
       toolArguments: { legacyItemId: '110587051479', legacyVariationId: '42' },
-      expectedMethod: 'GET',
-      expectedUrl:
-        'https://api.sandbox.ebay.com/buy/browse/v1/item/get_item_by_legacy_id?legacy_item_id=110587051479&legacy_variation_id=42',
+      expectedCall:
+        'GET https://api.sandbox.ebay.com/buy/browse/v1/item/get_item_by_legacy_id?legacy_item_id=110587051479&legacy_variation_id=42',
       expectedDocument: null,
+      expectedTokenForm:
+        'grant_type=client_credentials&scope=https%3A%2F%2Fapi.ebay.com%2Foauth%2Fapi_scope',
     },
     {
       toolName: 'ebay_get_items_by_item_group',
       toolArguments: { itemGroupId: '110587051479' },
-      expectedMethod: 'GET',
-      expectedUrl:
-        'https://api.sandbox.ebay.com/buy/browse/v1/item/get_items_by_item_group?item_group_id=110587051479',
+      expectedCall:
+        'GET https://api.sandbox.ebay.com/buy/browse/v1/item/get_items_by_item_group?item_group_id=110587051479',
       expectedDocument: null,
+      expectedTokenForm:
+        'grant_type=client_credentials&scope=https%3A%2F%2Fapi.ebay.com%2Foauth%2Fapi_scope',
     },
     {
       toolName: 'ebay_search_by_image',
@@ -497,10 +518,11 @@ describe('eBay MCP server', () => {
         limit: '5',
         searchByImageRequest: { image: 'aW1hZ2U=' },
       },
-      expectedMethod: 'POST',
-      expectedUrl:
-        'https://api.sandbox.ebay.com/buy/browse/v1/item_summary/search_by_image?limit=5',
+      expectedCall:
+        'POST https://api.sandbox.ebay.com/buy/browse/v1/item_summary/search_by_image?limit=5',
       expectedDocument: '{"image":"aW1hZ2U="}',
+      expectedTokenForm:
+        'grant_type=client_credentials&scope=https%3A%2F%2Fapi.ebay.com%2Foauth%2Fapi_scope',
     },
     {
       toolName: 'ebay_check_compatibility',
@@ -510,41 +532,386 @@ describe('eBay MCP server', () => {
           compatibilityProperties: [{ name: 'Year', value: '2019' }],
         },
       },
-      expectedMethod: 'POST',
-      expectedUrl:
-        'https://api.sandbox.ebay.com/buy/browse/v1/item/v1%7C110587051479%7C0/check_compatibility',
+      expectedCall:
+        'POST https://api.sandbox.ebay.com/buy/browse/v1/item/v1%7C110587051479%7C0/check_compatibility',
       expectedDocument:
         '{"compatibilityProperties":[{"name":"Year","value":"2019"}]}',
+      expectedTokenForm:
+        'grant_type=client_credentials&scope=https%3A%2F%2Fapi.ebay.com%2Foauth%2Fapi_scope',
+    },
+    {
+      toolName: 'ebay_get_items',
+      toolArguments: { itemIds: 'v1|1|0,v1|2|0' },
+      expectedCall:
+        'GET https://api.sandbox.ebay.com/buy/browse/v1/item/?item_ids=v1%7C1%7C0%2Cv1%7C2%7C0',
+      expectedDocument: null,
+      expectedTokenForm:
+        'grant_type=client_credentials&scope=https%3A%2F%2Fapi.ebay.com%2Foauth%2Fapi_scope%2Fbuy.item.bulk',
+    },
+    {
+      toolName: 'ebay_get_product',
+      toolArguments: { epid: '249325755' },
+      expectedCall:
+        'GET https://api.sandbox.ebay.com/commerce/catalog/v1_beta/product/249325755',
+      expectedDocument: null,
+      expectedTokenForm: 'grant_type=refresh_token&refresh_token=refresh-token',
+    },
+    {
+      toolName: 'ebay_catalog_search',
+      toolArguments: { q: 'drone', limit: '5' },
+      expectedCall:
+        'GET https://api.sandbox.ebay.com/commerce/catalog/v1_beta/product_summary/search?limit=5&q=drone',
+      expectedDocument: null,
+      expectedTokenForm: 'grant_type=refresh_token&refresh_token=refresh-token',
+    },
+    {
+      toolName: 'ebay_get_merchandised_products',
+      toolArguments: { categoryId: '9355', metricName: 'BEST_SELLING' },
+      expectedCall:
+        'GET https://api.sandbox.ebay.com/buy/marketing/v1_beta/merchandised_product?category_id=9355&metric_name=BEST_SELLING',
+      expectedDocument: null,
+      expectedTokenForm:
+        'grant_type=client_credentials&scope=https%3A%2F%2Fapi.ebay.com%2Foauth%2Fapi_scope%2Fbuy.marketing',
+    },
+    {
+      toolName: 'ebay_get_deal_items',
+      toolArguments: { categoryIds: '9355', limit: '10' },
+      expectedCall:
+        'GET https://api.sandbox.ebay.com/buy/deal/v1/deal_item?category_ids=9355&limit=10',
+      expectedDocument: null,
+      expectedTokenForm:
+        'grant_type=client_credentials&scope=https%3A%2F%2Fapi.ebay.com%2Foauth%2Fapi_scope%2Fbuy.deal',
+    },
+    {
+      toolName: 'ebay_get_event',
+      toolArguments: { eventId: 'event-1' },
+      expectedCall:
+        'GET https://api.sandbox.ebay.com/buy/deal/v1/event/event-1',
+      expectedDocument: null,
+      expectedTokenForm:
+        'grant_type=client_credentials&scope=https%3A%2F%2Fapi.ebay.com%2Foauth%2Fapi_scope%2Fbuy.deal',
+    },
+    {
+      toolName: 'ebay_get_events',
+      toolArguments: { limit: '5' },
+      expectedCall:
+        'GET https://api.sandbox.ebay.com/buy/deal/v1/event?limit=5',
+      expectedDocument: null,
+      expectedTokenForm:
+        'grant_type=client_credentials&scope=https%3A%2F%2Fapi.ebay.com%2Foauth%2Fapi_scope%2Fbuy.deal',
+    },
+    {
+      toolName: 'ebay_get_event_items',
+      toolArguments: { eventIds: 'event-1' },
+      expectedCall:
+        'GET https://api.sandbox.ebay.com/buy/deal/v1/event_item?event_ids=event-1',
+      expectedDocument: null,
+      expectedTokenForm:
+        'grant_type=client_credentials&scope=https%3A%2F%2Fapi.ebay.com%2Foauth%2Fapi_scope%2Fbuy.deal',
+    },
+    {
+      toolName: 'ebay_get_access',
+      toolArguments: {},
+      expectedCall: 'GET https://api.sandbox.ebay.com/buy/feed/v1/access',
+      expectedDocument: null,
+      expectedTokenForm:
+        'grant_type=client_credentials&scope=https%3A%2F%2Fapi.ebay.com%2Foauth%2Fapi_scope%2Fbuy.item.feed',
+    },
+    {
+      toolName: 'ebay_get_feed_type',
+      toolArguments: { feedTypeId: 'CURATED_ITEM_FEED' },
+      expectedCall:
+        'GET https://api.sandbox.ebay.com/buy/feed/v1/feed_type/CURATED_ITEM_FEED',
+      expectedDocument: null,
+      expectedTokenForm:
+        'grant_type=client_credentials&scope=https%3A%2F%2Fapi.ebay.com%2Foauth%2Fapi_scope%2Fbuy.item.feed',
+    },
+    {
+      toolName: 'ebay_get_feed_types',
+      toolArguments: { feedScope: 'DAILY' },
+      expectedCall:
+        'GET https://api.sandbox.ebay.com/buy/feed/v1/feed_type?feed_scope=DAILY',
+      expectedDocument: null,
+      expectedTokenForm:
+        'grant_type=client_credentials&scope=https%3A%2F%2Fapi.ebay.com%2Foauth%2Fapi_scope%2Fbuy.item.feed',
+    },
+    {
+      toolName: 'ebay_get_file',
+      toolArguments: { fileId: 'file-1' },
+      expectedCall: 'GET https://api.sandbox.ebay.com/buy/feed/v1/file/file-1',
+      expectedDocument: null,
+      expectedTokenForm:
+        'grant_type=client_credentials&scope=https%3A%2F%2Fapi.ebay.com%2Foauth%2Fapi_scope%2Fbuy.item.feed',
+    },
+    {
+      toolName: 'ebay_get_files',
+      toolArguments: { feedTypeId: 'CURATED_ITEM_FEED', lookBack: '60' },
+      expectedCall:
+        'GET https://api.sandbox.ebay.com/buy/feed/v1/file?feed_type_id=CURATED_ITEM_FEED&look_back=60',
+      expectedDocument: null,
+      expectedTokenForm:
+        'grant_type=client_credentials&scope=https%3A%2F%2Fapi.ebay.com%2Foauth%2Fapi_scope%2Fbuy.item.feed',
+    },
+    {
+      toolName: 'ebay_marketplace_insights_search',
+      toolArguments: { q: 'drone', limit: '5' },
+      expectedCall:
+        'GET https://api.sandbox.ebay.com/buy/marketplace_insights/v1_beta/item_sales/search?limit=5&q=drone',
+      expectedDocument: null,
+      expectedTokenForm:
+        'grant_type=client_credentials&scope=https%3A%2F%2Fapi.ebay.com%2Foauth%2Fapi_scope%2Fbuy.marketplace.insights',
+    },
+    {
+      toolName: 'ebay_initiate_guest_checkout_session',
+      toolArguments: {
+        createGuestCheckoutSessionRequestV2: { lineItemInputs: [] },
+      },
+      expectedCall:
+        'POST https://apix.sandbox.ebay.com/buy/order/v2/guest_checkout_session/initiate',
+      expectedDocument: '{"lineItemInputs":[]}',
+      expectedTokenForm:
+        'grant_type=client_credentials&scope=https%3A%2F%2Fapi.ebay.com%2Foauth%2Fapi_scope%2Fbuy.guest.order',
+    },
+    {
+      toolName: 'ebay_get_guest_checkout_session',
+      toolArguments: { checkoutSessionId: 'session-1' },
+      expectedCall:
+        'GET https://apix.sandbox.ebay.com/buy/order/v2/guest_checkout_session/session-1',
+      expectedDocument: null,
+      expectedTokenForm:
+        'grant_type=client_credentials&scope=https%3A%2F%2Fapi.ebay.com%2Foauth%2Fapi_scope%2Fbuy.guest.order',
+    },
+    {
+      toolName: 'ebay_apply_guest_coupon',
+      toolArguments: {
+        checkoutSessionId: 'session-1',
+        couponRequest: { redemptionCode: 'SAVE5' },
+      },
+      expectedCall:
+        'POST https://apix.sandbox.ebay.com/buy/order/v2/guest_checkout_session/session-1/apply_coupon',
+      expectedDocument: '{"redemptionCode":"SAVE5"}',
+      expectedTokenForm:
+        'grant_type=client_credentials&scope=https%3A%2F%2Fapi.ebay.com%2Foauth%2Fapi_scope%2Fbuy.guest.order',
+    },
+    {
+      toolName: 'ebay_remove_guest_coupon',
+      toolArguments: {
+        checkoutSessionId: 'session-1',
+        couponRequest: { redemptionCode: 'SAVE5' },
+      },
+      expectedCall:
+        'POST https://apix.sandbox.ebay.com/buy/order/v2/guest_checkout_session/session-1/remove_coupon',
+      expectedDocument: '{"redemptionCode":"SAVE5"}',
+      expectedTokenForm:
+        'grant_type=client_credentials&scope=https%3A%2F%2Fapi.ebay.com%2Foauth%2Fapi_scope%2Fbuy.guest.order',
+    },
+    {
+      toolName: 'ebay_update_guest_quantity',
+      toolArguments: {
+        checkoutSessionId: 'session-1',
+        updateQuantity: { lineItemId: 'line-1', quantity: 2 },
+      },
+      expectedCall:
+        'POST https://apix.sandbox.ebay.com/buy/order/v2/guest_checkout_session/session-1/update_quantity',
+      expectedDocument: '{"lineItemId":"line-1","quantity":2}',
+      expectedTokenForm:
+        'grant_type=client_credentials&scope=https%3A%2F%2Fapi.ebay.com%2Foauth%2Fapi_scope%2Fbuy.guest.order',
+    },
+    {
+      toolName: 'ebay_update_guest_shipping_address',
+      toolArguments: {
+        checkoutSessionId: 'session-1',
+        shippingAddress: { country: 'US' },
+      },
+      expectedCall:
+        'POST https://apix.sandbox.ebay.com/buy/order/v2/guest_checkout_session/session-1/update_shipping_address',
+      expectedDocument: '{"country":"US"}',
+      expectedTokenForm:
+        'grant_type=client_credentials&scope=https%3A%2F%2Fapi.ebay.com%2Foauth%2Fapi_scope%2Fbuy.guest.order',
+    },
+    {
+      toolName: 'ebay_update_guest_shipping_option',
+      toolArguments: {
+        checkoutSessionId: 'session-1',
+        updateShippingOption: {
+          lineItemId: 'line-1',
+          shippingOptionId: 'option-1',
+        },
+      },
+      expectedCall:
+        'POST https://apix.sandbox.ebay.com/buy/order/v2/guest_checkout_session/session-1/update_shipping_option',
+      expectedDocument: '{"lineItemId":"line-1","shippingOptionId":"option-1"}',
+      expectedTokenForm:
+        'grant_type=client_credentials&scope=https%3A%2F%2Fapi.ebay.com%2Foauth%2Fapi_scope%2Fbuy.guest.order',
+    },
+    {
+      toolName: 'ebay_get_guest_purchase_order',
+      toolArguments: { purchaseOrderId: 'order-1' },
+      expectedCall:
+        'GET https://apix.sandbox.ebay.com/buy/order/v2/guest_purchase_order/order-1',
+      expectedDocument: null,
+      expectedTokenForm:
+        'grant_type=client_credentials&scope=https%3A%2F%2Fapi.ebay.com%2Foauth%2Fapi_scope%2Fbuy.guest.order',
+    },
+    {
+      toolName: 'ebay_get_bidding',
+      toolArguments: { itemId: 'v1|110587051479|0' },
+      expectedCall:
+        'GET https://api.sandbox.ebay.com/buy/offer/v1_beta/bidding/v1%7C110587051479%7C0',
+      expectedDocument: null,
+      expectedTokenForm: 'grant_type=refresh_token&refresh_token=refresh-token',
+    },
+    {
+      toolName: 'ebay_place_proxy_bid',
+      toolArguments: {
+        itemId: 'v1|110587051479|0',
+        placeProxyBidRequest: {
+          maxAmount: { currency: 'USD', value: '12.50' },
+        },
+      },
+      expectedCall:
+        'POST https://api.sandbox.ebay.com/buy/offer/v1_beta/bidding/v1%7C110587051479%7C0/place_proxy_bid',
+      expectedDocument: '{"maxAmount":{"currency":"USD","value":"12.50"}}',
+      expectedTokenForm: 'grant_type=refresh_token&refresh_token=refresh-token',
     },
   ];
 
   test.each(
-    BROWSE_CALL_CASES,
-  )('sends $toolName to Buy Browse with an application token', async ({
+    BUY_CALL_CASES,
+  )('sends $toolName with the right token and scope', async ({
     toolName,
     toolArguments,
-    expectedMethod,
-    expectedUrl,
+    expectedCall,
     expectedDocument,
+    expectedTokenForm,
   }) => {
     const calls = stubEbayFetch({});
-    const connection = await connectToEbayServer();
+    const connection = await connectToEbayServer(EVERY_TOOL_WITH_BUYING);
 
-    await connection.sendMcpRequest('tools/call', {
+    const callReply = await connection.sendMcpRequest('tools/call', {
       name: toolName,
       arguments: toolArguments,
     });
 
-    const [tokenCall, browseCall] = calls;
-    expect(await tokenCall?.text()).toContain('grant_type=client_credentials');
-    expect(browseCall?.method).toBe(expectedMethod);
-    expect(browseCall?.url).toBe(expectedUrl);
+    const [tokenCall, buyCall] = calls;
+    expect(callReply).not.toMatchObject({ result: { isError: true } });
+    expect(await tokenCall?.text()).toBe(expectedTokenForm);
+    expect(`${buyCall?.method} ${buyCall?.url}`).toBe(expectedCall);
 
-    const isPostCall = expectedDocument != null;
+    const isDocumentSent = expectedDocument != null;
 
-    if (isPostCall) {
-      expect(await browseCall?.text()).toBe(expectedDocument);
+    if (isDocumentSent) {
+      expect(await buyCall?.text()).toBe(expectedDocument);
     }
+  });
+
+  test('lists the buying tools only when EBAY_MCP_TOOLS names them', async () => {
+    const connection = await connectToEbayServer(EVERY_TOOL_WITH_BUYING);
+
+    const toolNames = await listToolNames(connection);
+
+    expect(toolNames).toHaveLength(404);
+    expect(toolNames).toContain('ebay_place_proxy_bid');
+    expect(toolNames).toContain('ebay_initiate_guest_checkout_session');
+  });
+
+  test('hides bidding and checkout changes in read-only mode even when named', async () => {
+    const connection = await connectToEbayServer({
+      toolFamilies: pickToolFamilies(['buy-order', 'buy-offer']),
+      isReadOnly: true,
+    });
+
+    const toolNames = await listToolNames(connection);
+
+    expect(toolNames).toContain('ebay_get_bidding');
+    expect(toolNames).toContain('ebay_get_guest_checkout_session');
+    expect(toolNames).not.toContain('ebay_place_proxy_bid');
+    expect(toolNames).not.toContain('ebay_initiate_guest_checkout_session');
+    expect(toolNames).not.toContain('ebay_update_guest_quantity');
+  });
+
+  test('marks a proxy bid as destructive', async () => {
+    const connection = await connectToEbayServer(EVERY_TOOL_WITH_BUYING);
+
+    const listReply = await connection.sendMcpRequest('tools/list', {});
+
+    const { tools } = (
+      listReply as {
+        result: { tools: { name: string; annotations?: unknown }[] };
+      }
+    ).result;
+    const bidTool = tools.find(function isPlaceProxyBid(tool) {
+      return tool.name == 'ebay_place_proxy_bid';
+    });
+    expect(bidTool?.annotations).toEqual({
+      readOnlyHint: false,
+      destructiveHint: true,
+    });
+  });
+
+  test('downloads one item feed chunk with the Range and Accept headers', async () => {
+    const downloadFolder = await mkdtemp(path.join(tmpdir(), 'ebay-feed-'));
+    vi.stubEnv('EBAY_DOWNLOAD_FOLDER', downloadFolder);
+    const calls = stubEbayFetch('feed rows');
+    const connection = await connectToEbayServer();
+
+    const callReply = await connection.sendMcpRequest('tools/call', {
+      name: 'ebay_get_item_feed',
+      arguments: {
+        feedScope: 'NEWLY_LISTED',
+        categoryId: '267',
+        range: 'bytes=0-10485759',
+      },
+    });
+
+    const [, feedCall] = calls;
+    expect(feedCall?.url).toBe(
+      'https://api.sandbox.ebay.com/buy/feed/v1_beta/item?feed_scope=NEWLY_LISTED&category_id=267',
+    );
+    expect(feedCall?.headers.get('Range')).toBe('bytes=0-10485759');
+    expect(feedCall?.headers.get('Accept')).toBe(
+      'application/json,text/tab-separated-values',
+    );
+    expect(JSON.stringify(callReply)).toContain('item-feed-267.tsv.gz');
+    await rm(downloadFolder, { recursive: true, force: true });
+  });
+
+  test('refuses a feed range over 100 MB before calling eBay', async () => {
+    const calls = stubEbayFetch({});
+    const connection = await connectToEbayServer();
+
+    const callReply = await connection.sendMcpRequest('tools/call', {
+      name: 'ebay_get_item_feed',
+      arguments: {
+        feedScope: 'NEWLY_LISTED',
+        categoryId: '267',
+        range: 'bytes=0-104857600',
+      },
+    });
+
+    expect(callReply).toMatchObject({ result: { isError: true } });
+    expect(calls).toHaveLength(0);
+  });
+
+  test.each([
+    'ebay_search',
+    'ebay_get_item',
+  ])('sends EBAY_BUYER_LOCATION with %s', async (toolName) => {
+    const calls = stubEbayFetch({});
+    const connection = await connectToEbayServer(EVERY_TOOL, {
+      ...credentials,
+      buyerLocation: 'country=US,zip=19406',
+    });
+
+    await connection.sendMcpRequest('tools/call', {
+      name: toolName,
+      arguments: { q: 'drone', itemId: 'v1|1|0' },
+    });
+
+    const [, browseCall] = calls;
+    expect(browseCall?.headers.get('X-EBAY-C-ENDUSERCTX')).toBe(
+      'contextualLocation=country%3DUS%2Czip%3D19406',
+    );
   });
 
   test('refuses an item id of .. before calling eBay', async () => {

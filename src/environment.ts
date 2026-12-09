@@ -18,6 +18,8 @@ declare global {
       EBAY_READ_ONLY?: string;
       EBAY_MCP_MEDIA_DIRS?: string;
       EBAY_MCP_SETTINGS_FILE?: string;
+      EBAY_BUYER_LOCATION?: string;
+      EBAY_OAUTH_SCOPES?: string;
       SystemRoot?: string;
     }
   }
@@ -30,6 +32,8 @@ export interface EbayCredentials {
   refreshToken: string | null;
   marketplaceId: string;
   contentLanguage: string;
+  /** EBAY_BUYER_LOCATION, such as country=US,zip=19406, or null when it is not set. */
+  buyerLocation: string | null;
 }
 
 export interface SigningKey {
@@ -62,6 +66,7 @@ export function readCredentials(): EbayCredentials {
 
   const marketplaceId = process.env.EBAY_MARKETPLACE_ID ?? 'EBAY_US';
   const contentLanguage = process.env.EBAY_CONTENT_LANGUAGE ?? 'en-US';
+  const buyerLocation = readBuyerLocation();
   const siteName = process.env.EBAY_ENVIRONMENT ?? 'sandbox';
   const isSandbox = siteName == 'sandbox';
 
@@ -73,6 +78,7 @@ export function readCredentials(): EbayCredentials {
       refreshToken,
       marketplaceId,
       contentLanguage,
+      buyerLocation,
     };
   }
 
@@ -89,7 +95,63 @@ export function readCredentials(): EbayCredentials {
     refreshToken,
     marketplaceId,
     contentLanguage,
+    buyerLocation,
   };
+}
+
+// Matches country=US or country=US,zip=19406: a two-letter country code, then an optional postal code.
+const BUYER_LOCATION_PATTERN = /^country=[A-Z]{2}(,zip=[A-Za-z0-9 -]{1,12})?$/u;
+
+function readBuyerLocation(): string | null {
+  const buyerLocation = process.env.EBAY_BUYER_LOCATION ?? '';
+  const isBuyerLocationMissing = buyerLocation == '';
+
+  if (isBuyerLocationMissing) {
+    return null;
+  }
+
+  const isBuyerLocationValid = BUYER_LOCATION_PATTERN.test(buyerLocation);
+
+  if (!isBuyerLocationValid) {
+    throw new Error(
+      'EBAY_BUYER_LOCATION must look like country=US or country=US,zip=19406',
+    );
+  }
+
+  return buyerLocation;
+}
+
+// Matches an eBay OAuth scope: https://api.ebay.com/oauth/api_scope, a scope under it, or one under /oauth/scope/.
+const OAUTH_SCOPE_PATTERN =
+  /^https:\/\/api\.ebay\.com\/oauth\/(?:api_scope(?:\/[a-z0-9._-]+)?|scope\/[a-z0-9._-]+)$/u;
+
+/** The scopes EBAY_OAUTH_SCOPES lists for login, or null to ask for the default scopes. */
+export function readLoginScopes(): string[] | null {
+  const scopeList = process.env.EBAY_OAUTH_SCOPES ?? '';
+  const isScopeListMissing = scopeList.trim() == '';
+
+  if (isScopeListMissing) {
+    return null;
+  }
+
+  // Splits on spaces and commas, as the Developer Portal lists scopes one per line.
+  const listingScopes = scopeList
+    .split(/[\s,]+/u)
+    .filter(function isScopeGiven(scope) {
+      return scope != '';
+    });
+
+  for (const scope of listingScopes) {
+    const isEbayScope = OAUTH_SCOPE_PATTERN.test(scope);
+
+    if (!isEbayScope) {
+      throw new Error(
+        `EBAY_OAUTH_SCOPES must list eBay scope URLs such as https://api.ebay.com/oauth/api_scope/buy.offer.auction, got ${scope}`,
+      );
+    }
+  }
+
+  return [...new Set(listingScopes)];
 }
 
 export function readSigningKey(): SigningKey | null {

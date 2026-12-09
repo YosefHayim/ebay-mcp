@@ -3,6 +3,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import {
   readCredentials,
   readIsReadOnly,
+  readLoginScopes,
   readSigningKey,
   readToolFamilyNames,
   readUploadFolders,
@@ -34,6 +35,7 @@ describe('readCredentials', () => {
       refreshToken: 'refresh-token',
       marketplaceId: 'EBAY_US',
       contentLanguage: 'en-US',
+      buyerLocation: null,
     });
   });
 
@@ -216,6 +218,76 @@ describe('readIsReadOnly', () => {
 
     expect(readUnknownReadOnlyWord).toThrow(
       'EBAY_READ_ONLY must be true or false',
+    );
+  });
+});
+
+describe('EBAY_BUYER_LOCATION', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  test('reads a country, with or without a postal code', () => {
+    stubKeys();
+    vi.stubEnv('EBAY_BUYER_LOCATION', 'country=US,zip=19406');
+    expect(readCredentials().buyerLocation).toBe('country=US,zip=19406');
+
+    vi.stubEnv('EBAY_BUYER_LOCATION', 'country=GB');
+    expect(readCredentials().buyerLocation).toBe('country=GB');
+
+    vi.stubEnv('EBAY_BUYER_LOCATION', '');
+    expect(readCredentials().buyerLocation).toBeNull();
+  });
+
+  test.each([
+    'US',
+    'country=usa',
+    'country=US;zip=1',
+    'country=US\r\nX: 1',
+  ])('rejects %j', (buyerLocation) => {
+    stubKeys();
+    vi.stubEnv('EBAY_BUYER_LOCATION', buyerLocation);
+
+    expect(readCredentials).toThrow('EBAY_BUYER_LOCATION must look like');
+  });
+});
+
+describe('readLoginScopes', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  test('returns null when the setting is missing or blank', () => {
+    vi.stubEnv('EBAY_OAUTH_SCOPES', undefined);
+    expect(readLoginScopes()).toBeNull();
+
+    vi.stubEnv('EBAY_OAUTH_SCOPES', '  ');
+    expect(readLoginScopes()).toBeNull();
+  });
+
+  test('splits on spaces and commas and drops repeats', () => {
+    vi.stubEnv(
+      'EBAY_OAUTH_SCOPES',
+      'https://api.ebay.com/oauth/api_scope, https://api.ebay.com/oauth/api_scope/buy.offer.auction\nhttps://api.ebay.com/oauth/scope/sell.edelivery https://api.ebay.com/oauth/api_scope',
+    );
+
+    expect(readLoginScopes()).toEqual([
+      'https://api.ebay.com/oauth/api_scope',
+      'https://api.ebay.com/oauth/api_scope/buy.offer.auction',
+      'https://api.ebay.com/oauth/scope/sell.edelivery',
+    ]);
+  });
+
+  test.each([
+    'http://api.ebay.com/oauth/api_scope',
+    'https://api.ebay.com.evil/oauth/api_scope',
+    'https://api.ebay.com/oauth/api_scope/buy.offer.auction&state=x',
+    'buy.offer.auction',
+  ])('rejects %s', (scope) => {
+    vi.stubEnv('EBAY_OAUTH_SCOPES', scope);
+
+    expect(readLoginScopes).toThrow(
+      'EBAY_OAUTH_SCOPES must list eBay scope URLs',
     );
   });
 });

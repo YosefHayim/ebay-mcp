@@ -12,6 +12,7 @@ import { cleanEbayErrorMessage } from './ebay/ebay-error-message.js';
 import {
   type EbayCredentials,
   readDownloadFolder,
+  readLoginScopes,
   readRuName,
   readSigningKey,
   readWindowsFolder,
@@ -192,7 +193,12 @@ export async function signInSeller(
 ): Promise<void> {
   const ruName = readRuName();
   const signInState = randomBytes(32).toString('base64url');
-  const signInUrl = createSignInUrl(credentials, ruName, signInState);
+  const signInUrl = createSignInUrl(
+    credentials,
+    ruName,
+    signInState,
+    readLoginScopes(),
+  );
 
   console.log(`Sign in to eBay in your browser:\n${signInUrl.href}\n`);
   openInBrowser(signInUrl);
