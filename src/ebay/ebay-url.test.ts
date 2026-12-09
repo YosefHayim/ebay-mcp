@@ -31,4 +31,14 @@ describe('createEbayUrl', () => {
       'https://apiz.ebay.com/sell/finances/v1/payout?limit=10&isActive=false',
     );
   });
+
+  test('refuses a path with a .. part from an id', () => {
+    function createDotDotItemUrl(): void {
+      createEbayUrl('sandbox', 'api', '/buy/browse/v1/item/..');
+    }
+
+    expect(createDotDotItemUrl).toThrow(
+      'The eBay call path /buy/browse/v1/item/.. has a . or .. part, so it is refused.',
+    );
+  });
 });

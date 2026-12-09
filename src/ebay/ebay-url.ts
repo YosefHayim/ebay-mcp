@@ -17,6 +17,15 @@ export function createEbayUrl(
   }
 
   const ebayUrl = new URL(`https://${host}.${siteDomain}${endpointPath}`);
+  // The URL parser drops . and .. path parts, which encodeURIComponent leaves as they are, so an id of .. would reach another eBay call.
+  const isPathChanged = ebayUrl.pathname != endpointPath;
+
+  if (isPathChanged) {
+    throw new Error(
+      `The eBay call path ${endpointPath} has a . or .. part, so it is refused.`,
+    );
+  }
+
   const hasQuery = query != null;
 
   if (!hasQuery) {
