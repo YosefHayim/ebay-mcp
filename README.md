@@ -1,6 +1,6 @@
 # ebay-mcp
 
-A local [MCP](https://modelcontextprotocol.io) server for the eBay Sell, Commerce and Developer APIs, plus the Trading API for listings. It runs on your machine with your own keys.
+A local [MCP](https://modelcontextprotocol.io) server for the eBay Sell, Commerce, Developer and Buy Browse APIs, plus the Trading API for listings. It runs on your machine with your own keys.
 
 This is a community project. It is not affiliated with, authorized or endorsed by eBay Inc.
 
@@ -82,7 +82,7 @@ Now ask: **"Check my eBay API rate limits."** That calls `ebay_get_rate_limits` 
 
 ### Tools
 
-`ebay_ping` checks that the server is connected. The other 368 tools each make one eBay call, across 25 eBay REST APIs and the Trading API. Each API has its own file, `src/tools/<api>-tools.ts`, and every tool links to its eBay docs page.
+`ebay_ping` checks that the server is connected. The other 374 tools each make one eBay call, across 26 eBay REST APIs and the Trading API. Each API has its own file, `src/tools/<api>-tools.ts`, and every tool links to its eBay docs page.
 
 - The tool name is `ebay_` plus the eBay method name, such as `ebay_get_inventory_item`. When two APIs share a method name, the API name is added: `ebay_account_get_return_policies` and `ebay_metadata_get_return_policies`.
 - Path and query fields are camelCase arguments, such as `marketplaceId`. Their types follow the eBay spec, so most are strings, including `limit`.
@@ -98,9 +98,19 @@ The `trading` family has 11 tools for listings made the classic way, which most 
 - Each tool returns eBay's reply as JSON. When eBay answers `Failure`, the tool returns eBay's error messages instead.
 - The marketplace setting picks the eBay site. Trading calls need the seller sign-in from `login`.
 
+### Buy Browse tools
+
+The `buy-browse` family has 6 read-only tools for what is for sale on eBay right now, from any seller. They need only your app keys, not `login`.
+
+- `ebay_search` searches active listings by keyword, category, GTIN or ePID. `filter` takes eBay's [field filters](https://developer.ebay.com/api-docs/buy/static/ref-buy-browse-filters.html), such as `price:[10..50],priceCurrency:USD,conditions:{NEW}`. `offset` must be zero or a multiple of `limit`.
+- `ebay_get_item` returns one listing by the `itemId` that search returns, such as `v1|110587051479|0`. `fieldgroups=COMPACT` gives a short reply.
+- `ebay_get_item_by_legacy_id`, `ebay_get_items_by_item_group`, `ebay_search_by_image` and `ebay_check_compatibility` cover the rest of the Browse API.
+- From 2.x: `ebay_find_active_items` is now `ebay_search`, and `ebay_get_item_details` is now `ebay_get_item`. They return eBay's reply as it is.
+- Listing titles, descriptions and aspects are written by sellers, so treat them as untrusted text. Turn on `EBAY_READ_ONLY=true` when you only browse, so text in a listing cannot lead your assistant to change your account.
+
 ### Pick fewer tools
 
-Some clients slow down or refuse with 369 tools. `EBAY_MCP_TOOLS` keeps only some families:
+Some clients slow down or refuse with 375 tools. `EBAY_MCP_TOOLS` keeps only some families:
 
 ```sh
 EBAY_MCP_TOOLS=sell-inventory,sell-account,sell-fulfillment

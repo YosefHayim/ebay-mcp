@@ -165,7 +165,7 @@ describe('eBay MCP server', () => {
     vi.unstubAllGlobals();
   });
 
-  test('lists ping and the 368 eBay tools once each', async () => {
+  test('lists ping and the 374 eBay tools once each', async () => {
     const connection = await connectToEbayServer();
 
     const listReply = await connection.sendMcpRequest('tools/list', {});
@@ -175,13 +175,15 @@ describe('eBay MCP server', () => {
     const toolNames = tools.map(function pickToolName(tool) {
       return tool.name;
     });
-    expect(toolNames).toHaveLength(369);
-    expect(new Set(toolNames).size).toBe(369);
+    expect(toolNames).toHaveLength(375);
+    expect(new Set(toolNames).size).toBe(375);
     expect(toolNames).toContain('ebay_create_listing');
     expect(toolNames).toContain('ebay_ping');
     expect(toolNames).toContain('ebay_get_inventory_item');
     expect(toolNames).toContain('ebay_account_get_return_policies');
     expect(toolNames).toContain('ebay_metadata_get_return_policies');
+    expect(toolNames).toContain('ebay_search');
+    expect(toolNames).toContain('ebay_get_item');
     // These returned a private key or a client secret into the chat.
     expect(toolNames).not.toContain('ebay_create_signing_key');
     expect(toolNames).not.toContain('ebay_register_client');
@@ -232,6 +234,8 @@ describe('eBay MCP server', () => {
     expect(filteringChangeTools).toEqual([]);
     expect(toolNames).toContain('ebay_get_inventory_item');
     expect(toolNames).toContain('ebay_find_listing_recommendations');
+    expect(toolNames).toContain('ebay_search_by_image');
+    expect(toolNames).toContain('ebay_check_compatibility');
     expect(toolNames).not.toContain('ebay_delete_inventory_item');
   });
 
@@ -419,6 +423,157 @@ describe('eBay MCP server', () => {
     expect(disputeCall?.url).toBe(
       'https://apiz.sandbox.ebay.com/sell/fulfillment/v1/payment_dispute/dispute-1',
     );
+  });
+
+  test('searches active listings with an application token and snake case query names', async () => {
+    const calls = stubEbayFetch({ total: 1, itemSummaries: [] });
+    const connection = await connectToEbayServer();
+
+    const callReply = await connection.sendMcpRequest('tools/call', {
+      name: 'ebay_search',
+      arguments: {
+        q: 'iphone 14',
+        categoryIds: '9355',
+        filter: 'price:[10..50],priceCurrency:USD',
+        sort: 'price',
+        limit: '20',
+        offset: '40',
+      },
+    });
+
+    const [tokenCall, searchCall] = calls;
+    expect(await tokenCall?.text()).toContain('grant_type=client_credentials');
+    expect(searchCall?.method).toBe('GET');
+    expect(searchCall?.url).toBe(
+      'https://api.sandbox.ebay.com/buy/browse/v1/item_summary/search?category_ids=9355&filter=price%3A%5B10..50%5D%2CpriceCurrency%3AUSD&limit=20&offset=40&q=iphone+14&sort=price',
+    );
+    expect(searchCall?.headers.get('X-EBAY-C-MARKETPLACE-ID')).toBe('EBAY_US');
+    expect(callReply).toMatchObject({
+      result: {
+        content: [
+          { type: 'text', text: '{\n  "total": 1,\n  "itemSummaries": []\n}' },
+        ],
+      },
+    });
+  });
+
+  interface BrowseCallCase {
+    toolName: string;
+    toolArguments: Record<string, unknown>;
+    expectedMethod: string;
+    expectedUrl: string;
+    /** The JSON document eBay should get, or null for a GET. */
+    expectedDocument: string | null;
+  }
+
+  const BROWSE_CALL_CASES: BrowseCallCase[] = [
+    {
+      toolName: 'ebay_get_item',
+      toolArguments: { itemId: 'v1|110587051479|0', fieldgroups: 'COMPACT' },
+      expectedMethod: 'GET',
+      expectedUrl:
+        'https://api.sandbox.ebay.com/buy/browse/v1/item/v1%7C110587051479%7C0?fieldgroups=COMPACT',
+      expectedDocument: null,
+    },
+    {
+      toolName: 'ebay_get_item_by_legacy_id',
+      toolArguments: { legacyItemId: '110587051479', legacyVariationId: '42' },
+      expectedMethod: 'GET',
+      expectedUrl:
+        'https://api.sandbox.ebay.com/buy/browse/v1/item/get_item_by_legacy_id?legacy_item_id=110587051479&legacy_variation_id=42',
+      expectedDocument: null,
+    },
+    {
+      toolName: 'ebay_get_items_by_item_group',
+      toolArguments: { itemGroupId: '110587051479' },
+      expectedMethod: 'GET',
+      expectedUrl:
+        'https://api.sandbox.ebay.com/buy/browse/v1/item/get_items_by_item_group?item_group_id=110587051479',
+      expectedDocument: null,
+    },
+    {
+      toolName: 'ebay_search_by_image',
+      toolArguments: {
+        limit: '5',
+        searchByImageRequest: { image: 'aW1hZ2U=' },
+      },
+      expectedMethod: 'POST',
+      expectedUrl:
+        'https://api.sandbox.ebay.com/buy/browse/v1/item_summary/search_by_image?limit=5',
+      expectedDocument: '{"image":"aW1hZ2U="}',
+    },
+    {
+      toolName: 'ebay_check_compatibility',
+      toolArguments: {
+        itemId: 'v1|110587051479|0',
+        compatibilityPayload: {
+          compatibilityProperties: [{ name: 'Year', value: '2019' }],
+        },
+      },
+      expectedMethod: 'POST',
+      expectedUrl:
+        'https://api.sandbox.ebay.com/buy/browse/v1/item/v1%7C110587051479%7C0/check_compatibility',
+      expectedDocument:
+        '{"compatibilityProperties":[{"name":"Year","value":"2019"}]}',
+    },
+  ];
+
+  test.each(
+    BROWSE_CALL_CASES,
+  )('sends $toolName to Buy Browse with an application token', async ({
+    toolName,
+    toolArguments,
+    expectedMethod,
+    expectedUrl,
+    expectedDocument,
+  }) => {
+    const calls = stubEbayFetch({});
+    const connection = await connectToEbayServer();
+
+    await connection.sendMcpRequest('tools/call', {
+      name: toolName,
+      arguments: toolArguments,
+    });
+
+    const [tokenCall, browseCall] = calls;
+    expect(await tokenCall?.text()).toContain('grant_type=client_credentials');
+    expect(browseCall?.method).toBe(expectedMethod);
+    expect(browseCall?.url).toBe(expectedUrl);
+
+    const isPostCall = expectedDocument != null;
+
+    if (isPostCall) {
+      expect(await browseCall?.text()).toBe(expectedDocument);
+    }
+  });
+
+  test('refuses an item id of .. before calling eBay', async () => {
+    const calls = stubEbayFetch({});
+    const connection = await connectToEbayServer();
+
+    const callReply = await connection.sendMcpRequest('tools/call', {
+      name: 'ebay_get_item',
+      arguments: { itemId: '..' },
+    });
+
+    expect(callReply).toMatchObject({ result: { isError: true } });
+    const isBrowseCallSent = calls.some(function isItemCall(request) {
+      return request.url.includes('/buy/browse/');
+    });
+    expect(isBrowseCallSent).toBe(false);
+  });
+
+  test('rejects an item lookup without an item id before calling eBay', async () => {
+    const calls = stubEbayFetch({});
+    const connection = await connectToEbayServer();
+
+    const callReply = await connection.sendMcpRequest('tools/call', {
+      name: 'ebay_get_item',
+      arguments: {},
+    });
+
+    expect(callReply).toMatchObject({ result: { isError: true } });
+    expect(calls).toHaveLength(0);
   });
 
   test('asks for an application token for public taxonomy calls', async () => {
