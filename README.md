@@ -78,11 +78,32 @@ Settings come from the client's `env` block and from `~/.ebay-mcp/.env`. Values 
 
 Now ask: **"Check my eBay API rate limits."** That calls `ebay_get_rate_limits` and proves the server, the keys, and the client all work.
 
+## Sell an item from a photo
+
+Take a picture, run one command, and get a listing that eBay has already checked:
+
+```
+/mcp__ebay__list_item_from_photo /Users/me/Pictures/watch.jpg
+```
+
+That is the Claude Code name. Other clients show the `list_item_from_photo` prompt in their own menu.
+
+```
+photo → eBay suggests title, category and details → you add price and condition
+      → eBay checks the listing and its fees → you say yes → live on eBay
+```
+
+- **Nothing goes live from a check.** `ebay_check_new_listing` runs eBay's validation only. `ebay_publish_checked_listing` takes no listing, only the key of a check eBay accepted, so what goes live is exactly what was checked. It is marked `destructiveHint`, so your client can ask before it runs.
+- **Before you start:** set `EBAY_MCP_MEDIA_DIRS` to the folder that holds your photos. A photo pasted into the chat has no path, so save it there first.
+- **Permission:** checking and publishing need the `sell.listing` scope. In the sandbox, run `login` again to get it. In production, `login` does not ask for it by default, because eBay refuses a sign-in that asks for a scope your app does not have. Set `EBAY_OAUTH_SCOPES` to every scope your app has on the Developer Portal, including `https://api.ebay.com/oauth/api_scope/sell.listing`, and run `login` again.
+- **Suggestions are for the US marketplace only** and can take up to 10 minutes. Elsewhere, the assistant writes the listing from what you tell it. In the sandbox, the suggestions are made up.
+- Read-only mode hides this command.
+
 ## Usage
 
 ### Tools
 
-`ebay_ping` checks that the server is connected. The other 403 tools each make one eBay call, across 34 eBay REST API families and the Trading API. 393 of them load by default; the two buying families load only when you name them. Each API has its own file, `src/tools/<api>-tools.ts`, and every tool links to its eBay docs page.
+`ebay_ping` checks that the server is connected. The other 407 tools each make one eBay call, across 36 eBay API families and the Trading API. 397 of them load by default; the two buying families load only when you name them. Each API has its own file, `src/tools/<api>-tools.ts`, and every tool links to its eBay docs page.
 
 - The tool name is `ebay_` plus the eBay method name, such as `ebay_get_inventory_item`. When two APIs share a method name, the API name is added: `ebay_account_get_return_policies` and `ebay_metadata_get_return_policies`.
 - Path and query fields are camelCase arguments, such as `marketplaceId`. Their types follow the eBay spec, so most are strings, including `limit`.
@@ -120,7 +141,7 @@ These tools look at what is for sale on eBay, from any seller. The ones that onl
 
 ### Pick fewer tools
 
-Some clients slow down or refuse with 394 tools. `EBAY_MCP_TOOLS` keeps only some families:
+Some clients slow down or refuse with 398 tools. `EBAY_MCP_TOOLS` keeps only some families:
 
 ```sh
 EBAY_MCP_TOOLS=sell-inventory,sell-account,sell-fulfillment

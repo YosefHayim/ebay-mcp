@@ -176,7 +176,7 @@ describe('eBay MCP server', () => {
     vi.unstubAllEnvs();
   });
 
-  test('lists ping and the 393 default eBay tools once each', async () => {
+  test('lists ping and the 397 default eBay tools once each', async () => {
     const connection = await connectToEbayServer();
 
     const listReply = await connection.sendMcpRequest('tools/list', {});
@@ -186,8 +186,8 @@ describe('eBay MCP server', () => {
     const toolNames = tools.map(function pickToolName(tool) {
       return tool.name;
     });
-    expect(toolNames).toHaveLength(394);
-    expect(new Set(toolNames).size).toBe(394);
+    expect(toolNames).toHaveLength(398);
+    expect(new Set(toolNames).size).toBe(398);
     expect(toolNames).toContain('ebay_catalog_search');
     expect(toolNames).toContain('ebay_get_item_feed');
     // Buying and bidding load only when EBAY_MCP_TOOLS names them.
@@ -810,7 +810,7 @@ describe('eBay MCP server', () => {
 
     const toolNames = await listToolNames(connection);
 
-    expect(toolNames).toHaveLength(404);
+    expect(toolNames).toHaveLength(408);
     expect(toolNames).toContain('ebay_place_proxy_bid');
     expect(toolNames).toContain('ebay_initiate_guest_checkout_session');
   });

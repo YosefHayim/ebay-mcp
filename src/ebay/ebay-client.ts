@@ -34,6 +34,12 @@ import {
   requireSuccessfulReply,
 } from './ebay-reply.js';
 import { createEbayUrl, type QueryField } from './ebay-url.js';
+import {
+  GRAPHQL_PATH,
+  type GraphqlCall,
+  type GraphqlReply,
+  pickGraphqlReply,
+} from './graphql-reply.js';
 import { BASE_APPLICATION_SCOPE } from './oauth-scopes.js';
 import {
   createTradingHeaders,
@@ -170,6 +176,26 @@ export class EbayClient {
       callName,
     );
     return pickTradingReply(callName, replyXml);
+  }
+
+  /**
+   * Sends one GraphQL operation for the signed-in seller.
+   * @see https://developer.ebay.com/develop/guides/sell/using-ebay-graphql-apis
+   */
+  async sendGraphqlCall({
+    operationName,
+    query,
+    input,
+  }: GraphqlCall): Promise<GraphqlReply> {
+    const replyDocument = await this.sendRequest({
+      method: 'POST',
+      path: GRAPHQL_PATH,
+      tokenKind: 'user',
+      host: 'graphqlapi',
+      document: { query, variables: { input } },
+    });
+
+    return pickGraphqlReply(operationName, replyDocument);
   }
 
   /** Sends a local file and returns eBay's JSON, or the Location of what it created. */

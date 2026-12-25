@@ -5,6 +5,8 @@ import type { EbayClient } from '../ebay/ebay-client.js';
 import { registerDeveloperAnalyticsTools } from './developer-analytics-tools.js';
 import { registerDeveloperKeyManagementTools } from './developer-key-management-tools.js';
 import { registerSellInventoryTools } from './sell-inventory-tools.js';
+import { registerSellInventoryMappingTools } from './sell-inventory-mapping-tools.js';
+import { registerSellListingTools } from './sell-listing-tools.js';
 import { registerSellFeedTools } from './sell-feed-tools.js';
 import { registerCommerceMediaTools } from './commerce-media-tools.js';
 import { registerSellStoresTools } from './sell-stores-tools.js';
@@ -56,6 +58,11 @@ const TOOL_FAMILIES: ToolFamily[] = [
     registerTools: registerDeveloperKeyManagementTools,
   },
   { familyName: 'sell-inventory', registerTools: registerSellInventoryTools },
+  {
+    familyName: 'sell-inventory-mapping',
+    registerTools: registerSellInventoryMappingTools,
+  },
+  { familyName: 'sell-listing', registerTools: registerSellListingTools },
   { familyName: 'sell-feed', registerTools: registerSellFeedTools },
   { familyName: 'commerce-media', registerTools: registerCommerceMediaTools },
   { familyName: 'sell-stores', registerTools: registerSellStoresTools },
