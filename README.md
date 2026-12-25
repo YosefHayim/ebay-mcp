@@ -93,11 +93,11 @@ photo → eBay suggests title, category and details → you add price and condit
       → eBay checks the listing and its fees → you say yes → live on eBay
 ```
 
-- **Nothing goes live from a check.** `ebay_check_new_listing` runs eBay's validation only. `ebay_publish_checked_listing` takes no listing, only the key of a check eBay accepted, so what goes live is exactly what was checked. It is marked `destructiveHint`, so your client can ask before it runs.
+- **Nothing goes live from a check.** `ebay_check_new_listing` runs eBay's validation only. `ebay_publish_checked_listing` takes no listing, only the key of the latest check eBay accepted, so what goes live is exactly what was checked. It is marked `destructiveHint`, so your client can ask before it runs.
 - **Before you start:** set `EBAY_MCP_MEDIA_DIRS` to the folder that holds your photos. A photo pasted into the chat has no path, so save it there first.
 - **Permission:** checking and publishing need the `sell.listing` scope. In the sandbox, run `login` again to get it. In production, `login` does not ask for it by default, because eBay refuses a sign-in that asks for a scope your app does not have. Set `EBAY_OAUTH_SCOPES` to every scope your app has on the Developer Portal, including `https://api.ebay.com/oauth/api_scope/sell.listing`, and run `login` again.
 - **Suggestions are for the US marketplace only** and can take up to 10 minutes. Elsewhere, the assistant writes the listing from what you tell it. In the sandbox, the suggestions are made up.
-- Read-only mode hides this command.
+- Read-only mode hides this command. If you pick tool families, keep `EBAY_MCP_TOOLS=commerce-media,sell-inventory-mapping,sell-listing,commerce-taxonomy,sell-metadata,sell-account,buy-browse`.
 
 ## Usage
 

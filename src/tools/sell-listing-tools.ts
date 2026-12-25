@@ -35,6 +35,11 @@ const LISTING_RULES =
 
 const createListingAnswerShape = looseObject({ __typename: string() });
 
+interface AcceptedCheck {
+  publishKey: string;
+  listing: Record<string, unknown>;
+}
+
 /** eBay wants 32 hexadecimal characters, which is a UUID without its dashes. */
 function createIdempotencyKey(): string {
   return randomUUID().replaceAll('-', '');
@@ -44,21 +49,23 @@ export function registerSellListingTools(
   server: McpServer,
   client: EbayClient,
 ): void {
-  /** Listings eBay accepted in a check, by the publish key given for each. */
-  const checkedListings = new Map<string, Record<string, unknown>>();
+  /** Only the newest check counts, so an earlier version the seller has changed cannot go live. */
+  let latestAcceptedCheck: AcceptedCheck | null = null;
 
   /** @see https://developer.ebay.com/develop/guides/sell/listing-management#validate-request-before-executing */
   server.registerTool(
     'ebay_check_new_listing',
     {
       description:
-        'Asks eBay to check a new listing and its fees without listing it. When eBay accepts it, the reply has a publishKey for ebay_publish_checked_listing. When eBay refuses it, the reply lists the violations to fix.',
+        'Asks eBay to check a new listing and its fees without listing it. When eBay accepts it, the reply has a publishKey for ebay_publish_checked_listing. Each check cancels the publishKey before it, so publish one item before checking the next. When eBay refuses it, the reply lists the violations to fix.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         listing: looseObject({}).describe(LISTING_RULES),
       }),
     },
     async function checkNewListing({ listing }) {
+      latestAcceptedCheck = null;
+
       const { answer, errors } = await client.sendGraphqlCall({
         operationName: 'createListing',
         query: CREATE_LISTING_MUTATION,
@@ -81,9 +88,9 @@ export function registerSellListingTools(
       }
 
       const publishKey = createIdempotencyKey();
-      checkedListings.set(publishKey, listing);
+      latestAcceptedCheck = { publishKey, listing };
 
-      const acceptedCheck = {
+      const checkSummary = {
         publishKey,
         nextStep:
           'Nothing is live yet. Show the seller the title, price, condition, details and fees. Publish only after the seller says yes.',
@@ -93,7 +100,7 @@ export function registerSellListingTools(
 
       return {
         content: [
-          { type: 'text', text: JSON.stringify(acceptedCheck, null, 2) },
+          { type: 'text', text: JSON.stringify(checkSummary, null, 2) },
         ],
       };
     },
@@ -104,7 +111,7 @@ export function registerSellListingTools(
     'ebay_publish_checked_listing',
     {
       description:
-        'Puts a listing live on eBay, exactly as ebay_check_new_listing checked it. Call it only after the seller has seen the listing and said yes. If a call fails or times out, call it again with the same publishKey, so eBay does not list the item twice.',
+        'Puts a listing live on eBay, exactly as ebay_check_new_listing checked it. Call it only after the seller has seen the listing and said yes. If a call fails or times out, call it again with the same publishKey before checking anything else: eBay uses the key to avoid listing the item twice.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         publishKey: string()
@@ -113,11 +120,9 @@ export function registerSellListingTools(
       }),
     },
     async function publishCheckedListing({ publishKey }) {
-      const checkedListing = checkedListings.get(publishKey);
-
-      if (checkedListing == null) {
+      if (latestAcceptedCheck?.publishKey != publishKey) {
         throw new Error(
-          'No checked listing has this publishKey. Run ebay_check_new_listing again and show the seller the result.',
+          'This publishKey is not from the latest accepted check. If an earlier publish failed or timed out, first make sure on eBay that the item is not already listed. Then run ebay_check_new_listing again and show the seller the result.',
         );
       }
 
@@ -125,7 +130,7 @@ export function registerSellListingTools(
         operationName: 'createListing',
         query: CREATE_LISTING_MUTATION,
         input: {
-          ...checkedListing,
+          ...latestAcceptedCheck.listing,
           idempotencyKey: publishKey,
           options: { operationMode: 'EXECUTE' },
         },

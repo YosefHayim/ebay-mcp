@@ -235,7 +235,30 @@ describe('photo to listing', () => {
     expect(sentListings).toHaveLength(0);
   });
 
-  test('publishing again after a failure cannot list the item twice', async () => {
+  test.each([
+    ['accepted', ACCEPTED_CHECK],
+    ['refused', REFUSED_CHECK],
+  ])('an earlier version cannot be published after a new check is %s', async (_outcome, newCheck) => {
+    const sentListings = stubEbayListingReplies([
+      ACCEPTED_CHECK,
+      newCheck,
+      PUBLISHED_LISTING,
+    ]);
+    const sendMcpRequest = await connectSeller();
+    const earlierPublishKey = await checkWatchListing(sendMcpRequest);
+    await checkWatchListing(sendMcpRequest);
+
+    const publishAnswer = await callTool(
+      sendMcpRequest,
+      'ebay_publish_checked_listing',
+      { publishKey: earlierPublishKey },
+    );
+
+    expect(publishAnswer.isError).toBe(true);
+    expect(sentListings).toHaveLength(2);
+  });
+
+  test('publishing again after a failure sends eBay the same key', async () => {
     const sentListings = stubEbayListingReplies([
       ACCEPTED_CHECK,
       { errors: [{ message: 'System failure' }] },
