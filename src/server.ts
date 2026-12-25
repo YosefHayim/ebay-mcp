@@ -2,6 +2,7 @@ import { McpServer } from '@modelcontextprotocol/server';
 import { object } from 'zod';
 
 import type { EbayClient } from './ebay/ebay-client.js';
+import { registerListItemFromPhotoPrompt } from './prompts/list-item-from-photo.js';
 import type { ToolFamily } from './tools/tool-families.js';
 
 export interface ToolSelection {
@@ -40,7 +41,7 @@ export function createEbayMcpServer(
   client: EbayClient,
   toolSelection: ToolSelection,
 ): McpServer {
-  const server = new McpServer({ name: 'ebay', version: '4.2.0' });
+  const server = new McpServer({ name: 'ebay', version: '4.3.0' });
 
   if (toolSelection.isReadOnly) {
     keepOnlyReadTools(server);
@@ -60,6 +61,16 @@ export function createEbayMcpServer(
 
   for (const toolFamily of toolSelection.toolFamilies) {
     toolFamily.registerTools(server, client);
+  }
+
+  const hasListingTools = toolSelection.toolFamilies.some(
+    function isListingFamily(toolFamily) {
+      return toolFamily.familyName == 'sell-listing';
+    },
+  );
+
+  if (hasListingTools && !toolSelection.isReadOnly) {
+    registerListItemFromPhotoPrompt(server);
   }
 
   return server;

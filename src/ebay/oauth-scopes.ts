@@ -84,4 +84,6 @@ export const SANDBOX_SCOPES = [
   'https://api.ebay.com/oauth/api_scope/commerce.vero',
   'https://api.ebay.com/oauth/api_scope/commerce.feedback',
   'https://api.ebay.com/oauth/api_scope/sell.inventory.mapping',
+  // Only here for now: one scope a production app lacks makes eBay refuse the whole sign-in.
+  'https://api.ebay.com/oauth/api_scope/sell.listing',
 ];
