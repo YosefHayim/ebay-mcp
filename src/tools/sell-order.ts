@@ -1,5 +1,5 @@
 import type { McpServer } from '@modelcontextprotocol/server';
-import { array, object, string } from 'zod';
+import { array, enum as choice, object, string } from 'zod';
 
 import type { EbayClient } from '../ebay/client.js';
 import { createToolReply } from './tool-reply.js';
@@ -40,6 +40,41 @@ mutation MarkItemCommitmentsPaid($input: MarkItemCommitmentsPaidInput!) {
     ... on MarkItemCommitmentsPaidCompleteFailure { ${REFUSED_COMMITMENTS} }
   }
 }`;
+
+const TAGGED_ORDERS = 'updatedOrders { orderId orderTags { tags } }';
+
+const BULK_UPDATE_ORDER_TAGS_MUTATION = `
+mutation BulkUpdateOrderTags($input: BulkUpdateOrderTagsInput!) {
+  bulkUpdateOrderTags(input: $input) {
+    __typename
+    ${BUSINESS_ERROR}
+    ... on BulkUpdateOrderTagsSuccess { ${TAGGED_ORDERS} }
+    ... on BulkUpdateOrderTagsPartialFailure { ${TAGGED_ORDERS} ${REFUSED_ORDERS} }
+    ... on BulkUpdateOrderTagsCompleteFailure { ${REFUSED_ORDERS} }
+  }
+}`;
+
+const TAGGED_COMMITMENTS =
+  'updatedItemCommitments { itemCommitmentId tags { tags } }';
+
+const BULK_UPDATE_ITEM_COMMITMENT_TAGS_MUTATION = `
+mutation BulkUpdateItemCommitmentTags($input: BulkUpdateItemCommitmentTagsInput!) {
+  bulkUpdateItemCommitmentTags(input: $input) {
+    __typename
+    ${BUSINESS_ERROR}
+    ... on BulkUpdateItemCommitmentTagsSuccess { ${TAGGED_COMMITMENTS} }
+    ... on BulkUpdateItemCommitmentTagsPartialFailure { ${TAGGED_COMMITMENTS} ${REFUSED_COMMITMENTS} }
+    ... on BulkUpdateItemCommitmentTagsCompleteFailure { ${REFUSED_COMMITMENTS} }
+  }
+}`;
+
+const tagActionField = choice(['ADD', 'DELETE']).describe(
+  'ADD to put the tag on, DELETE to take it off.',
+);
+
+const tagsField = array(choice(['acknowledged', 'unacknowledged']))
+  .length(1)
+  .describe('One tag: eBay supports only these two.');
 
 export function registerSellOrderTools(
   server: McpServer,
@@ -91,6 +126,72 @@ export function registerSellOrderTools(
         operationName: 'markItemCommitmentsPaid',
         query: MARK_ITEM_COMMITMENTS_PAID_MUTATION,
         input: { itemCommitmentIds },
+      });
+
+      return createToolReply(ebayReply);
+    },
+  );
+
+  /** @see https://developer.ebay.com/develop/api/sell/sell_order#sell-sell_order-mutation-bulkupdateordertags */
+  server.registerTool(
+    'ebay_bulk_update_order_tags',
+    {
+      description:
+        'Adds or removes the acknowledged tag on up to 100 orders. eBay may refuse some of them: check failures. Needs the sell.order scope.',
+      annotations: { readOnlyHint: false, destructiveHint: true },
+      inputSchema: object({
+        updates: array(
+          object({
+            orderId: string().min(1).describe('The order to tag.'),
+            action: tagActionField,
+            tags: tagsField,
+          }),
+        )
+          .min(1)
+          .max(MAX_SALES_PER_CALL)
+          .describe('One entry per order.'),
+      }),
+    },
+    async function bulkUpdateOrderTags({ updates }) {
+      const ebayReply = await client.sendGraphqlCall({
+        operationName: 'bulkUpdateOrderTags',
+        query: BULK_UPDATE_ORDER_TAGS_MUTATION,
+        input: { updates },
+      });
+
+      return createToolReply(ebayReply);
+    },
+  );
+
+  /** @see https://developer.ebay.com/develop/api/sell/sell_item_commitment#sell-sell_item_commitment-mutation-bulkupdateitemcommitmenttags */
+  server.registerTool(
+    'ebay_bulk_update_item_commitment_tags',
+    {
+      description:
+        'Adds or removes the acknowledged tag on up to 100 unpaid sales, called item commitments. eBay may refuse some of them: check failures. Needs the sell.commitment scope.',
+      annotations: { readOnlyHint: false, destructiveHint: true },
+      inputSchema: object({
+        itemCommitmentTagUpdates: array(
+          object({
+            itemCommitment: string()
+              .min(1)
+              .describe(
+                'The ID of the unpaid sale, from itemCommitments in ebay_run_graphql_query.',
+              ),
+            action: tagActionField,
+            tags: tagsField,
+          }),
+        )
+          .min(1)
+          .max(MAX_SALES_PER_CALL)
+          .describe('One entry per unpaid sale.'),
+      }),
+    },
+    async function bulkUpdateItemCommitmentTags({ itemCommitmentTagUpdates }) {
+      const ebayReply = await client.sendGraphqlCall({
+        operationName: 'bulkUpdateItemCommitmentTags',
+        query: BULK_UPDATE_ITEM_COMMITMENT_TAGS_MUTATION,
+        input: { itemCommitmentTagUpdates },
       });
 
       return createToolReply(ebayReply);

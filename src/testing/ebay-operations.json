@@ -1766,6 +1766,25 @@
     "toolName": "ebay_accept_offer"
   },
   {
+    "ebayCall": "GraphQL addToWatchList",
+    "toolName": "ebay_add_to_watch_list"
+  },
+  {
+    "ebayCall": "GraphQL appendSellerReturnResponseRule",
+    "toolName": "ebay_append_seller_return_response_rule"
+  },
+  {
+    "ebayCall": "GraphQL appendSellerReturnToAddressRule",
+    "toolName": "ebay_append_seller_return_to_address_rule"
+  },
+  {
+    "ebayCall": "GraphQL applicationApiRateLimits",
+    "toolName": "ebay_run_graphql_query",
+    "toolArguments": {
+      "query": "query { applicationApiRateLimits { __typename } }"
+    }
+  },
+  {
     "ebayCall": "GraphQL approveContractCancellation",
     "toolName": "ebay_approve_contract_cancellation"
   },
@@ -1778,12 +1797,45 @@
     "toolName": "ebay_attach_return_shipment_label"
   },
   {
+    "ebayCall": "GraphQL bulkDataTransferThresholds",
+    "toolName": "ebay_run_graphql_query",
+    "toolArguments": {
+      "query": "query { bulkDataTransferThresholds { __typename } }"
+    }
+  },
+  {
     "ebayCall": "GraphQL bulkUpdateInventory",
     "toolName": "ebay_bulk_update_inventory"
   },
   {
+    "ebayCall": "GraphQL bulkUpdateItemCommitmentTags",
+    "toolName": "ebay_bulk_update_item_commitment_tags"
+  },
+  {
+    "ebayCall": "GraphQL bulkUpdateOrderTags",
+    "toolName": "ebay_bulk_update_order_tags"
+  },
+  {
     "ebayCall": "GraphQL bulkUpdatePurchaseQuotes",
     "toolName": "ebay_bulk_update_purchase_quotes"
+  },
+  {
+    "ebayCall": "GraphQL buyerNegotiationHistory",
+    "toolName": "ebay_run_graphql_query",
+    "toolArguments": {
+      "query": "query { buyerNegotiationHistory { __typename } }"
+    }
+  },
+  {
+    "ebayCall": "GraphQL commitToPurchase",
+    "toolName": "ebay_commit_to_purchase"
+  },
+  {
+    "ebayCall": "GraphQL contractCancellation",
+    "toolName": "ebay_run_graphql_query",
+    "toolArguments": {
+      "query": "query { contractCancellation { __typename } }"
+    }
   },
   {
     "ebayCall": "GraphQL counterOffer",
@@ -1833,6 +1885,10 @@
     "toolName": "ebay_decline_return"
   },
   {
+    "ebayCall": "GraphQL deleteSellerReturnRule",
+    "toolName": "ebay_delete_seller_return_rule"
+  },
+  {
     "ebayCall": "GraphQL deleteUserNote",
     "toolName": "ebay_delete_user_note"
   },
@@ -1841,8 +1897,36 @@
     "toolName": "ebay_listing_end_listing"
   },
   {
+    "ebayCall": "GraphQL itemBiddingActivity",
+    "toolName": "ebay_run_graphql_query",
+    "toolArguments": {
+      "query": "query { itemBiddingActivity { __typename } }"
+    }
+  },
+  {
+    "ebayCall": "GraphQL itemCommitments",
+    "toolName": "ebay_run_graphql_query",
+    "toolArguments": {
+      "query": "query { itemCommitments { __typename } }"
+    }
+  },
+  {
+    "ebayCall": "GraphQL itemCommitmentsByIds",
+    "toolName": "ebay_run_graphql_query",
+    "toolArguments": {
+      "query": "query { itemCommitmentsByIds { __typename } }"
+    }
+  },
+  {
     "ebayCall": "GraphQL listingPreviewsCreationTaskById",
-    "toolName": "ebay_get_listing_previews"
+    "toolName": "ebay_run_graphql_query",
+    "toolArguments": {
+      "query": "query { listingPreviewsCreationTaskById { __typename } }"
+    }
+  },
+  {
+    "ebayCall": "GraphQL makeOffer",
+    "toolName": "ebay_make_offer"
   },
   {
     "ebayCall": "GraphQL markItemCommitmentsPaid",
@@ -1851,6 +1935,41 @@
   {
     "ebayCall": "GraphQL markOrdersPaid",
     "toolName": "ebay_mark_orders_paid"
+  },
+  {
+    "ebayCall": "GraphQL orderInquiry",
+    "toolName": "ebay_run_graphql_query",
+    "toolArguments": {
+      "query": "query { orderInquiry { __typename } }"
+    }
+  },
+  {
+    "ebayCall": "GraphQL orderLineItemsByIds",
+    "toolName": "ebay_run_graphql_query",
+    "toolArguments": {
+      "query": "query { orderLineItemsByIds { __typename } }"
+    }
+  },
+  {
+    "ebayCall": "GraphQL orderReturn",
+    "toolName": "ebay_run_graphql_query",
+    "toolArguments": {
+      "query": "query { orderReturn { __typename } }"
+    }
+  },
+  {
+    "ebayCall": "GraphQL orders",
+    "toolName": "ebay_run_graphql_query",
+    "toolArguments": {
+      "query": "query { orders { __typename } }"
+    }
+  },
+  {
+    "ebayCall": "GraphQL ordersByIds",
+    "toolName": "ebay_run_graphql_query",
+    "toolArguments": {
+      "query": "query { ordersByIds { __typename } }"
+    }
   },
   {
     "ebayCall": "GraphQL processOrderInquiryRefund",
@@ -1873,6 +1992,27 @@
     "toolName": "ebay_provide_shipment_info_for_item_not_received_inquiry"
   },
   {
+    "ebayCall": "GraphQL purchaseQuoteLineItemsByIds",
+    "toolName": "ebay_run_graphql_query",
+    "toolArguments": {
+      "query": "query { purchaseQuoteLineItemsByIds { __typename } }"
+    }
+  },
+  {
+    "ebayCall": "GraphQL purchaseQuotes",
+    "toolName": "ebay_run_graphql_query",
+    "toolArguments": {
+      "query": "query { purchaseQuotes { __typename } }"
+    }
+  },
+  {
+    "ebayCall": "GraphQL purchaseQuotesByIds",
+    "toolName": "ebay_run_graphql_query",
+    "toolArguments": {
+      "query": "query { purchaseQuotesByIds { __typename } }"
+    }
+  },
+  {
     "ebayCall": "GraphQL recordReturnLabelSentOffline",
     "toolName": "ebay_record_return_label_sent_offline"
   },
@@ -1883,6 +2023,67 @@
   {
     "ebayCall": "GraphQL relistListing",
     "toolName": "ebay_relist_listing"
+  },
+  {
+    "ebayCall": "GraphQL removeAllFromWatchList",
+    "toolName": "ebay_remove_all_from_watch_list"
+  },
+  {
+    "ebayCall": "GraphQL removeFromWatchList",
+    "toolName": "ebay_remove_from_watch_list"
+  },
+  {
+    "ebayCall": "GraphQL requestPurchaseQuote",
+    "toolName": "ebay_request_purchase_quote"
+  },
+  {
+    "ebayCall": "GraphQL sellerContractCancellations",
+    "toolName": "ebay_run_graphql_query",
+    "toolArguments": {
+      "query": "query { sellerContractCancellations { __typename } }"
+    }
+  },
+  {
+    "ebayCall": "GraphQL sellerListingSearch",
+    "toolName": "ebay_run_graphql_query",
+    "toolArguments": {
+      "query": "query { sellerListingSearch { __typename } }"
+    }
+  },
+  {
+    "ebayCall": "GraphQL sellerListings",
+    "toolName": "ebay_run_graphql_query",
+    "toolArguments": {
+      "query": "query { sellerListings { __typename } }"
+    }
+  },
+  {
+    "ebayCall": "GraphQL sellerNegotiationHistory",
+    "toolName": "ebay_run_graphql_query",
+    "toolArguments": {
+      "query": "query { sellerNegotiationHistory { __typename } }"
+    }
+  },
+  {
+    "ebayCall": "GraphQL sellerOrderInquiries",
+    "toolName": "ebay_run_graphql_query",
+    "toolArguments": {
+      "query": "query { sellerOrderInquiries { __typename } }"
+    }
+  },
+  {
+    "ebayCall": "GraphQL sellerOrderReturns",
+    "toolName": "ebay_run_graphql_query",
+    "toolArguments": {
+      "query": "query { sellerOrderReturns { __typename } }"
+    }
+  },
+  {
+    "ebayCall": "GraphQL sellerReturnPreference",
+    "toolName": "ebay_run_graphql_query",
+    "toolArguments": {
+      "query": "query { sellerReturnPreference { __typename } }"
+    }
   },
   {
     "ebayCall": "GraphQL sendOrderInquiryMessage",
@@ -1909,7 +2110,83 @@
     "toolName": "ebay_update_listing"
   },
   {
+    "ebayCall": "GraphQL updateSellerReturnResponseRuleCondition",
+    "toolName": "ebay_update_seller_return_response_rule_condition"
+  },
+  {
+    "ebayCall": "GraphQL updateSellerReturnResponseRulesPriorities",
+    "toolName": "ebay_update_seller_return_response_rules_priorities"
+  },
+  {
+    "ebayCall": "GraphQL updateSellerReturnRuleStatus",
+    "toolName": "ebay_update_seller_return_rule_status"
+  },
+  {
+    "ebayCall": "GraphQL updateSellerReturnToAddressRuleCondition",
+    "toolName": "ebay_update_seller_return_to_address_rule_condition"
+  },
+  {
+    "ebayCall": "GraphQL updateSellerReturnToAddressRulesPriorities",
+    "toolName": "ebay_update_seller_return_to_address_rules_priorities"
+  },
+  {
     "ebayCall": "GraphQL updateSellerRmaPreference",
     "toolName": "ebay_update_seller_rma_preference"
+  },
+  {
+    "ebayCall": "GraphQL user",
+    "toolName": "ebay_run_graphql_query",
+    "toolArguments": {
+      "query": "query { user { __typename } }"
+    }
+  },
+  {
+    "ebayCall": "GraphQL userApiRateLimits",
+    "toolName": "ebay_run_graphql_query",
+    "toolArguments": {
+      "query": "query { userApiRateLimits { __typename } }"
+    }
+  },
+  {
+    "ebayCall": "GraphQL userBiddingActivity",
+    "toolName": "ebay_run_graphql_query",
+    "toolArguments": {
+      "query": "query { userBiddingActivity { __typename } }"
+    }
+  },
+  {
+    "ebayCall": "GraphQL userCustomLists",
+    "toolName": "ebay_run_graphql_query",
+    "toolArguments": {
+      "query": "query { userCustomLists { __typename } }"
+    }
+  },
+  {
+    "ebayCall": "GraphQL userSavedSearches",
+    "toolName": "ebay_run_graphql_query",
+    "toolArguments": {
+      "query": "query { userSavedSearches { __typename } }"
+    }
+  },
+  {
+    "ebayCall": "GraphQL userSavedSellers",
+    "toolName": "ebay_run_graphql_query",
+    "toolArguments": {
+      "query": "query { userSavedSellers { __typename } }"
+    }
+  },
+  {
+    "ebayCall": "GraphQL userWatchList",
+    "toolName": "ebay_run_graphql_query",
+    "toolArguments": {
+      "query": "query { userWatchList { __typename } }"
+    }
+  },
+  {
+    "ebayCall": "GraphQL videosByIds",
+    "toolName": "ebay_run_graphql_query",
+    "toolArguments": {
+      "query": "query { videosByIds { __typename } }"
+    }
   }
 ]

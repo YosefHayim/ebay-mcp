@@ -103,7 +103,7 @@ photo → eBay suggests title, category and details → you add price and condit
 
 ### Tools
 
-`ebay_ping` checks that the server is connected. The other 466 tools each make one eBay call, across eBay's REST, GraphQL and Trading APIs. 444 of them load by default; [some load only when you name them](#tools-that-load-only-when-you-name-them). Each API has its own file in `src/tools`, or its own folder when it is large, such as `src/tools/sell-marketing`, and every tool links to its eBay docs page.
+`ebay_ping` checks that the server is connected. The other 482 tools each make one eBay call, across eBay's REST, GraphQL and Trading APIs. 457 of them load by default; [some load only when you name them](#tools-that-load-only-when-you-name-them). Each API has its own file in `src/tools`, or its own folder when it is large, such as `src/tools/sell-marketing`, and every tool links to its eBay docs page.
 
 - The tool name is `ebay_` plus the eBay method name, such as `ebay_get_inventory_item`. When two APIs share a method name, the API name is added: `ebay_account_get_return_policies` and `ebay_metadata_get_return_policies`.
 - Path and query fields are camelCase arguments, such as `marketplaceId`. Their types follow the eBay spec, so most are strings, including `limit`.
@@ -131,14 +131,16 @@ Every change has its own tool, so your client can ask before it runs:
 - **Listings** (`sell-listing`): update, relist and end a listing, change price and quantity for up to 4 items, and send a Second Chance Offer. `operationMode: VALIDATE` checks a change without making it, wherever eBay allows that. The older Trading tools stay for sign-ins without the `sell.listing` scope.
 - **Offers** (`sell-offer`): accept, counter or decline a buyer's offer.
 - **Returns** (`sell-return`): approve, decline, refund in full or in part, send a label or a message, or ask eBay to decide.
+- **Automatic return rules** (`sell-return-rules`): add, change, reorder, switch off or delete the rules eBay uses to answer returns for you. A rule acts on its own from then on, and some rules refund the buyer.
 - **Items that never arrived** (`sell-inquiry`): send tracking or a message, refund, or ask eBay to decide.
 - **Cancellations** (`sell-cancellation`): approve or decline a buyer's request, or cancel an order, an unpaid sale or a combined invoice.
-- **Payments and invoices** (`sell-order`, `sell-purchase-quote`): mark sales paid, and send or change a combined invoice.
+- **Payments and invoices** (`sell-order`, `sell-purchase-quote`): mark sales paid, tag orders and sales as handled, and send or change a combined invoice.
 - **Private notes** (`commerce-user-note`): save or delete your own note on an item.
+- **Watch list** (`buy-watch-list`): add items, remove items or empty the list.
 
 A refund, a cancelled order and a sale marked as paid cannot be undone, so check each one before your client runs it. Classified ad leads (`sell-leads`) are read with the older REST API and are Limited Release.
 
-Each GraphQL API needs its own permission in your sign-in, such as `sell.listing`, `sell.offer` or `sell.return.read`. When eBay answers "Insufficient permissions", set `EBAY_OAUTH_SCOPES` to every scope your app has on the Developer Portal, including the missing one, and run `login` again.
+Each GraphQL API needs its own permission in your sign-in, such as `sell.listing`, `sell.offer` or `sell.return.read`. `login` does not ask for the newer ones by default: `sell.return.preference` for return rules, `sell.order` and `sell.commitment` for tags, and `buy.watchlist` for the watch list. The tools that load only when named need `buy.commitment`, `buy.offer` or `buy.purchase.quote`. When eBay answers "Insufficient permissions", set `EBAY_OAUTH_SCOPES` to every scope your app has on the Developer Portal, including the missing one, and run `login` again.
 
 ### Buy tools
 
@@ -161,10 +163,13 @@ These families can spend money or return a secret key, so they load only when `E
 | `buy-offer` | Bids in an auction |
 | `buy-order` | Guest checkout sessions |
 | `buy-order-v1` | Checkout for a signed-in buyer, up to placing the order |
+| `buy-item-commitment` | Buys at the Buy It Now price, to pay later |
+| `buy-make-offer` | Sends a seller a price offer |
+| `buy-purchase-quote` | Asks a seller for one invoice for several purchases |
 | `developer-signing-key` | Creates a signing key and returns its private part |
 | `developer-client-registration` | Registers an app for a financial provider that has an eIDAS certificate, and returns its secret |
 
-- `ebay_place_proxy_bid` and `ebay_place_order` are binding: the buyer must pay. They are marked `destructiveHint`, so your client can ask before they run. If your client does not ask, check each one yourself.
+- `ebay_place_proxy_bid`, `ebay_place_order` and `ebay_commit_to_purchase` are binding: the buyer must pay. So is `ebay_make_offer` once the seller accepts. They are marked `destructiveHint`, so your client can ask before they run. If your client does not ask, check each one yourself.
 - A card given to `ebay_initiate_checkout_session` is part of the chat, so your AI app sees it and may keep it. Leave the card out if you don't want that.
 - The `buy-order` calls create and change a guest checkout session. They take no payment; the buyer pays in eBay's Checkout with eBay widget.
 - `login` already creates a signing key and saves it without showing it. Use `developer-signing-key` only when you need another one.
@@ -172,7 +177,7 @@ These families can spend money or return a secret key, so they load only when `E
 
 ### Pick fewer tools
 
-Some clients slow down or refuse with 445 tools. `EBAY_MCP_TOOLS` keeps only some families:
+Some clients slow down or refuse with 458 tools. `EBAY_MCP_TOOLS` keeps only some families:
 
 ```sh
 EBAY_MCP_TOOLS=sell-inventory,sell-account,sell-fulfillment

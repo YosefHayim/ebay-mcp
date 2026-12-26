@@ -2,14 +2,14 @@
 import { Kind, parse } from 'graphql';
 import { expect } from 'vitest';
 
-interface SellerAction {
+export interface GraphqlAction {
   toolName: string;
   toolArguments: Record<string, unknown>;
   operationName: string;
   sentInput: Record<string, unknown>;
 }
 
-export const SELLER_ACTIONS: SellerAction[] = [
+export const SELLER_ACTIONS: GraphqlAction[] = [
   {
     toolName: 'ebay_update_listing',
     toolArguments: {
@@ -435,6 +435,168 @@ export const SELLER_ACTIONS: SellerAction[] = [
     toolArguments: { itemId: '110', orderLineItemId: '90' },
     operationName: 'deleteUserNote',
     sentInput: { itemId: '110', orderLineItemId: '90' },
+  },
+  {
+    toolName: 'ebay_append_seller_return_response_rule',
+    toolArguments: {
+      listingMarketplace: 'EBAY_US',
+      name: 'cheap-returns',
+      conditionSet: {
+        operator: 'AND',
+        ruleConditions: [
+          { refundRangeCondition: { maxAmountInListingCurrency: '20.00' } },
+        ],
+      },
+      responseStrategy: 'APPROVE_KEEP_THE_ITEM',
+    },
+    operationName: 'appendSellerReturnResponseRule',
+    sentInput: {
+      listingMarketplace: 'EBAY_US',
+      name: 'cheap-returns',
+      conditionSet: {
+        operator: 'AND',
+        ruleConditions: [
+          { refundRangeCondition: { maxAmountInListingCurrency: '20.00' } },
+        ],
+      },
+      responseStrategy: 'APPROVE_KEEP_THE_ITEM',
+    },
+  },
+  {
+    toolName: 'ebay_append_seller_return_to_address_rule',
+    toolArguments: {
+      listingMarketplace: 'EBAY_US',
+      name: 'defects-to-repair',
+      conditionSet: {
+        operator: 'AND',
+        ruleConditions: [
+          { returnReasonCondition: { returnReasons: ['DEFECTIVE'] } },
+        ],
+      },
+      addressRoute: {
+        returnToAddressRoutingStrategy: 'RETURN_TO_SPECIFIC_ADDRESS',
+        addressId: 'address-1',
+      },
+    },
+    operationName: 'appendSellerReturnToAddressRule',
+    sentInput: {
+      listingMarketplace: 'EBAY_US',
+      name: 'defects-to-repair',
+      conditionSet: {
+        operator: 'AND',
+        ruleConditions: [
+          { returnReasonCondition: { returnReasons: ['DEFECTIVE'] } },
+        ],
+      },
+      addressRoute: {
+        returnToAddressRoutingStrategy: 'RETURN_TO_SPECIFIC_ADDRESS',
+        addressId: 'address-1',
+      },
+    },
+  },
+  {
+    toolName: 'ebay_delete_seller_return_rule',
+    toolArguments: { ruleId: '40' },
+    operationName: 'deleteSellerReturnRule',
+    sentInput: { ruleId: '40' },
+  },
+  {
+    toolName: 'ebay_update_seller_return_response_rule_condition',
+    toolArguments: {
+      ruleId: '40',
+      name: 'cheap-returns',
+      conditionSet: {
+        operator: 'AND',
+        ruleConditions: [{ categoryCondition: { categoryIds: ['31387'] } }],
+      },
+    },
+    operationName: 'updateSellerReturnResponseRuleCondition',
+    sentInput: {
+      ruleId: '40',
+      name: 'cheap-returns',
+      conditionSet: {
+        operator: 'AND',
+        ruleConditions: [{ categoryCondition: { categoryIds: ['31387'] } }],
+      },
+    },
+  },
+  {
+    toolName: 'ebay_update_seller_return_response_rules_priorities',
+    toolArguments: {
+      listingMarketplace: 'EBAY_US',
+      prioritizedRuleIds: ['41', '40'],
+    },
+    operationName: 'updateSellerReturnResponseRulesPriorities',
+    sentInput: {
+      listingMarketplace: 'EBAY_US',
+      prioritizedRuleIds: ['41', '40'],
+    },
+  },
+  {
+    toolName: 'ebay_update_seller_return_rule_status',
+    toolArguments: { ruleId: '40', status: 'DISABLED' },
+    operationName: 'updateSellerReturnRuleStatus',
+    sentInput: { ruleId: '40', status: 'DISABLED' },
+  },
+  {
+    toolName: 'ebay_update_seller_return_to_address_rule_condition',
+    toolArguments: {
+      ruleId: '42',
+      conditionSet: {
+        operator: 'AND',
+        ruleConditions: [{ categoryCondition: { categoryIds: ['31387'] } }],
+      },
+      addressRoute: {
+        returnToAddressRoutingStrategy: 'RETURN_TO_ORIGINAL_SHIP_FROM_ADDRESS',
+      },
+    },
+    operationName: 'updateSellerReturnToAddressRuleCondition',
+    sentInput: {
+      ruleId: '42',
+      conditionSet: {
+        operator: 'AND',
+        ruleConditions: [{ categoryCondition: { categoryIds: ['31387'] } }],
+      },
+      addressRoute: {
+        returnToAddressRoutingStrategy: 'RETURN_TO_ORIGINAL_SHIP_FROM_ADDRESS',
+      },
+    },
+  },
+  {
+    toolName: 'ebay_update_seller_return_to_address_rules_priorities',
+    toolArguments: {
+      listingMarketplace: 'EBAY_US',
+      prioritizedRuleIds: ['43', '42'],
+    },
+    operationName: 'updateSellerReturnToAddressRulesPriorities',
+    sentInput: {
+      listingMarketplace: 'EBAY_US',
+      prioritizedRuleIds: ['43', '42'],
+    },
+  },
+  {
+    toolName: 'ebay_bulk_update_order_tags',
+    toolArguments: {
+      updates: [{ orderId: '12-1', action: 'ADD', tags: ['acknowledged'] }],
+    },
+    operationName: 'bulkUpdateOrderTags',
+    sentInput: {
+      updates: [{ orderId: '12-1', action: 'ADD', tags: ['acknowledged'] }],
+    },
+  },
+  {
+    toolName: 'ebay_bulk_update_item_commitment_tags',
+    toolArguments: {
+      itemCommitmentTagUpdates: [
+        { itemCommitment: '05-1', action: 'DELETE', tags: ['acknowledged'] },
+      ],
+    },
+    operationName: 'bulkUpdateItemCommitmentTags',
+    sentInput: {
+      itemCommitmentTagUpdates: [
+        { itemCommitment: '05-1', action: 'DELETE', tags: ['acknowledged'] },
+      ],
+    },
   },
 ];
 
