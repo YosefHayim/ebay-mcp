@@ -376,7 +376,8 @@ export function registerTradingListingTools(
     },
   );
 
-  /** @see https://developer.ebay.com/devzone/xml/docs/reference/ebay/UploadSiteHostedPictures.html */
+  // eBay removed the page of this call but still answers it.
+  /** @see https://developer.ebay.com/devzone/xml/docs/reference/ebay/index.html */
   server.registerTool(
     'ebay_upload_site_hosted_pictures',
     {

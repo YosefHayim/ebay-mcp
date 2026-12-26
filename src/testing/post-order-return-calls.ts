@@ -145,13 +145,13 @@ export const POST_ORDER_RETURN_CALLS: RestCallExample[] = [
     toolArguments: {
       returnId: '5',
       data: 'aGVsbG8=',
-      filePurpose: 'A_FILE_PURPOSE',
+      filePurpose: 'ITEM_RELATED',
       fileName: 'photo.png',
     },
     sentCall: `POST ${BASE_ADDRESS}/return/5/file/upload`,
     sentDocument: {
       data: 'aGVsbG8=',
-      filePurpose: 'A_FILE_PURPOSE',
+      filePurpose: 'ITEM_RELATED',
       fileName: 'photo.png',
     },
   },

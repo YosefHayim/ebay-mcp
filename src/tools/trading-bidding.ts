@@ -45,6 +45,11 @@ export function registerTradingBiddingTools(
           .int()
           .min(1)
           .describe('How many items. Always 1 for an auction.'),
+        endUserIp: string()
+          .min(1)
+          .describe(
+            "The buyer's public IP address, which eBay requires for its safety check. Ask the user for it; never guess it.",
+          ),
         bestOfferId: string()
           .optional()
           .describe(
@@ -78,6 +83,7 @@ export function registerTradingBiddingTools(
       action,
       maxBid,
       quantity,
+      endUserIp,
       bestOfferId,
       message,
       userConsent,
@@ -95,6 +101,7 @@ export function registerTradingBiddingTools(
           Message: message,
           UserConsent: userConsent,
         },
+        EndUserIP: endUserIp,
         BlockOnWarning: blockOnWarning,
         VariationSpecifics: variationSpecifics,
         AffiliateTrackingDetails: affiliateTrackingDetails,

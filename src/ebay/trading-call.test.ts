@@ -143,6 +143,23 @@ describe('readTradingReply', () => {
     expect(JSON.stringify(replyFields)).toContain('Auction ended.');
   });
 
+  test("says why each item failed when all of a bulk call's items failed", () => {
+    const replyXml =
+      '<EndItemsResponse xmlns="urn:ebay:apis:eBLBaseComponents"><Ack>Failure</Ack>' +
+      '<Errors><LongMessage>Errors in Input Data.</LongMessage><ErrorCode>400</ErrorCode></Errors>' +
+      '<EndItemResponseContainer><CorrelationID>110</CorrelationID><Errors><LongMessage>Auction ended.</LongMessage><ErrorCode>1047</ErrorCode></Errors></EndItemResponseContainer>' +
+      '<EndItemResponseContainer><CorrelationID>111</CorrelationID><Errors><LongMessage>Not your item.</LongMessage><ErrorCode>300</ErrorCode></Errors></EndItemResponseContainer>' +
+      '</EndItemsResponse>';
+
+    function pickFailedReply(): void {
+      readTradingReply('EndItems', replyXml);
+    }
+
+    expect(pickFailedReply).toThrow(
+      'eBay refused EndItems: Errors in Input Data. (code 400); 110: Auction ended. (code 1047); 111: Not your item. (code 300)',
+    );
+  });
+
   test('throws every eBay error message when the call failed', () => {
     const replyXml =
       '<EndItemResponse xmlns="urn:ebay:apis:eBLBaseComponents"><Ack>Failure</Ack>' +

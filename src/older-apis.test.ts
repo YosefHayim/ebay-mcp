@@ -64,6 +64,19 @@ describe('older eBay APIs', () => {
     expect(readSentFields(requestXml, callName)).toEqual(sentFields);
   });
 
+  test('uploads a picture with the sign-in the picture service accepts', async () => {
+    const calls = stubEbayFetch({});
+    const connection = await connectToEbayServer(EVERY_TOOL);
+
+    await connection.sendMcpRequest('tools/call', {
+      name: 'ebay_upload_site_hosted_pictures',
+      arguments: { externalPictureUrl: 'https://example.com/lens.jpg' },
+    });
+
+    const pictureCall = calls.at(-1);
+    expect(pictureCall?.headers.get('Authorization')).toBe('IAF user-token');
+  });
+
   test.each([
     ...POST_ORDER_CALLS,
     ...POST_ORDER_RETURN_CALLS,

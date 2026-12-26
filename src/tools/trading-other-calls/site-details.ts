@@ -249,7 +249,8 @@ export function registerTradingSiteDetailTools(
     },
   );
 
-  /** @see https://developer.ebay.com/devzone/xml/docs/reference/ebay/GetAdFormatLeads.html */
+  // eBay removed the page of this call but still answers it.
+  /** @see https://developer.ebay.com/devzone/xml/docs/reference/ebay/index.html */
   server.registerTool(
     'ebay_get_ad_format_leads',
     {

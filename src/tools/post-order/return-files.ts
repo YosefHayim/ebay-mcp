@@ -1,5 +1,5 @@
 import type { McpServer } from '@modelcontextprotocol/server';
-import { object, string } from 'zod';
+import { enum as choice, object, string } from 'zod';
 
 import type { EbayClient } from '../../ebay/client.js';
 import { createToolReply } from '../tool-reply.js';
@@ -26,11 +26,11 @@ export function registerPostOrderReturnFileTools(
           .describe(
             'The file content as base64. BMP, GIF, JPEG or PNG, or PDF for a shipping label.',
           ),
-        filePurpose: string()
-          .min(1)
-          .describe(
-            'What the file is for, as an eBay FilePurposeEnum value. eBay does not list the values in its API file.',
-          ),
+        filePurpose: choice([
+          'ITEM_RELATED',
+          'LABEL_RELATED',
+          'REFUND_RELATED',
+        ]).describe('What the file shows: the item, a label or a refund.'),
         fileName: string().optional().describe('A name for the file.'),
       }),
     },

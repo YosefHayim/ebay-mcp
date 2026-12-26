@@ -118,10 +118,18 @@ export class EbayClient {
       this.credentials.marketplaceId,
     );
 
+    let tokenPrefix: EbayRequest['tokenPrefix'] = 'Bearer';
+
+    // eBay's picture service answers "Bad scheme: Bearer" to the usual prefix.
+    if (callName == 'UploadSiteHostedPictures') {
+      tokenPrefix = 'IAF';
+    }
+
     return this.sendTradingXml(callName, requestFields, {
       method: 'POST',
       path: TRADING_PATH,
       tokenKind: 'user',
+      tokenPrefix,
       extraHeaders: { ...tradingHeaders, 'X-EBAY-API-IAF-TOKEN': accessToken },
     });
   }
