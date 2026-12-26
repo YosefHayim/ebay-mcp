@@ -192,8 +192,11 @@ export interface TradingReplyFields {
 function isXmlElement(
   candidate: unknown,
 ): candidate is Record<string, unknown> {
-  const isObject = typeof candidate == 'object' && candidate != null;
-  return isObject && !Array.isArray(candidate);
+  return (
+    typeof candidate == 'object' &&
+    candidate != null &&
+    !Array.isArray(candidate)
+  );
 }
 
 /** eBay sends one <Errors> element or several; this lists each one's message. */

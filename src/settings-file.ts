@@ -145,10 +145,7 @@ function replaceSettingLine(
   secret: string,
 ): void {
   // A quote or a line break would end the quoted setting early.
-  const isUnsafeSecret =
-    secret.includes('"') || secret.includes('\r') || secret.includes('\n');
-
-  if (isUnsafeSecret) {
+  if (secret.includes('"') || secret.includes('\r') || secret.includes('\n')) {
     throw new Error(
       `${settingName} cannot be saved: it has a quote or a line break`,
     );
