@@ -164,7 +164,7 @@ export function registerAdReportTaskTools(
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         createReportTaskRequest: looseObject({}).describe(
-          'eBay CreateReportTask.',
+          'eBay CreateReportTask. Keys vary by report type, see ebay_get_report_metadata_for_report_type. Such as {"reportType": "CAMPAIGN_PERFORMANCE_REPORT", "reportFormat": "TSV_GZIP", "marketplaceId": "EBAY_US", "dateFrom": "2026-11-01T00:00:00.000Z", "dateTo": "2026-11-30T00:00:00.000Z", "campaignIds": ["123"], "dimensions": [{"dimensionKey": "campaign_id"}, {"dimensionKey": "listing_id"}], "metricKeys": ["impressions", "clicks"]}.',
         ),
       }),
     },

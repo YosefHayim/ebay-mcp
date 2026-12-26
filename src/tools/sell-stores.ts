@@ -39,7 +39,9 @@ export function registerSellStoresTools(
       inputSchema: object({
         addStoreCategoryRequestType: looseObject({})
           .optional()
-          .describe('eBay AddStoreCategoryRequestType.'),
+          .describe(
+            'eBay AddStoreCategoryRequestType, such as {"categoryName": "Shoes"}.',
+          ),
       }),
     },
     async function addStoreCategory({ addStoreCategoryRequestType }) {
@@ -72,7 +74,9 @@ export function registerSellStoresTools(
           ),
         renameStoreCategoryRequestType: looseObject({})
           .optional()
-          .describe('eBay RenameStoreCategoryRequestType.'),
+          .describe(
+            'eBay RenameStoreCategoryRequestType, such as {"categoryName": "Sneakers"}.',
+          ),
       }),
     },
     async function renameStoreCategory({
@@ -108,7 +112,9 @@ export function registerSellStoresTools(
           ),
         deleteStoreCategoryRequestType: looseObject({})
           .optional()
-          .describe('eBay DeleteStoreCategoryRequestType.'),
+          .describe(
+            'eBay DeleteStoreCategoryRequestType. Needed only if the category has active listings, such as {"listingDestinationCategoryId": "1"}.',
+          ),
       }),
     },
     async function deleteStoreCategory({
@@ -197,7 +203,7 @@ export function registerSellStoresTools(
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         moveStoreCategoryRequestType: looseObject({}).describe(
-          'eBay MoveStoreCategoryRequestType.',
+          'eBay MoveStoreCategoryRequestType. destinationParentCategoryId "-999" means top level. Such as {"categoryId": "123", "destinationParentCategoryId": "-999"}.',
         ),
       }),
     },

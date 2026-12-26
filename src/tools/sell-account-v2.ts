@@ -47,7 +47,9 @@ function registerRateTableTools(server: McpServer, client: EbayClient): void {
           ),
         rateTableUpdate: looseObject({})
           .optional()
-          .describe('eBay RateTableUpdate.'),
+          .describe(
+            'eBay RateTableUpdate, such as {"rates": [{"rateId": "<rateId from the rate table>", "shippingCost": {"currency": "USD", "value": "5.00"}}]}.',
+          ),
       }),
     },
     async function updateShippingCost({ rateTableId, rateTableUpdate }) {
@@ -95,7 +97,9 @@ function registerPayoutSettingsTools(
       inputSchema: object({
         updatePayoutPercentageRequest: looseObject({})
           .optional()
-          .describe('eBay UpdatePayoutPercentageRequest.'),
+          .describe(
+            'eBay UpdatePayoutPercentageRequest. Percentages must add up to 100. Such as {"payoutInstruments": [{"instrumentId": "<id 1>", "payoutPercentage": "70"}, {"instrumentId": "<id 2>", "payoutPercentage": "30"}]}.',
+          ),
       }),
     },
     async function updatePayoutPercentage({ updatePayoutPercentageRequest }) {
@@ -124,7 +128,9 @@ function registerCombinedShippingRulesTools(
       inputSchema: object({
         createCalculatedShippingRulesRequest: looseObject({})
           .optional()
-          .describe('eBay CreateCalculatedShippingRulesRequest.'),
+          .describe(
+            'eBay CreateCalculatedShippingRulesRequest, such as {"calculatedHandlingRule": {"orderHandlingAmount": {"currency": "USD", "value": "2.00"}}}.',
+          ),
       }),
     },
     async function createCalculatedShippingRules({
@@ -150,7 +156,9 @@ function registerCombinedShippingRulesTools(
       inputSchema: object({
         createFlatShippingRulesRequest: looseObject({})
           .optional()
-          .describe('eBay CreateFlatShippingRulesRequest.'),
+          .describe(
+            'eBay CreateFlatShippingRulesRequest, such as {"flatShippingRule": {"combinedShippingRules": [{"combinedShippingRuleName": "Extra items", "eachAdditionalAmount": {"currency": "USD", "value": "1.00"}}]}}.',
+          ),
       }),
     },
     async function createFlatShippingRules({ createFlatShippingRulesRequest }) {
@@ -174,7 +182,9 @@ function registerCombinedShippingRulesTools(
       inputSchema: object({
         createPromotionalShippingRuleRequest: looseObject({})
           .optional()
-          .describe('eBay CreatePromotionalShippingRuleRequest.'),
+          .describe(
+            'eBay CreatePromotionalShippingRuleRequest, such as {"promotionalShippingRule": {"itemCount": 3, "shippingCost": {"currency": "USD", "value": "5.00"}}}.',
+          ),
       }),
     },
     async function createPromotionalShippingRule({
@@ -219,7 +229,9 @@ function registerCombinedShippingRulesTools(
       inputSchema: object({
         updateCalculatedShippingRulesRequest: looseObject({})
           .optional()
-          .describe('eBay UpdateCalculatedShippingRulesRequest.'),
+          .describe(
+            'eBay UpdateCalculatedShippingRulesRequest, such as {"calculatedShippingRule": {"combinedShippingRules": [{"combinedShippingRuleId": "<id>", "eachAdditionalPercentOffShippingCost": 10}]}}.',
+          ),
       }),
     },
     async function updateCalculatedShippingRules({
@@ -245,7 +257,9 @@ function registerCombinedShippingRulesTools(
       inputSchema: object({
         updateCombinedPaymentsRequest: looseObject({})
           .optional()
-          .describe('eBay UpdateCombinedPaymentsRequest.'),
+          .describe(
+            'eBay UpdateCombinedPaymentsRequest, such as {"combinedDuration": "<CombinedPaymentPeriodEnum value>"}.',
+          ),
       }),
     },
     async function updateCombinedPayments({ updateCombinedPaymentsRequest }) {
@@ -268,7 +282,9 @@ function registerCombinedShippingRulesTools(
       inputSchema: object({
         updateFlatShippingRulesRequest: looseObject({})
           .optional()
-          .describe('eBay UpdateFlatShippingRulesRequest.'),
+          .describe(
+            'eBay UpdateFlatShippingRulesRequest, such as {"flatShippingRule": {"combinedShippingRules": [{"combinedShippingRuleId": "<id>", "eachAdditionalAmount": {"currency": "USD", "value": "1.00"}}]}}.',
+          ),
       }),
     },
     async function updateFlatShippingRules({ updateFlatShippingRulesRequest }) {
@@ -292,7 +308,9 @@ function registerCombinedShippingRulesTools(
       inputSchema: object({
         updatePromotionalShippingRuleRequest: looseObject({})
           .optional()
-          .describe('eBay UpdatePromotionalShippingRuleRequest.'),
+          .describe(
+            'eBay UpdatePromotionalShippingRuleRequest, such as {"promotionalShippingRule": {"itemCount": 3, "shippingCost": {"currency": "USD", "value": "5.00"}}}.',
+          ),
       }),
     },
     async function updatePromotionalShippingRule({
@@ -349,7 +367,9 @@ function registerUserPreferencesTools(
       inputSchema: object({
         setUserPreferencesRequest: looseObject({})
           .optional()
-          .describe('eBay SetUserPreferencesRequest.'),
+          .describe(
+            'eBay SetUserPreferencesRequest. Send only what changes, such as {"dispatchCutoffTimePreference": {"cutoffTime": "14:00:00.000Z"}}.',
+          ),
       }),
     },
     async function setUserPreferences({ setUserPreferencesRequest }) {

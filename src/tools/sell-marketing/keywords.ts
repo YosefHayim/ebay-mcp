@@ -22,7 +22,7 @@ export function registerKeywordTools(
             'This path parameter specifies the unique eBay-assigned identifier of the ad campaign for which a set of keywords is being created.',
           ),
         bulkCreateKeywordRequest: looseObject({}).describe(
-          'eBay BulkCreateKeywordRequest.',
+          'eBay BulkCreateKeywordRequest, such as {"requests": [{"adGroupId": "123", "keywordText": "red shoes", "matchType": "BROAD", "bid": {"currency": "USD", "value": "0.50"}}]}.',
         ),
       }),
     },
@@ -51,7 +51,7 @@ export function registerKeywordTools(
             'This path parameter specifies the unique eBay-assigned identifier of the ad campaign for which a set of keywords is being updated.',
           ),
         bulkUpdateKeywordRequest: looseObject({}).describe(
-          'eBay BulkUpdateKeywordRequest.',
+          'eBay BulkUpdateKeywordRequest, such as {"requests": [{"keywordId": "123", "bid": {"currency": "USD", "value": "0.60"}}]}.',
         ),
       }),
     },
@@ -137,7 +137,7 @@ export function registerKeywordTools(
             'This path parameter specifies the unique eBay-assigned identifier of the ad campaign for which a keyword is being created.',
           ),
         createKeywordRequest: looseObject({}).describe(
-          'eBay CreateKeywordRequest.',
+          'eBay CreateKeywordRequest, such as {"adGroupId": "123", "keywordText": "red shoes", "matchType": "BROAD", "bid": {"currency": "USD", "value": "0.50"}}.',
         ),
       }),
     },
@@ -205,7 +205,7 @@ export function registerKeywordTools(
             'This path parameter specifies the unique identifier of the keyword being updated.',
           ),
         updateKeywordRequest: looseObject({}).describe(
-          'eBay UpdateKeywordRequest.',
+          'eBay UpdateKeywordRequest, such as {"bid": {"currency": "USD", "value": "0.60"}}.',
         ),
       }),
     },
@@ -238,7 +238,7 @@ export function registerNegativeKeywordTools(
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         bulkCreateNegativeKeywordRequest: looseObject({}).describe(
-          'eBay BulkCreateNegativeKeywordRequest.',
+          'eBay BulkCreateNegativeKeywordRequest. Required per keyword: campaignId, adGroupId, negativeKeywordText, negativeKeywordMatchType. Such as {"requests": [{"campaignId": "123", "adGroupId": "456", "negativeKeywordText": "used", "negativeKeywordMatchType": "EXACT"}]}.',
         ),
       }),
     },
@@ -264,7 +264,7 @@ export function registerNegativeKeywordTools(
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         bulkUpdateNegativeKeywordRequest: looseObject({}).describe(
-          'eBay BulkUpdateNegativeKeywordRequest.',
+          'eBay BulkUpdateNegativeKeywordRequest. Required per keyword: negativeKeywordId, negativeKeywordStatus. ARCHIVED cannot be undone. Such as {"requests": [{"negativeKeywordId": "123", "negativeKeywordStatus": "ARCHIVED"}]}.',
         ),
       }),
     },
@@ -346,7 +346,7 @@ export function registerNegativeKeywordTools(
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         createNegativeKeywordRequest: looseObject({}).describe(
-          'eBay CreateNegativeKeywordRequest.',
+          'eBay CreateNegativeKeywordRequest. Required: campaignId, adGroupId, negativeKeywordText, negativeKeywordMatchType. Such as {"campaignId": "123", "adGroupId": "456", "negativeKeywordText": "used", "negativeKeywordMatchType": "EXACT"}.',
         ),
       }),
     },
@@ -404,7 +404,7 @@ export function registerNegativeKeywordTools(
             'The unique identifier for the negative keyword. This value is returned in the Location response header from the createNegativeKeyword method.',
           ),
         updateNegativeKeywordRequest: looseObject({}).describe(
-          'eBay UpdateNegativeKeywordRequest.',
+          'eBay UpdateNegativeKeywordRequest. Required: negativeKeywordStatus. ARCHIVED cannot be undone. Such as {"negativeKeywordStatus": "ARCHIVED"}.',
         ),
       }),
     },

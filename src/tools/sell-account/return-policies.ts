@@ -4,6 +4,9 @@ import type { EbayClient } from '../../ebay/client.js';
 import { createToolReply } from '../tool-reply.js';
 import { ACCOUNT_API_PATH } from './request-parts.js';
 
+const RETURN_POLICY_DESCRIPTION =
+  'eBay ReturnPolicyRequest. If returnsAccepted is true, returnPeriod and returnShippingCostPayer are required. An update replaces the whole policy. Such as {"name": "30 days", "marketplaceId": "EBAY_US", "categoryTypes": [{"name": "ALL_EXCLUDING_MOTORS_VEHICLES"}], "returnsAccepted": true, "returnPeriod": {"value": 30, "unit": "DAY"}, "returnShippingCostPayer": "BUYER"}.';
+
 export function registerReturnPolicyTools(
   server: McpServer,
   client: EbayClient,
@@ -41,7 +44,7 @@ export function registerReturnPolicyTools(
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         returnPolicyRequest: looseObject({}).describe(
-          'eBay ReturnPolicyRequest.',
+          RETURN_POLICY_DESCRIPTION,
         ),
       }),
     },
@@ -99,7 +102,7 @@ export function registerReturnPolicyTools(
             'This path parameter specifies the ID of the return policy you want to update.',
           ),
         returnPolicyRequest: looseObject({}).describe(
-          'eBay ReturnPolicyRequest.',
+          RETURN_POLICY_DESCRIPTION,
         ),
       }),
     },

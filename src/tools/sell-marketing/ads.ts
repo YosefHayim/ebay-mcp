@@ -8,6 +8,12 @@ const fieldgroupsField = string()
   .optional()
   .describe('Set it to VIDEO to also get the video ad settings.');
 
+const BULK_CREATE_ADS_BY_INVENTORY_REFERENCE_DESCRIPTION =
+  'eBay BulkCreateAdsByInventoryReferenceRequest. Cost Per Sale needs bidPercentage. Such as {"requests": [{"inventoryReferenceId": "SKU-1", "inventoryReferenceType": "INVENTORY_ITEM", "bidPercentage": "5.0"}]}.';
+
+const BULK_CREATE_AD_DESCRIPTION =
+  'eBay BulkCreateAdRequest. Cost Per Sale needs bidPercentage. Such as {"requests": [{"listingId": "123456789012", "bidPercentage": "5.0"}]}.';
+
 export function registerAdTools(server: McpServer, client: EbayClient): void {
   /** @see https://developer.ebay.com/api-docs/sell/marketing/resources/ad/methods/bulkCreateAdsByInventoryReference */
   server.registerTool(
@@ -23,7 +29,7 @@ export function registerAdTools(server: McpServer, client: EbayClient): void {
             'This path parameter specifies the unique eBay-assigned identifier of the ad campaign for which to associated the ads being created.',
           ),
         bulkCreateAdsByInventoryReferenceRequest: looseObject({}).describe(
-          'eBay BulkCreateAdsByInventoryReferenceRequest.',
+          BULK_CREATE_ADS_BY_INVENTORY_REFERENCE_DESCRIPTION,
         ),
       }),
     },
@@ -55,7 +61,7 @@ export function registerAdTools(server: McpServer, client: EbayClient): void {
             'This path parameter specifies the unique eBay-assigned identifier of the ad campaign for which to associated the ads being created.',
           ),
         bulkCreateAdRequest: looseObject({}).describe(
-          'eBay BulkCreateAdRequest.',
+          BULK_CREATE_AD_DESCRIPTION,
         ),
       }),
     },
@@ -87,7 +93,7 @@ export function registerAdTools(server: McpServer, client: EbayClient): void {
             'This path parameter specifies the unique eBay-assigned identifier of the ad campaign for which to delete a set of ads.',
           ),
         bulkDeleteAdsByInventoryReferenceRequest: looseObject({}).describe(
-          'eBay BulkDeleteAdsByInventoryReferenceRequest.',
+          'eBay BulkDeleteAdsByInventoryReferenceRequest, such as {"requests": [{"inventoryReferenceId": "SKU-1", "inventoryReferenceType": "INVENTORY_ITEM"}]}.',
         ),
       }),
     },
@@ -119,7 +125,7 @@ export function registerAdTools(server: McpServer, client: EbayClient): void {
             'This path parameter specifies the eBay-assigned identifier of the ad campaign for which to delete a set of ads.',
           ),
         bulkDeleteAdRequest: looseObject({}).describe(
-          'eBay BulkDeleteAdRequest.',
+          'eBay BulkDeleteAdRequest, such as {"requests": [{"listingId": "123456789012"}]}.',
         ),
       }),
     },
@@ -151,7 +157,7 @@ export function registerAdTools(server: McpServer, client: EbayClient): void {
             'This path parameter specifies the unique eBay-assigned identifier of the ad campaign for which to update the bid percentage for a set of ads.',
           ),
         bulkCreateAdsByInventoryReferenceRequest: looseObject({}).describe(
-          'eBay BulkCreateAdsByInventoryReferenceRequest.',
+          BULK_CREATE_ADS_BY_INVENTORY_REFERENCE_DESCRIPTION,
         ),
       }),
     },
@@ -183,7 +189,7 @@ export function registerAdTools(server: McpServer, client: EbayClient): void {
             'This path parameter specifies the unique eBay-assigned identifier of the ad campaign for which to update the bid percentage for a set of ads.',
           ),
         bulkCreateAdRequest: looseObject({}).describe(
-          'eBay BulkCreateAdRequest.',
+          BULK_CREATE_AD_DESCRIPTION,
         ),
       }),
     },
@@ -215,7 +221,7 @@ export function registerAdTools(server: McpServer, client: EbayClient): void {
             'This path parameter specifies the unique eBay-assigned identifier of the ad campaign associated with the ad statuses being updated.',
           ),
         bulkUpdateAdStatusRequest: looseObject({}).describe(
-          'eBay BulkUpdateAdStatusRequest.',
+          'eBay BulkUpdateAdStatusRequest, such as {"requests": [{"adId": "123", "adStatus": "PAUSED"}]}.',
         ),
       }),
     },
@@ -247,7 +253,7 @@ export function registerAdTools(server: McpServer, client: EbayClient): void {
             'This path parameter specifies the unique eBay-assigned identifier of the ad campaign associated with the ads being updated.',
           ),
         bulkUpdateAdStatusByListingIdRequest: looseObject({}).describe(
-          'eBay BulkUpdateAdStatusByListingIdRequest.',
+          'eBay BulkUpdateAdStatusByListingIdRequest, such as {"requests": [{"listingId": "123456789012", "adStatus": "PAUSED"}]}.',
         ),
       }),
     },
@@ -343,7 +349,9 @@ export function registerAdTools(server: McpServer, client: EbayClient): void {
           .describe(
             'This path parameter specifies the unique eBay-assigned identifier of the ad campaign for which to associate the newly created ad.',
           ),
-        createAdRequest: looseObject({}).describe('eBay CreateAdRequest.'),
+        createAdRequest: looseObject({}).describe(
+          'eBay CreateAdRequest. Cost Per Sale needs bidPercentage; manual Cost Per Click needs adGroupId. Such as {"listingId": "123456789012", "bidPercentage": "5.0"}.',
+        ),
       }),
     },
     async function createAdByListingId({ campaignId, createAdRequest }) {
@@ -371,7 +379,7 @@ export function registerAdTools(server: McpServer, client: EbayClient): void {
             'This path parameter specifies the unique eBay-assigned identifier of the ad campaign for which to associate the newly created ads.',
           ),
         createAdsByInventoryReferenceRequest: looseObject({}).describe(
-          'eBay CreateAdsByInventoryReferenceRequest.',
+          'eBay CreateAdsByInventoryReferenceRequest. Cost Per Sale needs bidPercentage. Such as {"inventoryReferenceId": "SKU-1", "inventoryReferenceType": "INVENTORY_ITEM", "bidPercentage": "5.0"}.',
         ),
       }),
     },
@@ -469,7 +477,7 @@ export function registerAdTools(server: McpServer, client: EbayClient): void {
             'This path parameter specifies the unique eBay-assigned identifier of the ad campaign associated with the ads being deleted.',
           ),
         deleteAdsByInventoryReferenceRequest: looseObject({}).describe(
-          'eBay DeleteAdsByInventoryReferenceRequest.',
+          'eBay DeleteAdsByInventoryReferenceRequest, such as {"inventoryReferenceId": "SKU-1", "inventoryReferenceType": "INVENTORY_ITEM"}.',
         ),
       }),
     },
@@ -545,7 +553,7 @@ export function registerAdTools(server: McpServer, client: EbayClient): void {
             'This path parameter specifies the unique eBay-assigned identifier of the ad campaign associated with the ad being updated.',
           ),
         updateBidPercentageRequest: looseObject({}).describe(
-          'eBay UpdateBidPercentageRequest.',
+          'eBay UpdateBidPercentageRequest, such as {"bidPercentage": "5.0"}.',
         ),
       }),
     },

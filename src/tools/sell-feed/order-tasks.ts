@@ -78,7 +78,7 @@ export function registerOrderTaskTools(
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         createOrderTaskRequest: looseObject({}).describe(
-          'eBay CreateOrderTaskRequest.',
+          'eBay CreateOrderTaskRequest. Required: feedType, schemaVersion (1113 or higher, odd numbers), filterCriteria. Such as {"feedType": "LMS_ORDER_REPORT", "schemaVersion": "1113", "filterCriteria": {"creationDateRange": {"from": "2026-01-01T00:00:00.000Z"}}}.',
         ),
       }),
     },

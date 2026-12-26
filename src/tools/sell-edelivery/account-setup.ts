@@ -37,7 +37,9 @@ export function registerAddressPreferenceTools(
       inputSchema: object({
         createAddressPreferenceRequest: looseObject({})
           .optional()
-          .describe('eBay CreateAddressPreferenceRequest.'),
+          .describe(
+            'eBay CreateAddressPreferenceRequest. Required: shipFromAddress with every field shown; district, city and province are eDIS codes. Such as {"shipFromAddress": {"type": "SHIP_FROM_ADDRESS", "name": "Warehouse", "contact": "Jane Doe", "company": "Example Ltd", "phone": "13800000000", "street1": "1 Example Road", "district": "<code>", "city": "<code>", "province": "<code>", "postcode": "518000", "countryCode": "CN"}}.',
+          ),
       }),
     },
     async function createAddressPreference({ createAddressPreferenceRequest }) {
@@ -157,7 +159,9 @@ export function registerConsignPreferenceTools(
       inputSchema: object({
         createConsignPreferenceRequest: looseObject({})
           .optional()
-          .describe('eBay CreateConsignPreferenceRequest.'),
+          .describe(
+            'eBay CreateConsignPreferenceRequest. Required: consignAddress with consignPreferenceName, type. DROP_OFF needs dropoffSiteId; PICK_UP needs pickupAddress and pickupTime. Such as {"consignAddress": {"consignPreferenceName": "My drop-off", "type": "DROP_OFF", "dropoffSiteId": "<site ID>"}}.',
+          ),
       }),
     },
     async function createConsignPreference({ createConsignPreferenceRequest }) {

@@ -140,6 +140,41 @@ describe('eBay MCP server', () => {
     expect(toolsWithoutRealDescription).toEqual([]);
   });
 
+  test('tells the AI what to send in every field, not only the name of an eBay type', async () => {
+    const connection = await connectToEbayServer(EVERY_TOOL);
+
+    const listReply = await connection.sendMcpRequest('tools/list', {});
+
+    const { tools } = (
+      listReply as {
+        result: {
+          tools: {
+            name: string;
+            inputSchema: {
+              properties?: Record<string, { description?: string }>;
+            };
+          }[];
+        };
+      }
+    ).result;
+    const fieldsWithOnlyTypeName: string[] = [];
+
+    for (const tool of tools) {
+      const toolFields = Object.entries(tool.inputSchema.properties ?? {});
+
+      for (const [fieldName, { description = '' }] of toolFields) {
+        const descriptionWords = description.split(' ');
+
+        // Such as "eBay PaymentPolicyRequest.", which leaves the AI to guess the fields.
+        if (descriptionWords[0] == 'eBay' && descriptionWords.length == 2) {
+          fieldsWithOnlyTypeName.push(`${tool.name}: ${fieldName}`);
+        }
+      }
+    }
+
+    expect(fieldsWithOnlyTypeName).toEqual([]);
+  });
+
   test('lists only the tools of the chosen families', async () => {
     const connection = await connectToEbayServer({
       toolFamilies: pickToolFamilies(['sell-inventory']),

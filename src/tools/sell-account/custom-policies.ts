@@ -43,7 +43,7 @@ export function registerCustomPolicyTools(
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         customPolicyCreateRequest: looseObject({}).describe(
-          'eBay CustomPolicyCreateRequest.',
+          'eBay CustomPolicyCreateRequest, such as {"name": "Takeback", "label": "Takeback terms", "description": "We take back old devices.", "policyType": "TAKE_BACK"}.',
         ),
       }),
     },
@@ -101,7 +101,7 @@ export function registerCustomPolicyTools(
             'This path parameter is the unique identifier of the custom policy to update.',
           ),
         customPolicyRequest: looseObject({}).describe(
-          'eBay CustomPolicyRequest.',
+          'eBay CustomPolicyRequest. This overwrites name, label and description, so send all three. Such as {"name": "Takeback", "label": "Takeback terms", "description": "We take back old devices."}.',
         ),
       }),
     },

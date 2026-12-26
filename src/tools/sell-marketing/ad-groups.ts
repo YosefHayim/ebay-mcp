@@ -63,7 +63,7 @@ export function registerAdGroupTools(
             'This path parameter specifies the unique eBay-assigned identifier of the ad campaign to associate with the ad group being created.',
           ),
         createAdGroupRequest: looseObject({}).describe(
-          'eBay CreateAdGroupRequest.',
+          'eBay CreateAdGroupRequest, such as {"name": "Shoes", "defaultBid": {"currency": "USD", "value": "0.50"}}.',
         ),
       }),
     },
@@ -131,7 +131,7 @@ export function registerAdGroupTools(
             'This path parameter specifies the unique eBay-assigned identifier of the ad campaign for which the ad group is being updated.',
           ),
         updateAdGroupRequest: looseObject({}).describe(
-          'eBay UpdateAdGroupRequest.',
+          'eBay UpdateAdGroupRequest, such as {"adGroupStatus": "PAUSED"}.',
         ),
       }),
     },
@@ -169,7 +169,7 @@ export function registerAdGroupTools(
             'This path parameter specifies the unique eBay-assigned identifier of the ad campaign associated with the keywords for which bid suggestions will be provided.',
           ),
         targetedBidRequest: looseObject({}).describe(
-          'eBay TargetedBidRequest.',
+          'eBay TargetedBidRequest, such as {"keywords": [{"keywordText": "red shoes", "matchType": "BROAD"}]}.',
         ),
       }),
     },
@@ -204,7 +204,9 @@ export function registerAdGroupTools(
           ),
         targetedKeywordRequest: looseObject({})
           .optional()
-          .describe('eBay TargetedKeywordRequest.'),
+          .describe(
+            'eBay TargetedKeywordRequest, such as {"listingIds": ["123456789012"], "matchType": "BROAD"}.',
+          ),
       }),
     },
     async function suggestKeywords({
