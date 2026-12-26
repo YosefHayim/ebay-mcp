@@ -149,7 +149,7 @@
       }
     },
     {
-      "includes": ["src/tools/*-tools.ts"],
+      "includes": ["src/tools/**/*.ts"],
       "linter": {
         "rules": {
           "complexity": {
