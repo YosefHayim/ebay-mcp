@@ -140,7 +140,7 @@ Every change has its own tool, so your client can ask before it runs:
 
 A refund, a cancelled order and a sale marked as paid cannot be undone, so check each one before your client runs it. Classified ad leads (`sell-leads`) are read with the older REST API and are Limited Release.
 
-Each GraphQL API needs its own permission in your sign-in, such as `sell.listing`, `sell.offer` or `sell.return.read`. When eBay answers "Insufficient permissions", set `EBAY_OAUTH_SCOPES` to every scope your app has on the Developer Portal, including the missing one, and run `login` again.
+Each GraphQL API needs its own permission in your sign-in, such as `sell.listing`, `sell.offer` or `sell.return.read`. `login` does not ask for the newer ones by default: `sell.return.preference` for return rules, `sell.order` and `sell.commitment` for tags, and `buy.watchlist` for the watch list. The tools that load only when named need `buy.commitment`, `buy.offer` or `buy.purchase.quote`. When eBay answers "Insufficient permissions", set `EBAY_OAUTH_SCOPES` to every scope your app has on the Developer Portal, including the missing one, and run `login` again.
 
 ### Buy tools
 

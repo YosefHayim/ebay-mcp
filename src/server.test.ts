@@ -87,6 +87,7 @@ describe('eBay MCP server', () => {
     expect(toolNames).not.toContain('ebay_place_order');
     expect(toolNames).not.toContain('ebay_commit_to_purchase');
     expect(toolNames).not.toContain('ebay_make_offer');
+    expect(toolNames).not.toContain('ebay_request_purchase_quote');
     // These return a private key or a client secret into the chat, so they also load only when named.
     expect(toolNames).not.toContain('ebay_create_signing_key');
     expect(toolNames).not.toContain('ebay_register_client');
