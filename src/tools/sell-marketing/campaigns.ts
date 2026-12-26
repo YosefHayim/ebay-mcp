@@ -80,6 +80,11 @@ export function registerCampaignTools(
           .describe(
             'This query parameter specifies the maximum number of campaigns to return on a page in the paginated response.',
           ),
+        marketplaceId: string()
+          .optional()
+          .describe(
+            'Return only the campaigns of this eBay marketplace, such as EBAY_US.',
+          ),
         offset: string()
           .optional()
           .describe(
@@ -100,6 +105,7 @@ export function registerCampaignTools(
       endDateRange,
       fundingStrategy,
       limit,
+      marketplaceId,
       offset,
       startDateRange,
     }) {
@@ -115,6 +121,7 @@ export function registerCampaignTools(
           end_date_range: endDateRange,
           funding_strategy: fundingStrategy,
           limit,
+          marketplace_id: marketplaceId,
           offset,
           start_date_range: startDateRange,
         },

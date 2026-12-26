@@ -4,6 +4,10 @@ import type { EbayClient } from '../../ebay/client.js';
 import { createToolReply } from '../tool-reply.js';
 import { MARKETING_API_PATH } from './request-parts.js';
 
+const fieldgroupsField = string()
+  .optional()
+  .describe('Set it to VIDEO to also get the video ad settings.');
+
 export function registerAdTools(server: McpServer, client: EbayClient): void {
   /** @see https://developer.ebay.com/api-docs/sell/marketing/resources/ad/methods/bulkCreateAdsByInventoryReference */
   server.registerTool(
@@ -284,6 +288,7 @@ export function registerAdTools(server: McpServer, client: EbayClient): void {
           .describe(
             'This path parameter specifies the unique eBay-assigned identifier of the ad campaign associated with the ads being retrieved.',
           ),
+        fieldgroups: fieldgroupsField,
         limit: string()
           .optional()
           .describe(
@@ -303,6 +308,7 @@ export function registerAdTools(server: McpServer, client: EbayClient): void {
       adGroupIds,
       adStatus,
       campaignId,
+      fieldgroups,
       limit,
       listingIds,
       offset,
@@ -314,6 +320,7 @@ export function registerAdTools(server: McpServer, client: EbayClient): void {
         query: {
           ad_group_ids: adGroupIds,
           ad_status: adStatus,
+          fieldgroups,
           limit,
           listing_ids: listingIds,
           offset,
@@ -400,13 +407,15 @@ export function registerAdTools(server: McpServer, client: EbayClient): void {
           .describe(
             'This path parameter specifies the unique eBay-assigned identifier of the ad campaign associated with the ad being retrieved.',
           ),
+        fieldgroups: fieldgroupsField,
       }),
     },
-    async function getAd({ adId, campaignId }) {
+    async function getAd({ adId, campaignId, fieldgroups }) {
       const ebayReply = await client.sendRequest({
         method: 'GET',
         path: `${MARKETING_API_PATH}/ad_campaign/${encodeURIComponent(campaignId)}/ad/${encodeURIComponent(adId)}`,
         tokenKind: 'user',
+        query: { fieldgroups },
       });
       return createToolReply(ebayReply);
     },

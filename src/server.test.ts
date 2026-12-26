@@ -1,113 +1,20 @@
-import {
-  InMemoryTransport,
-  LATEST_PROTOCOL_VERSION,
-  type JSONRPCMessage,
-} from '@modelcontextprotocol/server';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
-import { EbayClient } from './ebay/client.js';
-import type { EbayCredentials } from './environment.js';
-import { createEbayMcpServer, type ToolSelection } from './server.js';
+import { CHECKOUT_CALLS } from './testing/checkout-calls.js';
+import {
+  connectToEbayServer,
+  credentials,
+  EVERY_DEFAULT_TOOL,
+  EVERY_TOOL,
+  type McpConnection,
+  stubEbayFetch,
+} from './testing/mcp-connection.js';
+import { SELLER_REST_CALLS } from './testing/seller-rest-calls.js';
 import { listOperations, SELLER_ACTIONS } from './testing/seller-actions.js';
 import { pickToolFamilies } from './tools/tool-families.js';
-
-const credentials: EbayCredentials = {
-  clientId: 'client-id',
-  clientSecret: 'client-secret',
-  site: 'sandbox',
-  refreshToken: 'refresh-token',
-  marketplaceId: 'EBAY_US',
-  contentLanguage: 'en-US',
-  buyerLocation: null,
-};
-
-const EVERY_TOOL: ToolSelection = {
-  toolFamilies: pickToolFamilies(null),
-  isReadOnly: false,
-};
-
-const EVERY_TOOL_WITH_BUYING: ToolSelection = {
-  toolFamilies: pickToolFamilies(['all', 'buy-order', 'buy-offer']),
-  isReadOnly: false,
-};
-
-interface McpConnection {
-  sendMcpRequest: (
-    method: string,
-    fields: Record<string, unknown>,
-  ) => Promise<unknown>;
-}
-
-async function connectToEbayServer(
-  toolSelection: ToolSelection = EVERY_TOOL,
-  ebayCredentials: EbayCredentials = credentials,
-): Promise<McpConnection> {
-  const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
-  const pendingReplies = new Map<
-    string | number,
-    (reply: JSONRPCMessage) => void
-  >();
-  let nextRequestId = 1;
-
-  clientSide.onmessage = function deliverReply(reply) {
-    const isRequestReply = 'id' in reply;
-
-    if (!isRequestReply) {
-      return;
-    }
-
-    const replyId = reply.id;
-    const hasReplyId = replyId != null;
-
-    if (hasReplyId) {
-      pendingReplies.get(replyId)?.(reply);
-    }
-  };
-
-  const server = createEbayMcpServer(
-    new EbayClient(ebayCredentials),
-    toolSelection,
-  );
-  await server.connect(serverSide);
-  await clientSide.start();
-
-  async function sendMcpRequest(
-    method: string,
-    fields: Record<string, unknown>,
-  ) {
-    const requestId = nextRequestId;
-    nextRequestId += 1;
-
-    const replyArrived = new Promise<JSONRPCMessage>(
-      function waitForReply(resolveReply) {
-        pendingReplies.set(requestId, resolveReply);
-      },
-    );
-
-    await clientSide.send({
-      jsonrpc: '2.0',
-      id: requestId,
-      method,
-      params: fields,
-    });
-    return replyArrived;
-  }
-
-  await sendMcpRequest('initialize', {
-    protocolVersion: LATEST_PROTOCOL_VERSION,
-    capabilities: {},
-    clientInfo: { name: 'test', version: '1.0.0' },
-  });
-  await clientSide.send({
-    jsonrpc: '2.0',
-    method: 'notifications/initialized',
-  });
-
-  return { sendMcpRequest };
-}
 
 async function listToolNames(connection: McpConnection): Promise<string[]> {
   const listReply = await connection.sendMcpRequest('tools/list', {});
@@ -117,31 +24,6 @@ async function listToolNames(connection: McpConnection): Promise<string[]> {
   return tools.map(function pickToolName(tool) {
     return tool.name;
   });
-}
-
-function stubEbayFetch(ebayDocument: unknown): Request[] {
-  const calls: Request[] = [];
-
-  function replyToFetch(
-    requestUrl: RequestInfo | URL,
-    fetchSettings?: RequestInit,
-  ): Promise<Response> {
-    const request = new Request(requestUrl, fetchSettings);
-    calls.push(request);
-
-    const isTokenCall = request.url.endsWith('/identity/v1/oauth2/token');
-
-    if (isTokenCall) {
-      return Promise.resolve(
-        Response.json({ access_token: 'user-token', expires_in: 7200 }),
-      );
-    }
-
-    return Promise.resolve(Response.json(ebayDocument));
-  }
-
-  vi.stubGlobal('fetch', replyToFetch);
-  return calls;
 }
 
 function stubTradingFetch(replyXml: string): Request[] {
@@ -177,7 +59,7 @@ describe('eBay MCP server', () => {
     vi.unstubAllEnvs();
   });
 
-  test('lists ping and the 435 default eBay tools once each', async () => {
+  test('lists ping and the 444 default eBay tools once each', async () => {
     const connection = await connectToEbayServer();
 
     const listReply = await connection.sendMcpRequest('tools/list', {});
@@ -187,8 +69,8 @@ describe('eBay MCP server', () => {
     const toolNames = tools.map(function pickToolName(tool) {
       return tool.name;
     });
-    expect(toolNames).toHaveLength(436);
-    expect(new Set(toolNames).size).toBe(436);
+    expect(toolNames).toHaveLength(445);
+    expect(new Set(toolNames).size).toBe(445);
     expect(toolNames).toContain('ebay_catalog_search');
     expect(toolNames).toContain('ebay_get_item_feed');
     // Buying and bidding load only when EBAY_MCP_TOOLS names them.
@@ -201,13 +83,14 @@ describe('eBay MCP server', () => {
     expect(toolNames).toContain('ebay_metadata_get_return_policies');
     expect(toolNames).toContain('ebay_search');
     expect(toolNames).toContain('ebay_get_item');
-    // These returned a private key or a client secret into the chat.
+    expect(toolNames).not.toContain('ebay_place_order');
+    // These return a private key or a client secret into the chat, so they also load only when named.
     expect(toolNames).not.toContain('ebay_create_signing_key');
     expect(toolNames).not.toContain('ebay_register_client');
   });
 
   test('describes every tool in its own words, so the AI can tell them apart', async () => {
-    const connection = await connectToEbayServer(EVERY_TOOL_WITH_BUYING);
+    const connection = await connectToEbayServer(EVERY_TOOL);
 
     const listReply = await connection.sendMcpRequest('tools/list', {});
 
@@ -884,7 +767,7 @@ describe('eBay MCP server', () => {
       toolName: 'ebay_get_merchandised_products',
       toolArguments: { categoryId: '9355', metricName: 'BEST_SELLING' },
       expectedCall:
-        'GET https://api.sandbox.ebay.com/buy/marketing/v1_beta/merchandised_product?category_id=9355&metric_name=BEST_SELLING',
+        'GET https://api.sandbox.ebay.com/buy/marketing/v1/merchandised_product?category_id=9355&metric_name=BEST_SELLING',
       expectedDocument: null,
       expectedTokenForm:
         'grant_type=client_credentials&scope=https%3A%2F%2Fapi.ebay.com%2Foauth%2Fapi_scope%2Fbuy.marketing',
@@ -1102,7 +985,7 @@ describe('eBay MCP server', () => {
     expectedTokenForm,
   }) => {
     const calls = stubEbayFetch({});
-    const connection = await connectToEbayServer(EVERY_TOOL_WITH_BUYING);
+    const connection = await connectToEbayServer(EVERY_TOOL);
 
     const callReply = await connection.sendMcpRequest('tools/call', {
       name: toolName,
@@ -1121,19 +1004,68 @@ describe('eBay MCP server', () => {
     }
   });
 
-  test('lists the buying tools only when EBAY_MCP_TOOLS names them', async () => {
-    const connection = await connectToEbayServer(EVERY_TOOL_WITH_BUYING);
+  test('lists the buying and secret key tools only when EBAY_MCP_TOOLS names them', async () => {
+    const connection = await connectToEbayServer(EVERY_TOOL);
 
     const toolNames = await listToolNames(connection);
 
-    expect(toolNames).toHaveLength(446);
+    expect(toolNames).toHaveLength(467);
+    expect(new Set(toolNames).size).toBe(467);
     expect(toolNames).toContain('ebay_place_proxy_bid');
     expect(toolNames).toContain('ebay_initiate_guest_checkout_session');
+    expect(toolNames).toContain('ebay_place_order');
+    expect(toolNames).toContain('ebay_create_signing_key');
+    expect(toolNames).toContain('ebay_register_client');
+  });
+
+  test.each([
+    ...CHECKOUT_CALLS,
+    ...SELLER_REST_CALLS,
+  ])('sends $toolName as eBay describes it', async ({
+    toolName,
+    toolArguments,
+    sentCall,
+    sentDocument,
+  }) => {
+    const calls = stubEbayFetch({});
+    const connection = await connectToEbayServer(EVERY_TOOL);
+
+    const callReply = await connection.sendMcpRequest('tools/call', {
+      name: toolName,
+      arguments: toolArguments,
+    });
+
+    const [, ebayCall] = calls;
+    expect(callReply).not.toMatchObject({ result: { isError: true } });
+    expect(`${ebayCall?.method} ${ebayCall?.url}`).toBe(sentCall);
+
+    const sentText = await ebayCall?.text();
+
+    if (sentDocument == null) {
+      expect(sentText).toBe('');
+    } else {
+      expect(JSON.parse(sentText ?? '')).toEqual(sentDocument);
+    }
+  });
+
+  test('asks for its own scope when it looks for similar items', async () => {
+    const calls = stubEbayFetch({});
+    const connection = await connectToEbayServer();
+
+    await connection.sendMcpRequest('tools/call', {
+      name: 'ebay_get_similar_items',
+      arguments: { itemId: '110123456789' },
+    });
+
+    const [tokenCall] = calls;
+    expect(await tokenCall?.text()).toBe(
+      'grant_type=client_credentials&scope=https%3A%2F%2Fapi.ebay.com%2Foauth%2Fapi_scope%2Fbuy.marketing.similaritems',
+    );
   });
 
   test('hides bidding and checkout changes in read-only mode even when named', async () => {
     const connection = await connectToEbayServer({
-      toolFamilies: pickToolFamilies(['buy-order', 'buy-offer']),
+      ...EVERY_TOOL,
       isReadOnly: true,
     });
 
@@ -1144,10 +1076,19 @@ describe('eBay MCP server', () => {
     expect(toolNames).not.toContain('ebay_place_proxy_bid');
     expect(toolNames).not.toContain('ebay_initiate_guest_checkout_session');
     expect(toolNames).not.toContain('ebay_update_guest_quantity');
+    expect(toolNames).not.toContain('ebay_initiate_checkout_session');
+    expect(toolNames).not.toContain('ebay_place_order');
+    expect(toolNames).not.toContain('ebay_create_signing_key');
+    expect(toolNames).not.toContain('ebay_register_client');
   });
 
-  test('marks a proxy bid as destructive', async () => {
-    const connection = await connectToEbayServer(EVERY_TOOL_WITH_BUYING);
+  test.each([
+    'ebay_place_proxy_bid',
+    'ebay_place_order',
+    'ebay_activate_promotion',
+    'ebay_report_vero_violations',
+  ])('marks %s as destructive, so a client can ask first', async (toolName) => {
+    const connection = await connectToEbayServer(EVERY_TOOL);
 
     const listReply = await connection.sendMcpRequest('tools/list', {});
 
@@ -1156,10 +1097,10 @@ describe('eBay MCP server', () => {
         result: { tools: { name: string; annotations?: unknown }[] };
       }
     ).result;
-    const bidTool = tools.find(function isPlaceProxyBid(tool) {
-      return tool.name == 'ebay_place_proxy_bid';
+    const bindingTool = tools.find(function isBindingTool(tool) {
+      return tool.name == toolName;
     });
-    expect(bidTool?.annotations).toEqual({
+    expect(bindingTool?.annotations).toEqual({
       readOnlyHint: false,
       destructiveHint: true,
     });
@@ -1214,7 +1155,7 @@ describe('eBay MCP server', () => {
     'ebay_get_item',
   ])('sends EBAY_BUYER_LOCATION with %s', async (toolName) => {
     const calls = stubEbayFetch({});
-    const connection = await connectToEbayServer(EVERY_TOOL, {
+    const connection = await connectToEbayServer(EVERY_DEFAULT_TOOL, {
       ...credentials,
       buyerLocation: 'country=US,zip=19406',
     });
