@@ -6,7 +6,8 @@ import { registerDeveloperAnalyticsTools } from './developer-analytics.js';
 import { registerDeveloperKeyManagementTools } from './developer-key-management.js';
 import { registerSellInventoryTools } from './sell-inventory/index.js';
 import { registerSellInventoryMappingTools } from './sell-inventory-mapping.js';
-import { registerSellListingTools } from './sell-listing.js';
+import { registerSellListingTools } from './sell-listing/index.js';
+import { registerSellOfferTools } from './sell-offer.js';
 import { registerSellFeedTools } from './sell-feed/index.js';
 import { registerCommerceMediaTools } from './commerce-media.js';
 import { registerSellStoresTools } from './sell-stores.js';
@@ -64,6 +65,7 @@ const TOOL_FAMILIES: ToolFamily[] = [
     registerTools: registerSellInventoryMappingTools,
   },
   { familyName: 'sell-listing', registerTools: registerSellListingTools },
+  { familyName: 'sell-offer', registerTools: registerSellOfferTools },
   { familyName: 'sell-feed', registerTools: registerSellFeedTools },
   { familyName: 'commerce-media', registerTools: registerCommerceMediaTools },
   { familyName: 'sell-stores', registerTools: registerSellStoresTools },
