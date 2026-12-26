@@ -610,13 +610,11 @@ describe('eBay MCP server', () => {
     });
   });
 
-  test('refuses to keep the whole item price in a refund before calling eBay', async () => {
-    const calls = stubEbayFetch({});
-    const connection = await connectToEbayServer();
-
-    const reply = await connection.sendMcpRequest('tools/call', {
-      name: 'ebay_process_return_refund',
-      arguments: {
+  test.each([
+    {
+      refusal: 'to keep the whole item price in a refund',
+      toolName: 'ebay_process_return_refund',
+      toolArguments: {
         returnId: '50',
         returnLineItemRefundWithholdings: [
           {
@@ -627,6 +625,61 @@ describe('eBay MCP server', () => {
           },
         ],
       },
+    },
+    {
+      refusal: 'to offer the whole item price as a partial refund',
+      toolName: 'ebay_propose_keep_item_with_partial_refund',
+      toolArguments: {
+        returnId: '50',
+        keepItemPartialRefundTerms: [
+          {
+            returnLineItemId: '51',
+            itemPriceRefundPercentage: 100,
+            itemShippingPriceWaived: false,
+          },
+        ],
+      },
+    },
+    {
+      refusal: 'a combined invoice for one sale',
+      toolName: 'ebay_create_purchase_quote',
+      toolArguments: {
+        lineItems: [{ itemCommitmentId: '05-1' }],
+        logisticsOptions: {},
+      },
+    },
+    {
+      refusal: 'to cut a combined invoice down to one sale',
+      toolName: 'ebay_bulk_update_purchase_quotes',
+      toolArguments: {
+        updates: [
+          {
+            purchaseQuoteId: '18-1',
+            lineItems: [{ itemCommitmentId: '05-1' }],
+          },
+        ],
+      },
+    },
+    {
+      refusal: 'to mark more than 100 orders as paid at once',
+      toolName: 'ebay_mark_orders_paid',
+      toolArguments: { orderIds: new Array(101).fill('12-1') },
+    },
+    {
+      refusal: 'a private note over 255 characters',
+      toolName: 'ebay_create_or_replace_user_note',
+      toolArguments: { itemId: '110', userNote: 'x'.repeat(256) },
+    },
+  ])('refuses $refusal before calling eBay', async ({
+    toolName,
+    toolArguments,
+  }) => {
+    const calls = stubEbayFetch({});
+    const connection = await connectToEbayServer();
+
+    const reply = await connection.sendMcpRequest('tools/call', {
+      name: toolName,
+      arguments: toolArguments,
     });
 
     expect(reply).toMatchObject({ result: { isError: true } });

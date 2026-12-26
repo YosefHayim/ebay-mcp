@@ -193,7 +193,7 @@ export function registerSellCancellationTools(
     'ebay_create_item_commitment_cancellation',
     {
       description:
-        'Cancels a sale the buyer has not paid for yet, called an item commitment. Needs the sell.cancellation scope.',
+        'Cancels a sale the buyer has not paid for yet, called an item commitment. It cannot be undone, so ask the seller first. Needs the sell.cancellation scope.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         itemCommitmentId: string()
@@ -225,7 +225,7 @@ export function registerSellCancellationTools(
     'ebay_create_purchase_quote_cancellation',
     {
       description:
-        'Cancels a combined invoice, called a purchase quote, together with every unpaid sale in it. Needs the sell.cancellation scope.',
+        'Cancels a combined invoice, called a purchase quote, together with every unpaid sale in it. It cannot be undone, so ask the seller first. Needs the sell.cancellation scope.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         purchaseQuoteId: string()

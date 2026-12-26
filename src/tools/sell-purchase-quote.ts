@@ -43,10 +43,14 @@ const unpaidSalesField = array(
         'One unpaid sale, from itemCommitments in ebay_run_graphql_query.',
       ),
   }),
-).describe('The unpaid sales in the invoice, all from the same buyer.');
+)
+  .min(2)
+  .describe(
+    'Every unpaid sale in the invoice: two or more, all from the same buyer.',
+  );
 
 const logisticsOptionsField = looseObject({}).describe(
-  'Shipping and pickup choices for the buyer. Example: {"shipping": [{"shippingServiceCode": "USPSParcel", "cost": {"value": "12.99", "currency": "USD"}}]}. pickup entries take displayName and cost.',
+  'Shipping or pickup choices for the buyer: eBay refuses both together. Example: {"shipping": [{"shippingServiceCode": "USPSParcel", "cost": {"value": "12.99", "currency": "USD"}}]} or {"pickup": [{"displayName": "Shop", "cost": {"value": "0.00", "currency": "USD"}}]}.',
 );
 
 const quoteFields = {
@@ -77,7 +81,7 @@ export function registerSellPurchaseQuoteTools(
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         ...quoteFields,
-        lineItems: unpaidSalesField.min(2),
+        lineItems: unpaidSalesField,
         logisticsOptions: logisticsOptionsField,
       }),
     },
@@ -97,7 +101,7 @@ export function registerSellPurchaseQuoteTools(
     'ebay_bulk_update_purchase_quotes',
     {
       description:
-        'Changes up to 100 combined invoices before the buyers pay. Lists replace the old ones in full. eBay may refuse some of them: check failures. Needs the sell.purchase.quote scope.',
+        'Changes up to 100 combined invoices before the buyers pay. Lists replace the old ones in full, so a sale left out of lineItems leaves the invoice. eBay may refuse some of them: check failures. Needs the sell.purchase.quote scope.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         updates: array(

@@ -134,8 +134,12 @@ export function registerSellReturnTools(
       inputSchema: object({
         returnId: returnIdField,
         approvalNote: string()
+          .min(1)
+          .max(500)
           .optional()
-          .describe('A note the buyer sees with the approval.'),
+          .describe(
+            'A note the buyer sees with the approval, up to 500 characters.',
+          ),
       }),
     },
     async function approveReturn({ returnId, approvalNote }) {
@@ -159,8 +163,12 @@ export function registerSellReturnTools(
       inputSchema: object({
         returnId: returnIdField,
         declinationNote: string()
+          .min(1)
+          .max(500)
           .optional()
-          .describe('A note the buyer sees with the refusal.'),
+          .describe(
+            'A note the buyer sees with the refusal, up to 500 characters.',
+          ),
       }),
     },
     async function declineReturn({ returnId, declinationNote }) {
@@ -267,8 +275,11 @@ export function registerSellReturnTools(
       inputSchema: object({
         returnId: returnIdField,
         rmaNumber: string()
+          .max(100)
           .optional()
-          .describe('The RMA number the buyer puts in the package.'),
+          .describe(
+            'The RMA number the buyer puts in the package, up to 100 characters.',
+          ),
         rmaRequirementWaived: boolean().describe(
           'True when this return needs no RMA number.',
         ),

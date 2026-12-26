@@ -31,7 +31,7 @@ export function registerSellLeadsTools(
     'ebay_get_all_classified_leads',
     {
       description:
-        "Returns buyers who asked about any of the seller's active classified ads, with their contact details. Limited Release: eBay opens it only to apps it approves.",
+        "Returns buyers who asked about any of the seller's active classified ads, with their contact details. Limited Release: the app needs the sell.leads scope, which eBay grants only after approval.",
       annotations: { readOnlyHint: true },
       inputSchema: object(leadFilterFields),
     },
@@ -53,7 +53,7 @@ export function registerSellLeadsTools(
     'ebay_get_classified_leads_by_item_id',
     {
       description:
-        'Returns buyers who asked about one classified ad, with their contact details. Limited Release: eBay opens it only to apps it approves.',
+        'Returns buyers who asked about one classified ad, with their contact details. Limited Release: the app needs the sell.leads scope, which eBay grants only after approval.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         itemId: string()

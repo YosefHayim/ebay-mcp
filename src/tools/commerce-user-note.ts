@@ -45,7 +45,10 @@ export function registerCommerceUserNoteTools(
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         ...noteTargetFields,
-        userNote: string().min(1).describe('The text of the note.'),
+        userNote: string()
+          .min(1)
+          .max(255)
+          .describe('The text of the note, up to 255 characters.'),
       }),
     },
     async function createOrReplaceUserNote({
