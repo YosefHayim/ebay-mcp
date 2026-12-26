@@ -585,14 +585,17 @@ describe('eBay MCP server', () => {
     expect(toolNames).toContain('ebay_run_graphql_query');
   });
 
-  test('only checks a listing change when asked to, even when the changes say to do it', async () => {
+  test.each([
+    ['ebay_update_listing', 'updateListing'],
+    ['ebay_relist_listing', 'relistListing'],
+  ])('%s only checks when asked to, even when the changes say to do it', async (toolName, operationName) => {
     const calls = stubEbayFetch({
-      data: { updateListing: { __typename: 'UpdateListingValidationSuccess' } },
+      data: { [operationName]: { __typename: 'ValidationSuccess' } },
     });
     const connection = await connectToEbayServer();
 
     await connection.sendMcpRequest('tools/call', {
-      name: 'ebay_update_listing',
+      name: toolName,
       arguments: {
         listingId: '110',
         marketplace: 'EBAY_US',
@@ -601,10 +604,29 @@ describe('eBay MCP server', () => {
       },
     });
 
-    const [, updateCall] = calls;
-    expect(await updateCall?.json()).toMatchObject({
+    const [, listingCall] = calls;
+    expect(await listingCall?.json()).toMatchObject({
       variables: { input: { options: { operationMode: 'VALIDATE' } } },
     });
+  });
+
+  test('tells the seller which price changes eBay refused and why', async () => {
+    stubEbayFetch({
+      data: {
+        bulkUpdateInventory: {
+          __typename: 'BulkUpdateInventoryPartialFailure',
+          failures: [{ errorMessage: 'This listing has ended' }],
+        },
+      },
+    });
+    const connection = await connectToEbayServer();
+
+    const reply = await connection.sendMcpRequest('tools/call', {
+      name: 'ebay_bulk_update_inventory',
+      arguments: { inventoryUpdates: [{ listingId: '1', fixedPrice: '9.99' }] },
+    });
+
+    expect(JSON.stringify(reply)).toContain('This listing has ended');
   });
 
   test('refuses a price change for more than 4 items before calling eBay', async () => {
