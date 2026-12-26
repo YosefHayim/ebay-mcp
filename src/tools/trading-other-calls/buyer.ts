@@ -93,10 +93,10 @@ export function registerTradingBuyerTools(
 
   /** @see https://developer.ebay.com/devzone/xml/docs/reference/ebay/AddToWatchList.html */
   server.registerTool(
-    'ebay_add_to_watch_list',
+    'ebay_trading_add_to_watch_list',
     {
       description:
-        "Adds running listings to the user's Watch List. Give itemIds or variationKeys, not both. Uses the Trading call AddToWatchList.",
+        "Adds running listings to the user's Watch List. Give itemIds or variationKeys, not both. Prefer ebay_add_to_watch_list. Uses the Trading call AddToWatchList.",
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         itemIds: array(string())
@@ -117,10 +117,10 @@ export function registerTradingBuyerTools(
 
   /** @see https://developer.ebay.com/devzone/xml/docs/reference/ebay/RemoveFromWatchList.html */
   server.registerTool(
-    'ebay_remove_from_watch_list',
+    'ebay_trading_remove_from_watch_list',
     {
       description:
-        "Removes items from the user's Watch List. Give only one of itemIds, variationKeys or removeAllItems. removeAllItems empties the list and cannot be undone; ask the user first. Uses the Trading call RemoveFromWatchList.",
+        "Removes items from the user's Watch List. Give only one of itemIds, variationKeys or removeAllItems. removeAllItems empties the list and cannot be undone; ask the user first. Prefer ebay_remove_from_watch_list. Uses the Trading call RemoveFromWatchList.",
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         itemIds: array(string())

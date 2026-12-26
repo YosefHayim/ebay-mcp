@@ -7,6 +7,11 @@ import { createToolReply } from './tool-reply.js';
 const sessionIdField = string().describe(
   'The session ID that ebay_get_session_id returned.',
 );
+const authTokenField = string()
+  .min(1)
+  .describe(
+    "Secret. The older Auth'n'Auth token, as ebay_fetch_token returns it. Never repeat or share it.",
+  );
 
 export function registerTradingTokenTools(
   server: McpServer,
@@ -94,16 +99,13 @@ export function registerTradingTokenTools(
       description:
         "Returns whether an older Auth'n'Auth token, the kind ebay_fetch_token returns, is still valid and when it expires. It is not for this server's own OAuth sign-in; to sign out of this server, remove its access at eBay, in the account's third-party app access. Uses the Trading call GetTokenStatus.",
       annotations: { readOnlyHint: true },
-      inputSchema: object({
-        authToken: string().describe(
-          "Secret. The Auth'n'Auth token (eBayAuthToken) to check, as ebay_fetch_token returns it. Never repeat or share it.",
-        ),
-      }),
+      inputSchema: object({ authToken: authTokenField }),
     },
     async function getTokenStatus({ authToken }) {
-      const tradingReply = await client.sendTradingCall('GetTokenStatus', {
-        RequesterCredentials: { eBayAuthToken: authToken },
-      });
+      const tradingReply = await client.sendTradingTokenCall(
+        'GetTokenStatus',
+        authToken,
+      );
       return createToolReply(tradingReply);
     },
   );
@@ -116,6 +118,7 @@ export function registerTradingTokenTools(
         "Revokes an older Auth'n'Auth token, the kind ebay_fetch_token returns, before it expires. It is not for this server's own OAuth sign-in; to sign out of this server, remove its access at eBay, in the account's third-party app access. It cannot be undone; ask the user first. Uses the Trading call RevokeToken.",
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
+        authToken: authTokenField,
         unsubscribeNotification: boolean()
           .optional()
           .describe(
@@ -123,10 +126,12 @@ export function registerTradingTokenTools(
           ),
       }),
     },
-    async function revokeToken({ unsubscribeNotification }) {
-      const tradingReply = await client.sendTradingCall('RevokeToken', {
-        UnsubscribeNotification: unsubscribeNotification,
-      });
+    async function revokeToken({ authToken, unsubscribeNotification }) {
+      const tradingReply = await client.sendTradingTokenCall(
+        'RevokeToken',
+        authToken,
+        { UnsubscribeNotification: unsubscribeNotification },
+      );
       return createToolReply(tradingReply);
     },
   );

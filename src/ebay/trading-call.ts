@@ -51,7 +51,6 @@ const tradingXmlParser = new XMLParser({
 export function createTradingHeaders(
   callName: string,
   marketplaceId: string,
-  accessToken: string,
 ): Record<string, string> {
   const siteId = TRADING_SITE_IDS[marketplaceId];
 
@@ -66,7 +65,6 @@ export function createTradingHeaders(
     Accept: 'text/xml',
     'X-EBAY-API-CALL-NAME': callName,
     'X-EBAY-API-COMPATIBILITY-LEVEL': TRADING_COMPATIBILITY_LEVEL,
-    'X-EBAY-API-IAF-TOKEN': accessToken,
     'X-EBAY-API-SITEID': siteId,
   };
 }

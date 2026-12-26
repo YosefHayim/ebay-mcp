@@ -93,24 +93,19 @@ describe('createTradingRequestXml field checks', () => {
 });
 
 describe('createTradingHeaders', () => {
-  test('names the call, the site number, and the user token', () => {
-    const tradingHeaders = createTradingHeaders(
-      'GetItem',
-      'EBAY_GB',
-      'user-token',
-    );
+  test('names the call and the site number', () => {
+    const tradingHeaders = createTradingHeaders('GetItem', 'EBAY_GB');
 
     expect(tradingHeaders).toMatchObject({
       'Content-Type': 'text/xml',
       'X-EBAY-API-CALL-NAME': 'GetItem',
-      'X-EBAY-API-IAF-TOKEN': 'user-token',
       'X-EBAY-API-SITEID': '3',
     });
   });
 
   test('rejects a marketplace the Trading API has no site for', () => {
     function createHeadersForUnknownSite(): void {
-      createTradingHeaders('GetItem', 'EBAY_XX', 'user-token');
+      createTradingHeaders('GetItem', 'EBAY_XX');
     }
 
     expect(createHeadersForUnknownSite).toThrow(
@@ -133,6 +128,19 @@ describe('readTradingReply', () => {
       Ack: 'Warning',
       Item: { ItemID: '0110553286797' },
     });
+  });
+
+  test('returns the whole reply when only some items of a bulk call failed', () => {
+    const replyXml =
+      '<EndItemsResponse xmlns="urn:ebay:apis:eBLBaseComponents"><Ack>PartialFailure</Ack>' +
+      '<EndItemResponseContainer><CorrelationID>1</CorrelationID></EndItemResponseContainer>' +
+      '<Errors><LongMessage>Auction ended.</LongMessage><ErrorCode>1047</ErrorCode></Errors>' +
+      '</EndItemsResponse>';
+
+    const replyFields = readTradingReply('EndItems', replyXml);
+
+    expect(JSON.stringify(replyFields)).toContain('"CorrelationID":"1"');
+    expect(JSON.stringify(replyFields)).toContain('Auction ended.');
   });
 
   test('throws every eBay error message when the call failed', () => {

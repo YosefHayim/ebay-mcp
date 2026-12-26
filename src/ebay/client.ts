@@ -16,6 +16,10 @@ import {
   type TokenKind,
 } from './access-token.js';
 import {
+  type ClientRegistration,
+  registerThirdPartyClient,
+} from './client-registration.js';
+import {
   GRAPHQL_PATH,
   type GraphqlCall,
   type GraphqlReply,
@@ -112,17 +116,50 @@ export class EbayClient {
     const tradingHeaders = createTradingHeaders(
       callName,
       this.credentials.marketplaceId,
-      accessToken,
     );
+
+    return this.sendTradingXml(callName, requestFields, {
+      method: 'POST',
+      path: TRADING_PATH,
+      tokenKind: 'user',
+      extraHeaders: { ...tradingHeaders, 'X-EBAY-API-IAF-TOKEN': accessToken },
+    });
+  }
+
+  /**
+   * Sends one Trading API call about an older Auth'n'Auth token.
+   * The seller's own sign-in is left out, so a call such as RevokeToken can't revoke it.
+   */
+  async sendTradingTokenCall(
+    callName: string,
+    authToken: string,
+    requestFields: Record<string, unknown> = {},
+  ): Promise<TradingReplyFields> {
+    const tokenFields = {
+      RequesterCredentials: { eBayAuthToken: authToken },
+      ...requestFields,
+    };
+
+    return this.sendTradingXml(callName, tokenFields, {
+      method: 'POST',
+      path: TRADING_PATH,
+      tokenKind: 'application',
+      extraHeaders: createTradingHeaders(
+        callName,
+        this.credentials.marketplaceId,
+      ),
+    });
+  }
+
+  private async sendTradingXml(
+    callName: string,
+    requestFields: Record<string, unknown>,
+    ebayRequest: EbayRequest,
+  ): Promise<TradingReplyFields> {
     const requestXml = createTradingRequestXml(callName, requestFields);
 
     const ebayReply = await this.fetchReplyWithRetry({
-      ebayRequest: {
-        method: 'POST',
-        path: TRADING_PATH,
-        tokenKind: 'user',
-        extraHeaders: tradingHeaders,
-      },
+      ebayRequest,
       mediaTypeHeaders: {},
       requestBytes: Buffer.from(requestXml),
       timeoutMilliseconds: CALL_TIMEOUT_MILLISECONDS,
@@ -171,6 +208,13 @@ export class EbayClient {
     });
 
     return readMerchandisingReply(callName, replyDocument);
+  }
+
+  /** Registers an app for a financial provider, which signs in with its own certificate instead of a token. */
+  async registerThirdPartyClient(
+    clientRegistration: ClientRegistration,
+  ): Promise<unknown> {
+    return registerThirdPartyClient(this.credentials.site, clientRegistration);
   }
 
   /** Sends a local file and returns eBay's JSON, or the Location of what it created. */

@@ -1,4 +1,4 @@
-import type { RestCallExample } from './older-api-calls.js';
+import type { RestCallExample } from './rest-calls.js';
 
 const MERCHANDISING_CALL =
   'POST https://svcs.sandbox.ebay.com/MerchandisingService';

@@ -20,6 +20,8 @@ import {
   registerPromotionSummaryReportTools,
 } from './promotions.js';
 import { registerEmailCampaignTools } from './email-campaigns.js';
+import { registerSellerPromotionalOfferTools } from './seller-promotional-offers.js';
+import { registerVideoAdTools } from './video-ads.js';
 
 export function registerSellMarketingTools(
   server: McpServer,
@@ -39,4 +41,6 @@ export function registerSellMarketingTools(
   registerPromotionReportTools(server, client);
   registerPromotionSummaryReportTools(server, client);
   registerEmailCampaignTools(server, client);
+  registerVideoAdTools(server, client);
+  registerSellerPromotionalOfferTools(server, client);
 }

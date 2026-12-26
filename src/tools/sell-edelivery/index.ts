@@ -14,6 +14,7 @@ import {
   registerAgentsTools,
   registerBatteryQualificationsTools,
   registerConsignPreferenceTools,
+  registerCpscProfileTools,
   registerDropoffSitesTools,
   registerServicesTools,
 } from './account-setup.js';
@@ -29,6 +30,7 @@ export function registerSellEdeliveryTools(
   registerBundleTools(server, client);
   registerComplaintTools(server, client);
   registerConsignPreferenceTools(server, client);
+  registerCpscProfileTools(server, client);
   registerDropoffSitesTools(server, client);
   registerHandoverSheetTools(server, client);
   registerLabelsTools(server, client);

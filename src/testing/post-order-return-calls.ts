@@ -1,4 +1,4 @@
-import type { RestCallExample } from './older-api-calls.js';
+import type { RestCallExample } from './rest-calls.js';
 
 const BASE_ADDRESS = 'https://api.sandbox.ebay.com/post-order/v2';
 

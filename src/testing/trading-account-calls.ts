@@ -1,4 +1,4 @@
-import type { TradingCallExample } from './older-api-calls.js';
+import type { TradingCallExample } from './trading-call-example.js';
 
 const COMBINED_ORDER = {
   CreatingUserRole: 'Seller',
@@ -206,13 +206,13 @@ export const TRADING_ACCOUNT_CALLS: TradingCallExample[] = [
     sentFields: { ActiveItemsOnly: 'true', GranularityLevel: 'Fine' },
   },
   {
-    toolName: 'ebay_add_to_watch_list',
+    toolName: 'ebay_trading_add_to_watch_list',
     toolArguments: { itemIds: ['110', '111'] },
     callName: 'AddToWatchList',
     sentFields: { ItemID: ['110', '111'] },
   },
   {
-    toolName: 'ebay_remove_from_watch_list',
+    toolName: 'ebay_trading_remove_from_watch_list',
     toolArguments: { removeAllItems: true },
     callName: 'RemoveFromWatchList',
     sentFields: { RemoveAllItems: 'true' },
@@ -286,8 +286,14 @@ export const TRADING_ACCOUNT_CALLS: TradingCallExample[] = [
   },
   {
     toolName: 'ebay_revoke_token',
-    toolArguments: { unsubscribeNotification: true },
+    toolArguments: {
+      authToken: 'example-auth-token',
+      unsubscribeNotification: true,
+    },
     callName: 'RevokeToken',
-    sentFields: { UnsubscribeNotification: 'true' },
+    sentFields: {
+      RequesterCredentials: { eBayAuthToken: 'example-auth-token' },
+      UnsubscribeNotification: 'true',
+    },
   },
 ];

@@ -1,4 +1,4 @@
-import type { TradingCallExample } from './older-api-calls.js';
+import type { TradingCallExample } from './trading-call-example.js';
 
 const SECOND_CHANCE_ARGUMENTS = {
   itemId: '110553286797',

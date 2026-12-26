@@ -1,4 +1,4 @@
-import type { TradingCallExample } from './older-api-calls.js';
+import type { TradingCallExample } from './trading-call-example.js';
 
 export const TRADING_MESSAGE_CALLS: TradingCallExample[] = [
   {
