@@ -10,6 +10,7 @@ import {
 
 import type { EbayClient } from '../ebay/client.js';
 import { createToolReply } from './tool-reply.js';
+import { createPriceElement } from './trading-price.js';
 
 export function registerTradingBiddingTools(
   server: McpServer,
@@ -91,11 +92,13 @@ export function registerTradingBiddingTools(
       variationSpecifics,
       affiliateTrackingDetails,
     }) {
+      const maxBidElement = createPriceElement(maxBid);
+
       const tradingReply = await client.sendTradingCall('PlaceOffer', {
         ItemID: itemId,
         Offer: {
           Action: action,
-          MaxBid: { '#text': maxBid.amount, '@_currencyID': maxBid.currency },
+          MaxBid: maxBidElement,
           Quantity: quantity,
           BestOfferID: bestOfferId,
           Message: message,

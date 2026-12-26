@@ -320,6 +320,40 @@ export const TRADING_OPTIONAL_FIELD_CALLS: TradingCallExample[] = [
     },
   },
   {
+    toolName: 'ebay_add_second_chance_item',
+    toolArguments: {
+      itemId: '110',
+      recipientBidderUserId: 'test_bidder',
+      duration: 'Days_1',
+    },
+    callName: 'AddSecondChanceItem',
+    sentFields: {
+      ItemID: '110',
+      RecipientBidderUserID: 'test_bidder',
+      Duration: 'Days_1',
+    },
+  },
+  {
+    toolName: 'ebay_verify_add_second_chance_item',
+    toolArguments: {
+      itemId: '110',
+      recipientBidderUserId: 'test_bidder',
+      duration: 'Days_1',
+    },
+    callName: 'VerifyAddSecondChanceItem',
+    sentFields: {
+      ItemID: '110',
+      RecipientBidderUserID: 'test_bidder',
+      Duration: 'Days_1',
+    },
+  },
+  {
+    toolName: 'ebay_revise_inventory_status',
+    toolArguments: { changes: [{ itemId: '110', quantity: 4 }] },
+    callName: 'ReviseInventoryStatus',
+    sentFields: { InventoryStatus: { ItemID: '110', Quantity: '4' } },
+  },
+  {
     toolName: 'ebay_fetch_token',
     toolArguments: { sessionId: 'session-1' },
     callName: 'FetchToken',
