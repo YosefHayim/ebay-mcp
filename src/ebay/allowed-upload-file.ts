@@ -23,9 +23,8 @@ export async function loadAllowedUploadFile(
   uploadLimits: UploadFileLimits,
 ): Promise<Uint8Array<ArrayBuffer>> {
   const uploadFolders = readUploadFolders();
-  const areUploadsOff = uploadFolders.length == 0;
 
-  if (areUploadsOff) {
+  if (uploadFolders.length == 0) {
     throw new Error(
       'Uploads are off. Set EBAY_MCP_MEDIA_DIRS to the folders upload tools may read from.',
     );
@@ -50,10 +49,8 @@ export async function loadAllowedUploadFile(
 
   const { fileExtensions, maxFileBytes } = uploadLimits;
   const fileExtension = path.extname(realFilePath).toLowerCase();
-  const isAllowedType =
-    fileExtensions == null || fileExtensions.includes(fileExtension);
 
-  if (!isAllowedType) {
+  if (fileExtensions != null && !fileExtensions.includes(fileExtension)) {
     throw new Error(`${filePath} must be one of: ${fileExtensions.join(', ')}`);
   }
 
@@ -66,12 +63,8 @@ export async function loadAllowedUploadFile(
       throw new Error(`${filePath} is not a file`);
     }
 
-    const isTooBig = maxFileBytes != null && fileStats.size > maxFileBytes;
-
-    if (isTooBig) {
-      throw new Error(
-        `${filePath} is bigger than ${String(maxFileBytes)} bytes`,
-      );
+    if (maxFileBytes != null && fileStats.size > maxFileBytes) {
+      throw new Error(`${filePath} is bigger than ${maxFileBytes} bytes`);
     }
 
     return new Uint8Array(await fileHandle.readFile());

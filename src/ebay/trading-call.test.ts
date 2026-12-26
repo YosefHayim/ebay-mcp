@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest';
 import {
   createTradingHeaders,
   createTradingRequestXml,
-  pickTradingReply,
+  readTradingReply,
 } from './trading-call.js';
 
 describe('createTradingRequestXml', () => {
@@ -40,6 +40,10 @@ describe('createTradingRequestXml field checks', () => {
     ['@_xmlns'],
     ['@_xmlns:evil'],
     ['@_a b'],
+    ['1a'],
+    ['-a'],
+    ['.a'],
+    ['é'],
   ])('rejects the field name %j, even inside a list', (fieldName) => {
     function createWithBadName(): void {
       createTradingRequestXml('GetItem', {
@@ -115,7 +119,7 @@ describe('createTradingHeaders', () => {
   });
 });
 
-describe('pickTradingReply', () => {
+describe('readTradingReply', () => {
   test('returns the reply fields and keeps IDs as text', () => {
     const replyXml =
       '<?xml version="1.0" encoding="UTF-8"?>' +
@@ -123,7 +127,7 @@ describe('pickTradingReply', () => {
       '<Ack>Warning</Ack><Item><ItemID>0110553286797</ItemID></Item>' +
       '</GetItemResponse>';
 
-    const replyFields = pickTradingReply('GetItem', replyXml);
+    const replyFields = readTradingReply('GetItem', replyXml);
 
     expect(replyFields).toMatchObject({
       Ack: 'Warning',
@@ -139,7 +143,7 @@ describe('pickTradingReply', () => {
       '</EndItemResponse>';
 
     function pickFailedReply(): void {
-      pickTradingReply('EndItem', replyXml);
+      readTradingReply('EndItem', replyXml);
     }
 
     expect(pickFailedReply).toThrow(
@@ -154,7 +158,7 @@ describe('pickTradingReply', () => {
       '</EndItemResponse>';
 
     function pickFailedReply(): void {
-      pickTradingReply('EndItem', replyXml);
+      readTradingReply('EndItem', replyXml);
     }
 
     expect(pickFailedReply).toThrow(
@@ -164,7 +168,7 @@ describe('pickTradingReply', () => {
 
   test('throws when the reply is not for the call that was sent', () => {
     function pickOtherReply(): void {
-      pickTradingReply('GetItem', '<html>Service unavailable</html>');
+      readTradingReply('GetItem', '<html>Service unavailable</html>');
     }
 
     expect(pickOtherReply).toThrow('eBay returned no GetItemResponse');

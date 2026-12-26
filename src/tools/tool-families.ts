@@ -1,7 +1,7 @@
 /** The eBay API families this server can expose, and the pick EBAY_MCP_TOOLS makes from them. */
 import type { McpServer } from '@modelcontextprotocol/server';
 
-import type { EbayClient } from '../ebay/ebay-client.js';
+import type { EbayClient } from '../ebay/client.js';
 import { registerDeveloperAnalyticsTools } from './developer-analytics-tools.js';
 import { registerDeveloperKeyManagementTools } from './developer-key-management-tools.js';
 import { registerSellInventoryTools } from './sell-inventory-tools.js';
@@ -146,9 +146,8 @@ function findToolFamily(familyName: string): ToolFamily {
   const toolFamily = TOOL_FAMILIES.find(function isNamedFamily(family) {
     return family.familyName == familyName;
   });
-  const isUnknownFamily = toolFamily == null;
 
-  if (isUnknownFamily) {
+  if (toolFamily == null) {
     const knownFamilyNames = TOOL_FAMILIES.map(function pickFamilyName(family) {
       return family.familyName;
     });
@@ -167,18 +166,15 @@ export function pickToolFamilies(familyNames: string[] | null): ToolFamily[] {
       return family.isLoadedOnlyWhenNamed != true;
     },
   );
-  const isEveryDefaultFamily = familyNames == null;
 
-  if (isEveryDefaultFamily) {
+  if (familyNames == null) {
     return defaultFamilies;
   }
 
   const pickedFamilies = new Set<ToolFamily>();
 
   for (const familyName of familyNames) {
-    const isAllFamilies = familyName == 'all';
-
-    if (isAllFamilies) {
+    if (familyName == 'all') {
       for (const defaultFamily of defaultFamilies) {
         pickedFamilies.add(defaultFamily);
       }

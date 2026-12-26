@@ -9,7 +9,7 @@ import {
   union,
 } from 'zod';
 
-import type { EbayClient } from '../ebay/ebay-client.js';
+import type { EbayClient } from '../ebay/client.js';
 
 /** The Trading ListingType for an auction. */
 const AUCTION_LISTING_TYPE = 'Chinese';

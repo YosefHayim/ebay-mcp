@@ -17,9 +17,7 @@ export interface SignatureHeaders {
 }
 
 function createContentDigest(requestBytes: Uint8Array | null): string | null {
-  const hasRequestBytes = requestBytes != null;
-
-  if (!hasRequestBytes) {
+  if (requestBytes == null) {
     return null;
   }
 
@@ -40,9 +38,8 @@ export function createSignatureHeaders(
   const coveredNames: string[] = [];
   const signedLines: string[] = [];
   const contentDigest = createContentDigest(requestBytes);
-  const hasContentDigest = contentDigest != null;
 
-  if (hasContentDigest) {
+  if (contentDigest != null) {
     coveredNames.push('"content-digest"');
     signedLines.push(`"content-digest": ${contentDigest}`);
   }
@@ -70,9 +67,8 @@ export function createSignatureHeaders(
   });
   // Ed25519 hashes on its own; RSA keys sign a SHA-256 hash.
   let hashName: string | null = 'sha256';
-  const isEd25519 = privateKey.asymmetricKeyType == 'ed25519';
 
-  if (isEd25519) {
+  if (privateKey.asymmetricKeyType == 'ed25519') {
     hashName = null;
   }
 
@@ -84,7 +80,7 @@ export function createSignatureHeaders(
     Signature: `sig1=:${signature.toString('base64')}:`,
   };
 
-  if (hasContentDigest) {
+  if (contentDigest != null) {
     signatureHeaders['Content-Digest'] = contentDigest;
   }
 

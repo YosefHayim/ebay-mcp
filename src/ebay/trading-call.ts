@@ -2,7 +2,13 @@
 import XMLBuilder from 'fast-xml-builder';
 import { XMLParser } from 'fast-xml-parser';
 
-import { cleanEbayErrorMessage } from './ebay-error-message.js';
+import {
+  DIGITS,
+  hasOnlyCharacters,
+  LOWERCASE_LETTERS,
+  UPPERCASE_LETTERS,
+} from '../characters.js';
+import { cleanEbayErrorMessage } from './error-message.js';
 
 export const TRADING_PATH = '/ws/api.dll';
 /** The Trading API version this server's requests are written for. */
@@ -48,9 +54,8 @@ export function createTradingHeaders(
   accessToken: string,
 ): Record<string, string> {
   const siteId = TRADING_SITE_IDS[marketplaceId];
-  const isKnownSite = siteId != null;
 
-  if (!isKnownSite) {
+  if (siteId == null) {
     throw new Error(
       `The Trading API has no site for EBAY_MARKETPLACE_ID ${marketplaceId}`,
     );
@@ -66,34 +71,41 @@ export function createTradingHeaders(
   };
 }
 
-// Matches an XML element name this server writes: a letter or _, then letters, digits, _, . or -.
-const ELEMENT_NAME_PATTERN = /^[A-Za-z_][A-Za-z0-9_.-]*$/u;
+const FIRST_NAME_CHARACTERS = `${UPPERCASE_LETTERS}${LOWERCASE_LETTERS}_`;
+const NAME_CHARACTERS = `${FIRST_NAME_CHARACTERS}${DIGITS}.-`;
 const ATTRIBUTE_PREFIX = '@_';
 const TEXT_KEY = '#text';
+
+/** True for the XML names this server writes: a letter or _, then letters, digits, _, . or -. */
+function isPlainElementName(elementName: string): boolean {
+  const firstCharacter = elementName.charAt(0);
+
+  return (
+    elementName != '' &&
+    hasOnlyCharacters(firstCharacter, FIRST_NAME_CHARACTERS) &&
+    hasOnlyCharacters(elementName, NAME_CHARACTERS)
+  );
+}
 
 /**
  * Throws when a field name would not be a plain XML element or attribute name.
  * The XML builder writes names as given, so a name such as "a><Evil" would change the request.
  */
 function requireSafeFieldName(fieldName: string): void {
-  const isText = fieldName == TEXT_KEY;
-
-  if (isText) {
+  if (fieldName == TEXT_KEY) {
     return;
   }
 
-  const isAttribute = fieldName.startsWith(ATTRIBUTE_PREFIX);
   let elementName = fieldName;
 
-  if (isAttribute) {
+  if (fieldName.startsWith(ATTRIBUTE_PREFIX)) {
     elementName = fieldName.slice(ATTRIBUTE_PREFIX.length);
   }
 
-  const isPlainName = ELEMENT_NAME_PATTERN.test(elementName);
   // The request's own namespace is set here; a field may not replace or add one.
   const isNamespace = elementName.startsWith('xmlns');
 
-  if (!isPlainName || isNamespace) {
+  if (isNamespace || !isPlainElementName(elementName)) {
     throw new Error(`Trading request field name "${fieldName}" is not allowed`);
   }
 }
@@ -106,11 +118,11 @@ function requireSafeAttributeValue(
   fieldName: string,
   fieldValue: unknown,
 ): void {
-  const isString = typeof fieldValue == 'string';
-  const hasMarkup =
-    isString && (fieldValue.includes('&') || fieldValue.includes('<'));
+  if (typeof fieldValue != 'string') {
+    return;
+  }
 
-  if (hasMarkup) {
+  if (fieldValue.includes('&') || fieldValue.includes('<')) {
     throw new Error(
       `Trading request attribute "${fieldName}" cannot hold & or <`,
     );
@@ -119,9 +131,7 @@ function requireSafeAttributeValue(
 
 /** Walks every object and list in the fields and checks each name and attribute value. */
 function requireSafeRequestFields(requestFields: unknown): void {
-  const isList = Array.isArray(requestFields);
-
-  if (isList) {
+  if (Array.isArray(requestFields)) {
     for (const listedField of requestFields) {
       requireSafeRequestFields(listedField);
     }
@@ -135,9 +145,8 @@ function requireSafeRequestFields(requestFields: unknown): void {
 
   for (const [fieldName, fieldValue] of Object.entries(requestFields)) {
     requireSafeFieldName(fieldName);
-    const isAttribute = fieldName.startsWith(ATTRIBUTE_PREFIX);
 
-    if (isAttribute) {
+    if (fieldName.startsWith(ATTRIBUTE_PREFIX)) {
       requireSafeAttributeValue(fieldName, fieldValue);
     }
 
@@ -150,9 +159,7 @@ export function createTradingRequestXml(
   callName: string,
   requestFields: Record<string, unknown>,
 ): string {
-  const isPlainCallName = ELEMENT_NAME_PATTERN.test(callName);
-
-  if (!isPlainCallName) {
+  if (!isPlainElementName(callName)) {
     throw new Error(`Trading call name "${callName}" is not allowed`);
   }
 
@@ -185,8 +192,11 @@ export interface TradingReplyFields {
 function isXmlElement(
   candidate: unknown,
 ): candidate is Record<string, unknown> {
-  const isObject = typeof candidate == 'object' && candidate != null;
-  return isObject && !Array.isArray(candidate);
+  return (
+    typeof candidate == 'object' &&
+    candidate != null &&
+    !Array.isArray(candidate)
+  );
 }
 
 /** eBay sends one <Errors> element or several; this lists each one's message. */
@@ -211,7 +221,7 @@ function listTradingErrorMessages(tradingErrors: unknown): string {
 }
 
 /** Returns the fields inside <CallNameResponse>, or throws eBay's errors when the call failed. */
-export function pickTradingReply(
+export function readTradingReply(
   callName: string,
   replyXml: string,
 ): TradingReplyFields {
@@ -227,11 +237,9 @@ export function pickTradingReply(
   }
 
   const replyFields: TradingReplyFields = replyElement;
-  // Ack is Success, Warning, Failure, or PartialFailure.
-  const hasFailed =
-    replyFields.Ack == 'Failure' || replyFields.Ack == 'PartialFailure';
 
-  if (hasFailed) {
+  // Ack is Success, Warning, Failure, or PartialFailure.
+  if (replyFields.Ack == 'Failure' || replyFields.Ack == 'PartialFailure') {
     throw new Error(
       `eBay refused ${callName}: ${listTradingErrorMessages(replyFields.Errors)}`,
     );

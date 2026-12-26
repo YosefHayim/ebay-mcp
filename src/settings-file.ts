@@ -19,22 +19,19 @@ import path from 'node:path';
 import process from 'node:process';
 
 /** The per-user folder that holds the default settings file. */
-function pickDefaultSettingsFolder(): string {
+function findDefaultSettingsFolder(): string {
   return path.join(homedir(), '.ebay-mcp');
 }
 
 /** The settings file: EBAY_MCP_SETTINGS_FILE when set, or ~/.ebay-mcp/.env. */
-export function pickSettingsFilePath(): string {
+export function findSettingsFilePath(): string {
   const chosenSettingsFile = process.env.EBAY_MCP_SETTINGS_FILE ?? '';
-  const hasChosenSettingsFile = chosenSettingsFile != '';
 
-  if (!hasChosenSettingsFile) {
-    return path.join(pickDefaultSettingsFolder(), '.env');
+  if (chosenSettingsFile == '') {
+    return path.join(findDefaultSettingsFolder(), '.env');
   }
 
-  const isFullPath = path.isAbsolute(chosenSettingsFile);
-
-  if (!isFullPath) {
+  if (!path.isAbsolute(chosenSettingsFile)) {
     throw new Error(
       `EBAY_MCP_SETTINGS_FILE must be a full path; ~ is not expanded. Got ${chosenSettingsFile}`,
     );
@@ -48,21 +45,26 @@ export function pickSettingsFilePath(): string {
  * A missing default file is fine; a missing file named in EBAY_MCP_SETTINGS_FILE is a mistake.
  */
 export function loadSettingsFile(settingsFilePath: string): void {
-  const hasSettingsFile = existsSync(settingsFilePath);
-
-  if (hasSettingsFile) {
+  if (existsSync(settingsFilePath)) {
     process.loadEnvFile(settingsFilePath);
     return;
   }
 
-  const hasChosenSettingsFile =
-    (process.env.EBAY_MCP_SETTINGS_FILE ?? '') != '';
+  const chosenSettingsFile = process.env.EBAY_MCP_SETTINGS_FILE ?? '';
 
-  if (hasChosenSettingsFile) {
+  if (chosenSettingsFile != '') {
     throw new Error(
       `EBAY_MCP_SETTINGS_FILE names ${settingsFilePath}, which does not exist`,
     );
   }
+}
+
+function isSameExistingFile(filePath: string, otherFilePath: string): boolean {
+  return (
+    existsSync(filePath) &&
+    existsSync(otherFilePath) &&
+    realpathSync(filePath) == realpathSync(otherFilePath)
+  );
 }
 
 /**
@@ -71,21 +73,13 @@ export function loadSettingsFile(settingsFilePath: string): void {
  */
 export function warnAboutIgnoredFolderSettings(settingsFilePath: string): void {
   const folderSettingsPath = path.resolve('.env');
-  const hasFolderSettings = existsSync(folderSettingsPath);
 
-  if (!hasFolderSettings) {
+  if (!existsSync(folderSettingsPath)) {
     return;
   }
 
-  const hasSettingsFile = existsSync(settingsFilePath);
-
-  if (hasSettingsFile) {
-    const isSameFile =
-      realpathSync(folderSettingsPath) == realpathSync(settingsFilePath);
-
-    if (isSameFile) {
-      return;
-    }
+  if (isSameExistingFile(folderSettingsPath, settingsFilePath)) {
+    return;
   }
 
   console.error(
@@ -101,57 +95,12 @@ export function saveSettings(
   filePath: string,
   secretsByName: Record<string, string>,
 ): void {
-  const settingsFolder = path.dirname(filePath);
-  mkdirSync(settingsFolder, { recursive: true, mode: 0o700 });
-  const isDefaultSettingsFolder = settingsFolder == pickDefaultSettingsFolder();
+  createSettingsFolder(path.dirname(filePath));
 
-  // mkdir leaves an existing folder as it was, so the default folder is locked down here.
-  if (isDefaultSettingsFolder) {
-    chmodSync(settingsFolder, 0o700);
-  }
-
-  const settingsFileStats = lstatSync(filePath, { throwIfNoEntry: false });
-  const isSymbolicLink = settingsFileStats?.isSymbolicLink() == true;
-
-  // A link could send the secrets to a file somebody else chose.
-  if (isSymbolicLink) {
-    throw new Error(
-      `${filePath} is a symbolic link; secrets are saved only to a plain file`,
-    );
-  }
-
-  let settingsLines: string[] = [];
-  const hasSettingsFile = settingsFileStats != null;
-
-  if (hasSettingsFile) {
-    settingsLines = readFileSync(filePath, 'utf8').trimEnd().split('\n');
-  }
+  const settingsLines = loadSettingsLines(filePath);
 
   for (const [settingName, secret] of Object.entries(secretsByName)) {
-    // A quote or a line break would end the quoted setting early.
-    const isUnsafeSecret =
-      secret.includes('"') || secret.includes('\r') || secret.includes('\n');
-
-    if (isUnsafeSecret) {
-      throw new Error(
-        `${settingName} cannot be saved: it has a quote or a line break`,
-      );
-    }
-
-    const settingLine = `${settingName}="${secret}"`;
-
-    function isSettingLine(line: string): boolean {
-      return line.startsWith(`${settingName}=`);
-    }
-
-    const settingLineIndex = settingsLines.findIndex(isSettingLine);
-    const hasSettingLine = settingLineIndex != -1;
-
-    if (hasSettingLine) {
-      settingsLines[settingLineIndex] = settingLine;
-    } else {
-      settingsLines.push(settingLine);
-    }
+    replaceSettingLine(settingsLines, settingName, secret);
   }
 
   replaceSettingsFile(filePath, `${settingsLines.join('\n')}\n`);
@@ -159,6 +108,58 @@ export function saveSettings(
   // The new secrets take effect only once they are safely on disk.
   for (const [settingName, secret] of Object.entries(secretsByName)) {
     process.env[settingName] = secret;
+  }
+}
+
+function createSettingsFolder(settingsFolder: string): void {
+  mkdirSync(settingsFolder, { recursive: true, mode: 0o700 });
+
+  // mkdir leaves an existing folder as it was, so the default folder is locked down here.
+  if (settingsFolder == findDefaultSettingsFolder()) {
+    chmodSync(settingsFolder, 0o700);
+  }
+}
+
+/** The lines of the settings file, or none when there is no file yet. */
+function loadSettingsLines(filePath: string): string[] {
+  const settingsFileStats = lstatSync(filePath, { throwIfNoEntry: false });
+
+  if (settingsFileStats == null) {
+    return [];
+  }
+
+  // A link could send the secrets to a file somebody else chose.
+  if (settingsFileStats.isSymbolicLink()) {
+    throw new Error(
+      `${filePath} is a symbolic link; secrets are saved only to a plain file`,
+    );
+  }
+
+  return readFileSync(filePath, 'utf8').trimEnd().split('\n');
+}
+
+/** Changes the line that already sets this name, or adds one at the end. */
+function replaceSettingLine(
+  settingsLines: string[],
+  settingName: string,
+  secret: string,
+): void {
+  // A quote or a line break would end the quoted setting early.
+  if (secret.includes('"') || secret.includes('\r') || secret.includes('\n')) {
+    throw new Error(
+      `${settingName} cannot be saved: it has a quote or a line break`,
+    );
+  }
+
+  const settingLine = `${settingName}="${secret}"`;
+  const oldLineIndex = settingsLines.findIndex(function setsThisName(line) {
+    return line.startsWith(`${settingName}=`);
+  });
+
+  if (oldLineIndex == -1) {
+    settingsLines.push(settingLine);
+  } else {
+    settingsLines[oldLineIndex] = settingLine;
   }
 }
 

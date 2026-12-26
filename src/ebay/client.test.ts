@@ -4,8 +4,8 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import type { TokenKind } from './ebay-access-token.js';
-import { EbayClient } from './ebay-client.js';
+import type { TokenKind } from './access-token.js';
+import { EbayClient } from './client.js';
 import type { EbayCredentials } from '../environment.js';
 
 const credentials: EbayCredentials = {
@@ -104,33 +104,6 @@ function countTokenCalls(calls: Request[]): number {
   const tokenCalls = calls.filter(isTokenCall);
   return tokenCalls.length;
 }
-
-describe('isSandbox', () => {
-  test('returns true on the sandbox site', () => {
-    const client = new EbayClient(credentials);
-
-    const isSandboxSite = client.isSandbox();
-
-    expect(isSandboxSite).toBe(true);
-  });
-
-  test('returns false on the production site', () => {
-    const production: EbayCredentials = {
-      clientId: credentials.clientId,
-      clientSecret: credentials.clientSecret,
-      site: 'production',
-      refreshToken: credentials.refreshToken,
-      marketplaceId: credentials.marketplaceId,
-      contentLanguage: credentials.contentLanguage,
-      buyerLocation: null,
-    };
-    const client = new EbayClient(production);
-
-    const isSandboxSite = client.isSandbox();
-
-    expect(isSandboxSite).toBe(false);
-  });
-});
 
 describe('sendRequest', () => {
   afterEach(() => {

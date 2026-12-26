@@ -1,7 +1,7 @@
 import type { McpServer } from '@modelcontextprotocol/server';
 import { object, string } from 'zod';
 
-import type { EbayClient } from '../ebay/ebay-client.js';
+import type { EbayClient } from '../ebay/client.js';
 import { BUY_MARKETING_SCOPE } from '../ebay/oauth-scopes.js';
 
 const MARKETING_API_PATH = '/buy/marketing/v1_beta';

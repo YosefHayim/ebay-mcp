@@ -1,7 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/server';
 import { object } from 'zod';
 
-import type { EbayClient } from './ebay/ebay-client.js';
+import type { EbayClient } from './ebay/client.js';
 import { registerListItemFromPhotoPrompt } from './prompts/list-item-from-photo.js';
 import type { ToolFamily } from './tools/tool-families.js';
 
@@ -27,9 +27,8 @@ function keepOnlyReadTools(server: McpServer): void {
   ) {
     // eslint-disable-next-line @typescript-eslint/no-deprecated
     const registeredTool = registerAnyTool(toolName, toolSettings, toolCall);
-    const isReadTool = toolSettings.annotations?.readOnlyHint == true;
 
-    if (!isReadTool) {
+    if (toolSettings.annotations?.readOnlyHint != true) {
       registeredTool.remove();
     }
 

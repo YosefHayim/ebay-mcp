@@ -12,7 +12,7 @@ import {
   fetchEbayReply,
   loadReplyBytes,
   requireSuccessfulReply,
-} from './ebay-reply.js';
+} from './reply.js';
 
 type ReplyWriter = (request: IncomingMessage, reply: ServerResponse) => void;
 
@@ -54,12 +54,12 @@ describe('eBay reply reading', () => {
       // The request stays open until the timeout.
     };
 
-    const pendingReply = fetchEbayReply(
-      serverUrl,
-      {},
-      'GetItem',
-      SHORT_TIMEOUT_MILLISECONDS,
-    );
+    const pendingReply = fetchEbayReply({
+      url: serverUrl,
+      fetchSettings: {},
+      callName: 'GetItem',
+      timeoutMilliseconds: SHORT_TIMEOUT_MILLISECONDS,
+    });
 
     await expect(pendingReply).rejects.toThrow(
       'eBay took too long to answer GetItem',
@@ -72,12 +72,12 @@ describe('eBay reply reading', () => {
       reply.write('{"items": [');
     };
 
-    const ebayReply = await fetchEbayReply(
-      serverUrl,
-      {},
-      'GetItem',
-      SHORT_TIMEOUT_MILLISECONDS,
-    );
+    const ebayReply = await fetchEbayReply({
+      url: serverUrl,
+      fetchSettings: {},
+      callName: 'GetItem',
+      timeoutMilliseconds: SHORT_TIMEOUT_MILLISECONDS,
+    });
     const pendingBytes = loadReplyBytes(ebayReply, 1000, 'GetItem');
 
     await expect(pendingBytes).rejects.toThrow(
@@ -91,7 +91,12 @@ describe('eBay reply reading', () => {
       reply.end('a'.repeat(2000));
     };
 
-    const ebayReply = await fetchEbayReply(serverUrl, {}, 'GetItem', 5000);
+    const ebayReply = await fetchEbayReply({
+      url: serverUrl,
+      fetchSettings: {},
+      callName: 'GetItem',
+      timeoutMilliseconds: 5000,
+    });
     const pendingBytes = loadReplyBytes(ebayReply, 1000, 'GetItem');
 
     await expect(pendingBytes).rejects.toThrow(
@@ -107,7 +112,12 @@ describe('eBay reply reading', () => {
       // The reply is never ended; reading must stop at the limit anyway.
     };
 
-    const ebayReply = await fetchEbayReply(serverUrl, {}, 'GetItem', 5000);
+    const ebayReply = await fetchEbayReply({
+      url: serverUrl,
+      fetchSettings: {},
+      callName: 'GetItem',
+      timeoutMilliseconds: 5000,
+    });
     const pendingBytes = loadReplyBytes(ebayReply, 1000, 'GetItem');
 
     await expect(pendingBytes).rejects.toThrow(
@@ -123,12 +133,12 @@ describe('eBay reply reading', () => {
       reply.end();
     };
 
-    const pendingReply = fetchEbayReply(
-      serverUrl,
-      { redirect: 'follow' },
-      'GetItem',
-      5000,
-    );
+    const pendingReply = fetchEbayReply({
+      url: serverUrl,
+      fetchSettings: { redirect: 'follow' },
+      callName: 'GetItem',
+      timeoutMilliseconds: 5000,
+    });
 
     await expect(pendingReply).rejects.toThrow(
       'eBay answered GetItem with a redirect (302), which this server does not follow',
@@ -142,7 +152,12 @@ describe('eBay reply reading', () => {
       reply.end('report');
     };
 
-    const ebayReply = await fetchEbayReply(serverUrl, {}, 'GetItem', 5000);
+    const ebayReply = await fetchEbayReply({
+      url: serverUrl,
+      fetchSettings: {},
+      callName: 'GetItem',
+      timeoutMilliseconds: 5000,
+    });
     const replyBytes = await loadReplyBytes(ebayReply, 1000, 'GetItem');
 
     expect(Buffer.from(replyBytes).toString('utf8')).toBe('report');
@@ -156,7 +171,12 @@ describe('eBay reply reading', () => {
       );
     };
 
-    const ebayReply = await fetchEbayReply(serverUrl, {}, 'GetItem', 5000);
+    const ebayReply = await fetchEbayReply({
+      url: serverUrl,
+      fetchSettings: {},
+      callName: 'GetItem',
+      timeoutMilliseconds: 5000,
+    });
     const pendingCheck = requireSuccessfulReply(ebayReply, 'GetItem');
 
     await expect(pendingCheck).rejects.toThrow(CLEANED_FAILURE_PATTERN);

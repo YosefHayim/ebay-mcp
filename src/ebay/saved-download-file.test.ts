@@ -12,9 +12,12 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 
-import { pickSafeFileName, saveDownloadedFile } from './saved-download-file.js';
+import {
+  createSafeFileName,
+  saveDownloadedFile,
+} from './saved-download-file.js';
 
-describe('pickSafeFileName', () => {
+describe('createSafeFileName', () => {
   test.each([
     ['../../x.tsv', 'x.tsv'],
     ['..\\..\\x.tsv', 'x.tsv'],
@@ -24,8 +27,13 @@ describe('pickSafeFileName', () => {
     ['com1', '_com1'],
     ['console.tsv', 'console.tsv'],
     ['report.tsv. ', 'report.tsv'],
+    ['a*?"<>|b.tsv', 'a______b.tsv'],
+    ['lpt9.old.tsv', '_lpt9.old.tsv'],
+    ['COM.tsv', 'COM.tsv'],
+    ['COM10.tsv', 'COM10.tsv'],
+    ['COMA.tsv', 'COMA.tsv'],
   ])('turns %j into %j', (suggestedFileName, safeFileName) => {
-    expect(pickSafeFileName(suggestedFileName)).toBe(safeFileName);
+    expect(createSafeFileName(suggestedFileName)).toBe(safeFileName);
   });
 
   test.each([
@@ -36,11 +44,11 @@ describe('pickSafeFileName', () => {
     ['folder/'],
     ['\u202E'],
   ])('finds no usable name in %j', (suggestedFileName) => {
-    expect(pickSafeFileName(suggestedFileName)).toBeNull();
+    expect(createSafeFileName(suggestedFileName)).toBeNull();
   });
 
   test('cuts a long name and keeps its extension', () => {
-    const safeFileName = pickSafeFileName(`${'a'.repeat(300)}.tsv`);
+    const safeFileName = createSafeFileName(`${'a'.repeat(300)}.tsv`);
 
     expect(safeFileName).toBe(`${'a'.repeat(196)}.tsv`);
   });
@@ -59,12 +67,12 @@ describe('saveDownloadedFile', () => {
   });
 
   test('saves under the fallback name when the suggested one is unusable', async () => {
-    const savedPath = await saveDownloadedFile(
+    const savedPath = await saveDownloadedFile({
       downloadFolder,
-      '..',
-      'report.tsv',
-      Buffer.from('rows'),
-    );
+      suggestedFileName: '..',
+      fallbackFileName: 'report.tsv',
+      fileBytes: Buffer.from('rows'),
+    });
 
     expect(savedPath).toBe(path.join(downloadFolder, 'report.tsv'));
     expect(await readFile(savedPath, 'utf8')).toBe('rows');
@@ -76,12 +84,12 @@ describe('saveDownloadedFile', () => {
     const takenPath = path.join(downloadFolder, 'report.tsv');
     await writeFile(takenPath, 'old');
 
-    const savedPath = await saveDownloadedFile(
+    const savedPath = await saveDownloadedFile({
       downloadFolder,
-      'report.tsv',
-      'fallback.tsv',
-      Buffer.from('new'),
-    );
+      suggestedFileName: 'report.tsv',
+      fallbackFileName: 'fallback.tsv',
+      fileBytes: Buffer.from('new'),
+    });
 
     expect(savedPath).toBe(path.join(downloadFolder, 'report (1).tsv'));
     expect(await readFile(takenPath, 'utf8')).toBe('old');
@@ -94,12 +102,12 @@ describe('saveDownloadedFile', () => {
     await writeFile(outsidePath, 'keep');
     await symlink(outsidePath, path.join(downloadFolder, 'report.tsv'));
 
-    const savedPath = await saveDownloadedFile(
+    const savedPath = await saveDownloadedFile({
       downloadFolder,
-      'report.tsv',
-      'fallback.tsv',
-      Buffer.from('new'),
-    );
+      suggestedFileName: 'report.tsv',
+      fallbackFileName: 'fallback.tsv',
+      fileBytes: Buffer.from('new'),
+    });
 
     expect(savedPath).toBe(path.join(downloadFolder, 'report (1).tsv'));
     expect(await readFile(outsidePath, 'utf8')).toBe('keep');
@@ -122,12 +130,12 @@ describe('saveDownloadedFile', () => {
     );
 
     await expect(
-      saveDownloadedFile(
+      saveDownloadedFile({
         downloadFolder,
-        'report.tsv',
-        'x.tsv',
-        Buffer.from('new'),
-      ),
+        suggestedFileName: 'report.tsv',
+        fallbackFileName: 'x.tsv',
+        fileBytes: Buffer.from('new'),
+      }),
     ).rejects.toThrow(
       'report.tsv and its numbered copies up to (99) already exist in the download folder',
     );

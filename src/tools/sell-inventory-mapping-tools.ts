@@ -1,10 +1,10 @@
 import type { McpServer } from '@modelcontextprotocol/server';
 import { array, looseObject, object, string } from 'zod';
 
-import type { EbayClient } from '../ebay/ebay-client.js';
+import type { EbayClient } from '../ebay/client.js';
 
 /** @see https://developer.ebay.com/develop/api/sell/inventory_mapping allows 10 products in one call. */
-const MOST_PRODUCTS_PER_CALL = 10;
+const MAX_PRODUCTS_PER_CALL = 10;
 
 const START_PREVIEWS_MUTATION = `
 mutation StartListingPreviewsCreation($input: StartListingPreviewsCreationInput!) {
@@ -57,7 +57,7 @@ export function registerSellInventoryMappingTools(
       inputSchema: object({
         externalProducts: array(looseObject({}))
           .min(1)
-          .max(MOST_PRODUCTS_PER_CALL)
+          .max(MAX_PRODUCTS_PER_CALL)
           .describe(
             'One object per item. Give images alone, title alone, title with images, title with aspects, or title with externalProductIdentifierInput. Example: {"images": ["https://i.ebayimg.com/..."], "title": "Seiko 5 watch", "aspects": [{"name": "Color", "values": ["Blue"]}], "externalProductIdentifierInput": {"productId": "4954628232", "productType": "UPC"}}. images are web addresses, such as the imageUrl from ebay_get_image.',
           ),

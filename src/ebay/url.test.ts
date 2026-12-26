@@ -1,14 +1,14 @@
 import { describe, expect, test } from 'vitest';
 
-import { createEbayUrl } from './ebay-url.js';
+import { createEbayUrl } from './url.js';
 
 describe('createEbayUrl', () => {
   test('uses the sandbox domain for the sandbox site', () => {
-    const ebayUrl = createEbayUrl(
-      'sandbox',
-      'api',
-      '/sell/inventory/v1/location',
-    );
+    const ebayUrl = createEbayUrl({
+      site: 'sandbox',
+      host: 'api',
+      endpointPath: '/sell/inventory/v1/location',
+    });
 
     expect(ebayUrl.href).toBe(
       'https://api.sandbox.ebay.com/sell/inventory/v1/location',
@@ -16,16 +16,16 @@ describe('createEbayUrl', () => {
   });
 
   test('uses the production domain and keeps only the given query fields', () => {
-    const ebayUrl = createEbayUrl(
-      'production',
-      'apiz',
-      '/sell/finances/v1/payout',
-      {
+    const ebayUrl = createEbayUrl({
+      site: 'production',
+      host: 'apiz',
+      endpointPath: '/sell/finances/v1/payout',
+      query: {
         limit: 10,
         offset: undefined,
         isActive: false,
       },
-    );
+    });
 
     expect(ebayUrl.href).toBe(
       'https://apiz.ebay.com/sell/finances/v1/payout?limit=10&isActive=false',
@@ -34,7 +34,11 @@ describe('createEbayUrl', () => {
 
   test('refuses a path with a .. part from an id', () => {
     function createDotDotItemUrl(): void {
-      createEbayUrl('sandbox', 'api', '/buy/browse/v1/item/..');
+      createEbayUrl({
+        site: 'sandbox',
+        host: 'api',
+        endpointPath: '/buy/browse/v1/item/..',
+      });
     }
 
     expect(createDotDotItemUrl).toThrow(

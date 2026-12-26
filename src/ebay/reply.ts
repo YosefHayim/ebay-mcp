@@ -1,10 +1,10 @@
 /** Sends a call to eBay and reads what comes back: errors, JSON, retry waits, and file names. */
 import { Buffer } from 'node:buffer';
 
-import { cleanEbayErrorMessage } from './ebay-error-message.js';
+import { cleanEbayErrorMessage } from './error-message.js';
 
 /** How many times to send one call when eBay answers 429 Too Many Requests. */
-const MOST_TRIES = 3;
+const MAX_TRIES = 3;
 /** A longer Retry-After fails at once instead of holding the tool call. */
 const LONGEST_RETRY_WAIT_SECONDS = 10;
 
@@ -18,11 +18,14 @@ export const FILE_TRANSFER_TIMEOUT_MILLISECONDS = 600_000;
 
 const MEBIBYTE = 1024 * 1024;
 /** The largest JSON, XML or token reply this server reads. */
-export const MOST_DOCUMENT_BYTES = 20 * MEBIBYTE;
+export const MAX_DOCUMENT_BYTES = 20 * MEBIBYTE;
 /** The largest file a download tool saves. */
-export const MOST_DOWNLOAD_BYTES = 200 * MEBIBYTE;
+export const MAX_DOWNLOAD_BYTES = 200 * MEBIBYTE;
 /** An error reply is cut to this size rather than refused. */
-const MOST_ERROR_BYTES = 64 * 1024;
+const MAX_ERROR_BYTES = 64 * 1024;
+
+/** The statuses the Fetch standard follows as a redirect. */
+const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 
 /** The bytes read from a reply, cut at the limit, and whether eBay sent more. */
 interface CollectedReplyBytes {
@@ -30,33 +33,32 @@ interface CollectedReplyBytes {
   isOverLimit: boolean;
 }
 
-function isTimeoutError(error: unknown): boolean {
-  const isError = error instanceof Error;
-  return isError && error.name == 'TimeoutError';
+interface EbayFetch {
+  url: URL;
+  fetchSettings: RequestInit;
+  callName: string;
+  timeoutMilliseconds: number;
 }
 
 /** The error for a call that failed on the way; a timeout says so, and no headers are shown. */
 function createFailedCallError(error: unknown, callName: string): Error {
-  if (isTimeoutError(error)) {
+  if (error instanceof Error && error.name == 'TimeoutError') {
     return new Error(`eBay took too long to answer ${callName}`);
   }
 
   return new Error(`eBay request failed for ${callName}`, { cause: error });
 }
 
-/** The statuses the Fetch standard follows as a redirect. */
-const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
-
 /**
  * Sends the call, and gives up when sending and reading the reply take longer than the timeout.
  * A redirect is refused, not followed: following it would send the call, and some headers, to an address eBay did not name in this server.
  */
-export async function fetchEbayReply(
-  url: URL,
-  fetchSettings: RequestInit,
-  callName: string,
-  timeoutMilliseconds: number,
-): Promise<Response> {
+export async function fetchEbayReply({
+  url,
+  fetchSettings,
+  callName,
+  timeoutMilliseconds,
+}: EbayFetch): Promise<Response> {
   let ebayReply: Response;
 
   try {
@@ -70,9 +72,7 @@ export async function fetchEbayReply(
     throw createFailedCallError(error, callName);
   }
 
-  const isRedirect = REDIRECT_STATUSES.has(ebayReply.status);
-
-  if (isRedirect) {
+  if (REDIRECT_STATUSES.has(ebayReply.status)) {
     await ebayReply.body?.cancel();
     throw new Error(
       `eBay answered ${callName} with a redirect (${ebayReply.status}), which this server does not follow`,
@@ -82,86 +82,71 @@ export async function fetchEbayReply(
   return ebayReply;
 }
 
-/** Reads the reply up to mostBytes, and stops reading once eBay sends more. */
+/** Reads the reply up to maxBytes, and stops reading once eBay sends more. */
 async function collectReplyBytes(
   ebayReply: Response,
-  mostBytes: number,
+  maxBytes: number,
   callName: string,
 ): Promise<CollectedReplyBytes> {
-  const declaredLength = ebayReply.headers.get('content-length');
-  // Content-Length counts the bytes as sent, which compression only makes smaller.
-  const isDeclaredOverLimit =
-    declaredLength != null && Number(declaredLength) > mostBytes;
-
-  if (isDeclaredOverLimit) {
-    await ebayReply.body?.cancel();
-    return { replyBytes: new Uint8Array(), isOverLimit: true };
+  if (ebayReply.body == null) {
+    return { replyBytes: new Uint8Array(), isOverLimit: false };
   }
 
-  const replyReader = ebayReply.body?.getReader();
-  const hasReplyBody = replyReader != null;
+  // Content-Length counts the bytes as sent, which compression only makes smaller.
+  const declaredByteCount = Number(ebayReply.headers.get('content-length'));
 
-  if (!hasReplyBody) {
-    return { replyBytes: new Uint8Array(), isOverLimit: false };
+  if (declaredByteCount > maxBytes) {
+    await ebayReply.body.cancel();
+    return { replyBytes: new Uint8Array(), isOverLimit: true };
   }
 
   const replyChunks: Uint8Array[] = [];
   let collectedByteCount = 0;
 
   try {
-    for (;;) {
-      // biome-ignore lint/performance/noAwaitInLoops: a stream is read one chunk after another.
-      const readStep = await replyReader.read();
+    for await (const replyChunk of ebayReply.body) {
+      replyChunks.push(replyChunk);
+      collectedByteCount += replyChunk.byteLength;
 
-      if (readStep.done) {
+      if (collectedByteCount > maxBytes) {
+        // Leaving the loop also tells eBay to stop sending.
         break;
-      }
-
-      replyChunks.push(readStep.value);
-      collectedByteCount += readStep.value.byteLength;
-      const isOverLimit = collectedByteCount > mostBytes;
-
-      if (isOverLimit) {
-        await replyReader.cancel();
-        const keptBytes = Buffer.concat(replyChunks).subarray(0, mostBytes);
-        return { replyBytes: keptBytes, isOverLimit: true };
       }
     }
   } catch (error) {
     throw createFailedCallError(error, callName);
   }
 
-  return { replyBytes: Buffer.concat(replyChunks), isOverLimit: false };
+  return {
+    replyBytes: Buffer.concat(replyChunks).subarray(0, maxBytes),
+    isOverLimit: collectedByteCount > maxBytes,
+  };
 }
 
-/** Reads the whole reply, or throws when it is larger than mostBytes. */
+/** Reads the whole reply, or throws when it is larger than maxBytes. */
 export async function loadReplyBytes(
   ebayReply: Response,
-  mostBytes: number,
+  maxBytes: number,
   callName: string,
 ): Promise<Uint8Array> {
-  const collectedReply = await collectReplyBytes(
-    ebayReply,
-    mostBytes,
-    callName,
-  );
+  const collectedReply = await collectReplyBytes(ebayReply, maxBytes, callName);
 
   if (collectedReply.isOverLimit) {
     throw new Error(
-      `eBay's reply to ${callName} is larger than ${mostBytes / MEBIBYTE} MiB`,
+      `eBay's reply to ${callName} is larger than ${maxBytes / MEBIBYTE} MiB`,
     );
   }
 
   return collectedReply.replyBytes;
 }
 
-/** Reads the whole reply as UTF-8, or throws when it is larger than mostBytes. */
+/** Reads the whole reply as UTF-8, or throws when it is larger than maxBytes. */
 export async function loadReplyString(
   ebayReply: Response,
-  mostBytes: number,
+  maxBytes: number,
   callName: string,
 ): Promise<string> {
-  const replyBytes = await loadReplyBytes(ebayReply, mostBytes, callName);
+  const replyBytes = await loadReplyBytes(ebayReply, maxBytes, callName);
   return Buffer.from(replyBytes).toString('utf8');
 }
 
@@ -171,16 +156,15 @@ export async function fetchTokenReply(
   tokenRequest: RequestInit,
   callName: string,
 ): Promise<unknown> {
-  const ebayReply = await requireSuccessfulReply(
-    await fetchEbayReply(
-      tokenUrl,
-      tokenRequest,
-      callName,
-      CALL_TIMEOUT_MILLISECONDS,
-    ),
+  const ebayReply = await fetchEbayReply({
+    url: tokenUrl,
+    fetchSettings: tokenRequest,
     callName,
-  );
-  return parseReplyDocument(ebayReply, callName);
+    timeoutMilliseconds: CALL_TIMEOUT_MILLISECONDS,
+  });
+  const successfulReply = await requireSuccessfulReply(ebayReply, callName);
+
+  return parseReplyDocument(successfulReply, callName);
 }
 
 /** Returns the reply when eBay accepted the call, and throws eBay's cleaned, shortened reason when not. */
@@ -188,21 +172,23 @@ export async function requireSuccessfulReply(
   ebayReply: Response,
   callName: string,
 ): Promise<Response> {
-  if (!ebayReply.ok) {
-    const collectedReason = await collectReplyBytes(
-      ebayReply,
-      MOST_ERROR_BYTES,
-      callName,
-    );
-    const failureReason = cleanEbayErrorMessage(
-      Buffer.from(collectedReason.replyBytes).toString('utf8'),
-    );
-    throw new Error(
-      `eBay returned ${ebayReply.status} for ${callName}: ${failureReason}`,
-    );
+  if (ebayReply.ok) {
+    return ebayReply;
   }
 
-  return ebayReply;
+  const collectedReason = await collectReplyBytes(
+    ebayReply,
+    MAX_ERROR_BYTES,
+    callName,
+  );
+  const failureReason = Buffer.from(collectedReason.replyBytes).toString(
+    'utf8',
+  );
+  const cleanedReason = cleanEbayErrorMessage(failureReason);
+
+  throw new Error(
+    `eBay returned ${ebayReply.status} for ${callName}: ${cleanedReason}`,
+  );
 }
 
 export async function parseReplyDocument(
@@ -211,17 +197,17 @@ export async function parseReplyDocument(
 ): Promise<unknown> {
   const serializedReply = await loadReplyString(
     ebayReply,
-    MOST_DOCUMENT_BYTES,
+    MAX_DOCUMENT_BYTES,
     callName,
   );
-  const isEmptyReply = serializedReply == '';
 
-  if (isEmptyReply) {
+  if (serializedReply == '') {
     return null;
   }
 
   try {
-    return JSON.parse(serializedReply) as unknown;
+    const replyDocument: unknown = JSON.parse(serializedReply);
+    return replyDocument;
   } catch {
     // The parser's message quotes part of the reply, so it is left out.
     throw new Error(`eBay returned unreadable JSON for ${callName}`);
@@ -229,19 +215,16 @@ export async function parseReplyDocument(
 }
 
 /** Seconds to wait before trying a 429 call again, or null to stop trying. */
-export function pickRetryWaitSeconds(
+export function calculateRetryWaitSeconds(
   ebayReply: Response,
   tryNumber: number,
 ): number | null {
-  const isRateLimited = ebayReply.status == 429;
-  const hasTriesLeft = tryNumber < MOST_TRIES;
-
-  if (!(isRateLimited && hasTriesLeft)) {
+  if (ebayReply.status != 429 || tryNumber >= MAX_TRIES) {
     return null;
   }
 
   // Wait 1 second after the first try and 2 after the second, unless eBay says how long.
-  let waitSeconds = 2 ** (tryNumber - 1);
+  let waitSeconds = tryNumber;
   const retryAfter = ebayReply.headers.get('retry-after') ?? '';
   const retryAfterSeconds = Number(retryAfter);
   // Retry-After may also be a date; only a whole number of seconds is used.
@@ -254,17 +237,15 @@ export function pickRetryWaitSeconds(
     waitSeconds = retryAfterSeconds;
   }
 
-  const isWaitTooLong = waitSeconds > LONGEST_RETRY_WAIT_SECONDS;
-
-  if (isWaitTooLong) {
+  if (waitSeconds > LONGEST_RETRY_WAIT_SECONDS) {
     return null;
   }
 
   return waitSeconds;
 }
 
-/** Picks the name in a header such as: attachment; filename="report.tsv" */
-export function pickDownloadFileName(
+/** Reads the name in a header such as: attachment; filename="report.tsv" */
+export function readDownloadFileName(
   ebayReply: Response,
   fallbackFileName: string,
 ): string {
@@ -277,9 +258,8 @@ export function pickDownloadFileName(
     .find(function isFileNamePart(part) {
       return part.toLowerCase().startsWith('filename=');
     });
-  const hasFileNamePart = fileNamePart != null;
 
-  if (!hasFileNamePart) {
+  if (fileNamePart == null) {
     return fallbackFileName;
   }
 
@@ -287,11 +267,10 @@ export function pickDownloadFileName(
     .slice('filename='.length)
     .replaceAll('"', '')
     .trim();
-  const hasSuggestedFileName = suggestedFileName != '';
 
-  if (hasSuggestedFileName) {
-    return suggestedFileName;
+  if (suggestedFileName == '') {
+    return fallbackFileName;
   }
 
-  return fallbackFileName;
+  return suggestedFileName;
 }

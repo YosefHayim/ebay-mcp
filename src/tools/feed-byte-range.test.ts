@@ -17,6 +17,11 @@ describe('isFeedByteRangeAllowed', () => {
     'items=0-1',
     'bytes=0-',
     'bytes=0-1\r\nX: y',
+    'bytes=0-1-2',
+    'bytes=-5',
+    'bytes=a-b',
+    'bytes= 0-1',
+    'bytes=1234567890123-1234567890124',
   ])('refuses %j', (byteRange) => {
     expect(isFeedByteRangeAllowed(byteRange)).toBe(false);
   });
