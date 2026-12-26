@@ -176,7 +176,7 @@ describe('eBay MCP server', () => {
     vi.unstubAllEnvs();
   });
 
-  test('lists ping and the 397 default eBay tools once each', async () => {
+  test('lists ping and the 399 default eBay tools once each', async () => {
     const connection = await connectToEbayServer();
 
     const listReply = await connection.sendMcpRequest('tools/list', {});
@@ -186,8 +186,8 @@ describe('eBay MCP server', () => {
     const toolNames = tools.map(function pickToolName(tool) {
       return tool.name;
     });
-    expect(toolNames).toHaveLength(398);
-    expect(new Set(toolNames).size).toBe(398);
+    expect(toolNames).toHaveLength(400);
+    expect(new Set(toolNames).size).toBe(400);
     expect(toolNames).toContain('ebay_catalog_search');
     expect(toolNames).toContain('ebay_get_item_feed');
     // Buying and bidding load only when EBAY_MCP_TOOLS names them.
@@ -454,6 +454,91 @@ describe('eBay MCP server', () => {
     expect(taskCall?.url).toBe(
       'https://api.sandbox.ebay.com/sell/feed/v1/order_task?feed_type=LMS_ORDER_REPORT&look_back_days=7',
     );
+  });
+
+  test('runs a GraphQL read with its variables and returns the data and errors', async () => {
+    const calls = stubEbayFetch({
+      data: { orders: null },
+      errors: [{ message: 'Insufficient permissions' }],
+    });
+    const connection = await connectToEbayServer();
+    const graphqlRead = {
+      query: 'query Orders($input: OrdersInput) { orders(input: $input) }',
+      variables: { input: { pageSize: 5 } },
+    };
+
+    const reply = await connection.sendMcpRequest('tools/call', {
+      name: 'ebay_run_graphql_query',
+      arguments: graphqlRead,
+    });
+
+    const [, graphqlCall] = calls;
+    expect(graphqlCall?.url).toBe(
+      'https://graphqlapi.sandbox.ebay.com/graphql',
+    );
+    expect(await graphqlCall?.json()).toEqual(graphqlRead);
+
+    const replyText = JSON.stringify(reply);
+    expect(replyText).toContain('orders');
+    expect(replyText).toContain('Insufficient permissions');
+  });
+
+  test('searches the GraphQL schema with the seller question', async () => {
+    const calls = stubEbayFetch({ results: [] });
+    const connection = await connectToEbayServer();
+
+    await connection.sendMcpRequest('tools/call', {
+      name: 'ebay_search_graphql_schema',
+      arguments: { prompt: 'open returns', operationType: 'Query' },
+    });
+
+    const [tokenCall, searchCall] = calls;
+    const tokenFields = new URLSearchParams(await tokenCall?.text());
+    expect(tokenFields.get('grant_type')).toBe('client_credentials');
+
+    const searchUrl = new URL(searchCall?.url ?? '');
+    expect(searchUrl.pathname).toBe('/developer/mcp/v1/gqlmcp/search');
+    expect(Object.fromEntries(searchUrl.searchParams)).toEqual({
+      prompt: 'open returns',
+      operationType: 'Query',
+    });
+  });
+
+  test('refuses text that is not GraphQL before calling eBay', async () => {
+    const calls = stubEbayFetch({});
+    const connection = await connectToEbayServer();
+
+    const reply = await connection.sendMcpRequest('tools/call', {
+      name: 'ebay_run_graphql_query',
+      arguments: { query: 'show me my returns' },
+    });
+
+    expect(reply).toMatchObject({ result: { isError: true } });
+    expect(calls).toEqual([]);
+  });
+
+  test.each([
+    ['a change', 'mutation { endListing(input: {}) { __typename } }'],
+    [
+      'a change behind a comment that says query',
+      '# query\nmutation { endListing(input: {}) { __typename } }',
+    ],
+    [
+      'a change after a read',
+      'query Read { user { __typename } } mutation End { endListing(input: {}) { __typename } }',
+    ],
+    ['a subscription', 'subscription { listingEnded { __typename } }'],
+  ])('refuses %s in the GraphQL read tool before calling eBay', async (_caseName, query) => {
+    const calls = stubEbayFetch({});
+    const connection = await connectToEbayServer();
+
+    const reply = await connection.sendMcpRequest('tools/call', {
+      name: 'ebay_run_graphql_query',
+      arguments: { query },
+    });
+
+    expect(JSON.stringify(reply)).toContain('This tool only reads');
+    expect(calls).toEqual([]);
   });
 
   test('calls the apiz host for payment disputes', async () => {
@@ -840,7 +925,7 @@ describe('eBay MCP server', () => {
 
     const toolNames = await listToolNames(connection);
 
-    expect(toolNames).toHaveLength(408);
+    expect(toolNames).toHaveLength(410);
     expect(toolNames).toContain('ebay_place_proxy_bid');
     expect(toolNames).toContain('ebay_initiate_guest_checkout_session');
   });

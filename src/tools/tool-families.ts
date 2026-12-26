@@ -30,6 +30,7 @@ import { registerCommerceIdentityTools } from './commerce-identity.js';
 import { registerSellEdeliveryTools } from './sell-edelivery/index.js';
 import { registerCommerceVeroTools } from './commerce-vero.js';
 import { registerTradingTools } from './trading.js';
+import { registerGraphqlTools } from './graphql.js';
 import { registerBuyBrowseTools } from './buy-browse.js';
 import { registerCommerceCatalogTools } from './commerce-catalog.js';
 import { registerBuyMarketingTools } from './buy-marketing.js';
@@ -116,6 +117,7 @@ const TOOL_FAMILIES: ToolFamily[] = [
   { familyName: 'sell-edelivery', registerTools: registerSellEdeliveryTools },
   { familyName: 'commerce-vero', registerTools: registerCommerceVeroTools },
   { familyName: 'trading', registerTools: registerTradingTools },
+  { familyName: 'graphql', registerTools: registerGraphqlTools },
   { familyName: 'buy-browse', registerTools: registerBuyBrowseTools },
   {
     familyName: 'commerce-catalog',
