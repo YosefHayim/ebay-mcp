@@ -17,10 +17,10 @@ const offsetField = string()
   );
 
 const ITEM_PRICE_MARKDOWN_DESCRIPTION =
-  'eBay ItemPriceMarkdown. Required: description, promotionImageUrl, promotionStatus (DRAFT or SCHEDULED when new). Also send name, marketplaceId, startDate and endDate. An update replaces the whole discount. Such as {"promotionStatus": "SCHEDULED", "selectedInventoryDiscounts": [{"discountBenefit": {"percentageOffItem": "20"}, "inventoryCriterion": {"inventoryCriterionType": "INVENTORY_BY_VALUE", "listingIds": ["123456789012"]}}]}.';
+  'eBay ItemPriceMarkdown. Required: description, promotionImageUrl, promotionStatus (DRAFT or SCHEDULED when new). Also send name, marketplaceId, startDate and endDate. An update replaces the whole discount. The discount itself is written as {"selectedInventoryDiscounts": [{"discountBenefit": {"percentageOffItem": "20"}, "inventoryCriterion": {"inventoryCriterionType": "INVENTORY_BY_VALUE", "listingIds": ["123456789012"]}}]}.';
 
 const ITEM_PROMOTION_DESCRIPTION =
-  'eBay ItemPromotion. Required: promotionStatus (DRAFT or SCHEDULED when new); description and promotionImageUrl, except for VOLUME_DISCOUNT; couponConfiguration for CODED_COUPON. Also send name, marketplaceId, startDate, endDate and inventoryCriterion. An update replaces the whole discount. Such as {"promotionType": "ORDER_DISCOUNT", "promotionStatus": "SCHEDULED", "discountRules": [{"discountBenefit": {"percentageOffOrder": "10"}, "discountSpecification": {"minAmount": {"currency": "USD", "value": "50"}}}]}.';
+  'eBay ItemPromotion. Required: promotionStatus (DRAFT or SCHEDULED when new); description and promotionImageUrl, except for VOLUME_DISCOUNT; couponConfiguration for CODED_COUPON. Also send name, marketplaceId, startDate, endDate and inventoryCriterion. An update replaces the whole discount. The discount itself is written as {"promotionType": "ORDER_DISCOUNT", "discountRules": [{"discountBenefit": {"percentageOffOrder": "10"}, "discountSpecification": {"minAmount": {"currency": "USD", "value": "50"}}}]}.';
 
 export function registerItemPriceMarkdownTools(
   server: McpServer,
