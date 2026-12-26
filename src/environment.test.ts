@@ -235,6 +235,9 @@ describe('EBAY_BUYER_LOCATION', () => {
     vi.stubEnv('EBAY_BUYER_LOCATION', 'country=GB');
     expect(readCredentials().buyerLocation).toBe('country=GB');
 
+    vi.stubEnv('EBAY_BUYER_LOCATION', 'country=GB,zip=SW1A 1AA');
+    expect(readCredentials().buyerLocation).toBe('country=GB,zip=SW1A 1AA');
+
     vi.stubEnv('EBAY_BUYER_LOCATION', '');
     expect(readCredentials().buyerLocation).toBeNull();
   });
@@ -244,6 +247,12 @@ describe('EBAY_BUYER_LOCATION', () => {
     'country=usa',
     'country=US;zip=1',
     'country=US\r\nX: 1',
+    'country=us',
+    'zip=19406,country=US',
+    'country=US,zip=',
+    'country=US,zip=1234567890123',
+    'country=US,zip=19_406',
+    'country=US,zip=1,zip=2',
   ])('rejects %j', (buyerLocation) => {
     stubKeys();
     vi.stubEnv('EBAY_BUYER_LOCATION', buyerLocation);
@@ -283,6 +292,9 @@ describe('readLoginScopes', () => {
     'https://api.ebay.com.evil/oauth/api_scope',
     'https://api.ebay.com/oauth/api_scope/buy.offer.auction&state=x',
     'buy.offer.auction',
+    'https://api.ebay.com/oauth/api_scope/',
+    'https://api.ebay.com/oauth/scope',
+    'https://api.ebay.com/oauth/api_scope/Sell.Item',
   ])('rejects %s', (scope) => {
     vi.stubEnv('EBAY_OAUTH_SCOPES', scope);
 

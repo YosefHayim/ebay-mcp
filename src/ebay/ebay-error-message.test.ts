@@ -18,6 +18,20 @@ describe('cleanEbayErrorMessage', () => {
     expect(cleanedMessage).toBe('abcd');
   });
 
+  test('removes characters at both ends of each hidden range', () => {
+    const cleanedMessage = cleanEbayErrorMessage(
+      'a\u0000\u0008\u000B\u001F\u007F\u009F\u200B\u200F\u2028\u202E\u2060\u2069\uFEFFb',
+    );
+
+    expect(cleanedMessage).toBe('ab');
+  });
+
+  test('keeps the characters next to each hidden range', () => {
+    const errorMessage = '\u0020~\u00A0\u061B\u061D\u200A\u2010\u2027\u202F';
+
+    expect(cleanEbayErrorMessage(errorMessage)).toBe(errorMessage);
+  });
+
   test('keeps tabs, line breaks, and letters from other languages', () => {
     const cleanedMessage = cleanEbayErrorMessage('Zeile 1\tÄ\nשורה 2 😀');
 

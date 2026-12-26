@@ -40,6 +40,10 @@ describe('createTradingRequestXml field checks', () => {
     ['@_xmlns'],
     ['@_xmlns:evil'],
     ['@_a b'],
+    ['1a'],
+    ['-a'],
+    ['.a'],
+    ['é'],
   ])('rejects the field name %j, even inside a list', (fieldName) => {
     function createWithBadName(): void {
       createTradingRequestXml('GetItem', {

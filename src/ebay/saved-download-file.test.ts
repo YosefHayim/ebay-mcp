@@ -24,6 +24,11 @@ describe('pickSafeFileName', () => {
     ['com1', '_com1'],
     ['console.tsv', 'console.tsv'],
     ['report.tsv. ', 'report.tsv'],
+    ['a*?"<>|b.tsv', 'a______b.tsv'],
+    ['lpt9.old.tsv', '_lpt9.old.tsv'],
+    ['COM.tsv', 'COM.tsv'],
+    ['COM10.tsv', 'COM10.tsv'],
+    ['COMA.tsv', 'COMA.tsv'],
   ])('turns %j into %j', (suggestedFileName, safeFileName) => {
     expect(pickSafeFileName(suggestedFileName)).toBe(safeFileName);
   });
