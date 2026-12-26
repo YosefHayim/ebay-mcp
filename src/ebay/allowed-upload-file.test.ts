@@ -7,23 +7,23 @@ import { loadAllowedUploadFile } from './allowed-upload-file.js';
 
 const PICTURE_LIMITS = { fileExtensions: ['.png'], maxFileBytes: 10 };
 
-describe('loadAllowedUploadFile', () => {
+describe('loadAllowedUploadFile', function describeAllowedUploadFile() {
   let workFolder = '';
   let uploadFolder = '';
 
-  beforeEach(async () => {
+  beforeEach(async function createUploadWorkFolder() {
     workFolder = await mkdtemp(path.join(tmpdir(), 'ebay-mcp-upload-'));
     uploadFolder = path.join(workFolder, 'uploads');
     await mkdir(uploadFolder);
     vi.stubEnv('EBAY_MCP_MEDIA_DIRS', uploadFolder);
   });
 
-  afterEach(async () => {
+  afterEach(async function removeUploadWorkFolder() {
     vi.unstubAllEnvs();
     await rm(workFolder, { recursive: true, force: true });
   });
 
-  test('reads an allowed file inside the upload folder', async () => {
+  test('reads an allowed file inside the upload folder', async function readsAllowedFile() {
     const filePath = path.join(uploadFolder, 'shoe.PNG');
     await writeFile(filePath, 'png-bytes');
 
@@ -32,7 +32,7 @@ describe('loadAllowedUploadFile', () => {
     expect(Buffer.from(fileBytes).toString()).toBe('png-bytes');
   });
 
-  test('refuses every file while EBAY_MCP_MEDIA_DIRS is not set', async () => {
+  test('refuses every file while EBAY_MCP_MEDIA_DIRS is not set', async function refusesWithoutUploadFolderSetting() {
     vi.stubEnv('EBAY_MCP_MEDIA_DIRS', '');
     const filePath = path.join(uploadFolder, 'shoe.png');
     await writeFile(filePath, 'png');
@@ -42,7 +42,7 @@ describe('loadAllowedUploadFile', () => {
     ).rejects.toThrow('Uploads are off');
   });
 
-  test('refuses a file outside the upload folder', async () => {
+  test('refuses a file outside the upload folder', async function refusesFileOutsideFolder() {
     const filePath = path.join(workFolder, 'secret.png');
     await writeFile(filePath, 'png');
 
@@ -51,7 +51,7 @@ describe('loadAllowedUploadFile', () => {
     ).rejects.toThrow('is outside EBAY_MCP_MEDIA_DIRS');
   });
 
-  test('refuses a link inside the folder that points outside it', async () => {
+  test('refuses a link inside the folder that points outside it', async function refusesLinkPointingOutside() {
     const outsidePath = path.join(workFolder, 'secret.png');
     const linkPath = path.join(uploadFolder, 'link.png');
     await writeFile(outsidePath, 'png');
@@ -62,7 +62,7 @@ describe('loadAllowedUploadFile', () => {
     ).rejects.toThrow('is outside EBAY_MCP_MEDIA_DIRS');
   });
 
-  test('refuses a file type the tool does not send', async () => {
+  test('refuses a file type the tool does not send', async function refusesUnsentFileType() {
     const filePath = path.join(uploadFolder, 'notes.txt');
     await writeFile(filePath, 'text');
 
@@ -71,7 +71,7 @@ describe('loadAllowedUploadFile', () => {
     ).rejects.toThrow('must be one of: .png');
   });
 
-  test('refuses a file bigger than the limit', async () => {
+  test('refuses a file bigger than the limit', async function refusesOversizedFile() {
     const filePath = path.join(uploadFolder, 'big.png');
     await writeFile(filePath, 'more than ten bytes');
 

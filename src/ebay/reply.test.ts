@@ -21,12 +21,12 @@ const SHORT_TIMEOUT_MILLISECONDS = 200;
 const CLEANED_FAILURE_PATTERN =
   /^eBay returned 400 for GetItem: \[2J\]0;ownedBad token x+… \(cut\)$/u;
 
-describe('eBay reply reading', () => {
+describe('eBay reply reading', function describeEbayReplyReading() {
   let localServer: Server;
   let serverUrl: URL;
   let writeReply: ReplyWriter;
 
-  beforeEach(async () => {
+  beforeEach(async function startReplyServer() {
     localServer = createServer(function answerRequest(request, reply) {
       writeReply(request, reply);
     });
@@ -39,7 +39,7 @@ describe('eBay reply reading', () => {
     serverUrl = new URL(`http://127.0.0.1:${serverAddress.port}/`);
   });
 
-  afterEach(async () => {
+  afterEach(async function stopReplyServer() {
     localServer.closeAllConnections();
 
     await new Promise<void>(function stopListening(resolveStopping) {
@@ -49,7 +49,7 @@ describe('eBay reply reading', () => {
     });
   });
 
-  test('gives up when eBay never answers', async () => {
+  test('gives up when eBay never answers', async function givesUpWhenEbayNeverAnswers() {
     writeReply = function neverAnswer() {
       // The request stays open until the timeout.
     };
@@ -66,7 +66,7 @@ describe('eBay reply reading', () => {
     );
   });
 
-  test('gives up when eBay stops sending the reply halfway', async () => {
+  test('gives up when eBay stops sending the reply halfway', async function givesUpOnHalfSentReply() {
     writeReply = function sendHalfReply(_request, reply) {
       reply.writeHead(200, { 'Content-Type': 'application/json' });
       reply.write('{"items": [');
@@ -85,7 +85,7 @@ describe('eBay reply reading', () => {
     );
   });
 
-  test('refuses a reply whose declared length is over the limit', async () => {
+  test('refuses a reply whose declared length is over the limit', async function refusesDeclaredOversizedReply() {
     writeReply = function sendLongReply(_request, reply) {
       reply.writeHead(200, { 'Content-Length': '2000' });
       reply.end('a'.repeat(2000));
@@ -104,7 +104,7 @@ describe('eBay reply reading', () => {
     );
   });
 
-  test('stops reading a reply with no declared length once it passes the limit', async () => {
+  test('stops reading a reply with no declared length once it passes the limit', async function stopsReadingOversizedReply() {
     writeReply = function sendChunkedReply(_request, reply) {
       reply.writeHead(200);
       reply.write('a'.repeat(800));
@@ -125,7 +125,7 @@ describe('eBay reply reading', () => {
     );
   });
 
-  test('refuses a redirect instead of following it', async () => {
+  test('refuses a redirect instead of following it', async function refusesRedirect() {
     let requestCount = 0;
     writeReply = function sendRedirect(_request, reply) {
       requestCount += 1;
@@ -146,7 +146,7 @@ describe('eBay reply reading', () => {
     expect(requestCount).toBe(1);
   });
 
-  test('reads a reply within the limit', async () => {
+  test('reads a reply within the limit', async function readsReplyWithinLimit() {
     writeReply = function sendShortReply(_request, reply) {
       reply.writeHead(200);
       reply.end('report');
@@ -163,7 +163,7 @@ describe('eBay reply reading', () => {
     expect(Buffer.from(replyBytes).toString('utf8')).toBe('report');
   });
 
-  test('cleans and shortens the reason in a failed reply', async () => {
+  test('cleans and shortens the reason in a failed reply', async function cleansFailedReplyReason() {
     writeReply = function sendFailedReply(_request, reply) {
       reply.writeHead(400);
       reply.end(

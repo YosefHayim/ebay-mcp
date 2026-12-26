@@ -2,7 +2,7 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import { looseObject, object, string } from 'zod';
 import type { EbayClient } from '../../../ebay/client.js';
 import { createToolReply } from '../../tool-reply.js';
-import { ACCOUNT_API_PATH } from './request-parts.js';
+import { ACCOUNT_API_PATH } from './api-path.js';
 
 const PAYMENT_POLICY_DESCRIPTION =
   'eBay PaymentPolicyRequest. An update replaces the whole policy. Such as {"name": "Pay now", "marketplaceId": "EBAY_US", "categoryTypes": [{"name": "ALL_EXCLUDING_MOTORS_VEHICLES"}], "immediatePay": true}.';

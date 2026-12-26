@@ -20,8 +20,8 @@ function pickSignature(signatureHeader: string): Buffer {
   return Buffer.from(signature, 'base64');
 }
 
-describe('createSignatureHeaders', () => {
-  test('signs a request with a body, including its digest', () => {
+describe('createSignatureHeaders', function describeSignatureHeaders() {
+  test('signs a request with a body, including its digest', function signsRequestWithBodyDigest() {
     const requestBytes = Buffer.from('{"reasonForRefund":"BUYER_CANCEL"}');
 
     const signatureHeaders = createSignatureHeaders(
@@ -58,7 +58,7 @@ describe('createSignatureHeaders', () => {
     expect(isSignatureValid).toBe(true);
   });
 
-  test('leaves out the digest when there is no body', () => {
+  test('leaves out the digest when there is no body', function leavesOutDigestWithoutBody() {
     const signatureHeaders = createSignatureHeaders(
       signingKey,
       { method: 'GET', url: REFUND_URL, requestBytes: null },

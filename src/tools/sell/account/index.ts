@@ -11,7 +11,7 @@ import {
   registerOnboardingTools,
   registerPrivilegeTools,
   registerProgramTools,
-  registerSubscriptionTools,
+  registerSellerSubscriptionTools,
   registerKycTools,
   registerAdvertisingEligibilityTools,
 } from './seller-programs.js';
@@ -30,7 +30,7 @@ export function registerSellAccountTools(
   registerRateTableTools(server, client);
   registerReturnPolicyTools(server, client);
   registerSalesTaxTools(server, client);
-  registerSubscriptionTools(server, client);
+  registerSellerSubscriptionTools(server, client);
   registerKycTools(server, client);
   registerAdvertisingEligibilityTools(server, client);
 }

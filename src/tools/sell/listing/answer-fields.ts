@@ -1,5 +1,3 @@
-import { randomUUID } from 'node:crypto';
-
 export const WARNINGS = 'warnings { warningCode warningMessage }';
 
 export const FEES_AND_WARNINGS = `
@@ -12,8 +10,3 @@ export const VIOLATIONS_AND_WARNINGS = `
       errorMessage
       violations { violationCode violationDescription inputPath additionalInformation { name value } }
       ${WARNINGS}`;
-
-/** eBay wants 32 hexadecimal characters, which is a UUID without its dashes. */
-export function createIdempotencyKey(): string {
-  return randomUUID().replaceAll('-', '');
-}

@@ -48,7 +48,7 @@ const operationsFile = new URL(
 const operationsText = await readFile(operationsFile, 'utf8');
 const EBAY_OPERATIONS = operationsShape.parse(JSON.parse(operationsText));
 
-describe('eBay API coverage', () => {
+describe('eBay API coverage', function describeApiCoverage() {
   let connection: McpConnection;
   let fileFolder: string;
   const inputSchemas = new Map<string, InputSchema>();
@@ -69,7 +69,7 @@ describe('eBay API coverage', () => {
     }
   });
 
-  afterEach(() => {
+  afterEach(function restoreStubsAfterCoverageCall() {
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
   });
@@ -78,11 +78,13 @@ describe('eBay API coverage', () => {
     await rm(fileFolder, { recursive: true, force: true });
   });
 
-  test.each(EBAY_OPERATIONS)('$toolName sends $ebayCall', async ({
+  test.each(
+    EBAY_OPERATIONS,
+  )('$toolName sends $ebayCall', async function sendsExpectedEbayCall({
     ebayCall,
     toolName,
     toolArguments,
-  }) => {
+  }) {
     vi.stubEnv('EBAY_MCP_MEDIA_DIRS', fileFolder);
     vi.stubEnv('EBAY_DOWNLOAD_FOLDER', fileFolder);
     const requests = stubEbayFetch({});

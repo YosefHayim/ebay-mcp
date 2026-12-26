@@ -2,12 +2,12 @@ import { describe, expect, test } from 'vitest';
 
 import { isFeedByteRangeAllowed } from './feed-byte-range.js';
 
-describe('isFeedByteRangeAllowed', () => {
+describe('isFeedByteRangeAllowed', function describeFeedByteRange() {
   test.each([
     'bytes=0-10485759',
     'bytes=0-104857599',
     'bytes=5-5',
-  ])('allows %s', (byteRange) => {
+  ])('allows %s', function allowsValidByteRange(byteRange) {
     expect(isFeedByteRangeAllowed(byteRange)).toBe(true);
   });
 
@@ -22,7 +22,7 @@ describe('isFeedByteRangeAllowed', () => {
     'bytes=a-b',
     'bytes= 0-1',
     'bytes=1234567890123-1234567890124',
-  ])('refuses %j', (byteRange) => {
+  ])('refuses %j', function refusesInvalidByteRange(byteRange) {
     expect(isFeedByteRangeAllowed(byteRange)).toBe(false);
   });
 });

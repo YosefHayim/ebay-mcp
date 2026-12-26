@@ -18,12 +18,12 @@ function stubKeys(): void {
   vi.stubEnv('EBAY_CONTENT_LANGUAGE', 'en-US');
 }
 
-describe('readCredentials', () => {
-  afterEach(() => {
+describe('readCredentials', function describeReadCredentials() {
+  afterEach(function restoreEnvAfterCredentials() {
     vi.unstubAllEnvs();
   });
 
-  test('reads the keys and the sandbox site', () => {
+  test('reads the keys and the sandbox site', function readsKeysAndSandboxSite() {
     stubKeys();
 
     const credentials = readCredentials();
@@ -39,7 +39,7 @@ describe('readCredentials', () => {
     });
   });
 
-  test('defaults a missing site, marketplace, and language', () => {
+  test('defaults a missing site, marketplace, and language', function defaultsMissingSiteAndLanguage() {
     vi.stubEnv('EBAY_CLIENT_ID', 'client-id');
     vi.stubEnv('EBAY_CLIENT_SECRET', 'client-secret');
     vi.stubEnv('EBAY_ENVIRONMENT', undefined);
@@ -55,7 +55,7 @@ describe('readCredentials', () => {
     expect(credentials.contentLanguage).toBe('en-US');
   });
 
-  test('treats a blank refresh token as missing', () => {
+  test('treats a blank refresh token as missing', function treatsBlankRefreshTokenAsMissing() {
     stubKeys();
     vi.stubEnv('EBAY_USER_REFRESH_TOKEN', '');
 
@@ -64,7 +64,7 @@ describe('readCredentials', () => {
     expect(credentials.refreshToken).toBeNull();
   });
 
-  test('reads the production site', () => {
+  test('reads the production site', function readsProductionSite() {
     stubKeys();
     vi.stubEnv('EBAY_ENVIRONMENT', 'production');
 
@@ -73,7 +73,7 @@ describe('readCredentials', () => {
     expect(credentials.site).toBe('production');
   });
 
-  test('rejects a missing client id', () => {
+  test('rejects a missing client id', function rejectsMissingClientId() {
     stubKeys();
     vi.stubEnv('EBAY_CLIENT_ID', '');
 
@@ -84,7 +84,7 @@ describe('readCredentials', () => {
     expect(readCredentialsWithoutClientId).toThrow('EBAY_CLIENT_ID is missing');
   });
 
-  test('rejects a missing client secret', () => {
+  test('rejects a missing client secret', function rejectsMissingClientSecret() {
     stubKeys();
     vi.stubEnv('EBAY_CLIENT_SECRET', '');
 
@@ -97,7 +97,7 @@ describe('readCredentials', () => {
     );
   });
 
-  test('rejects an unknown site', () => {
+  test('rejects an unknown site', function rejectsUnknownSite() {
     stubKeys();
     vi.stubEnv('EBAY_ENVIRONMENT', 'staging');
 
@@ -111,26 +111,26 @@ describe('readCredentials', () => {
   });
 });
 
-describe('readSigningKey', () => {
-  afterEach(() => {
+describe('readSigningKey', function describeReadSigningKey() {
+  afterEach(function restoreEnvAfterSigningKey() {
     vi.unstubAllEnvs();
   });
 
-  test('returns null when no key is set', () => {
+  test('returns null when no key is set', function returnsNullWithoutSigningKey() {
     vi.stubEnv('EBAY_SIGNING_KEY_JWE', '');
     vi.stubEnv('EBAY_SIGNING_PRIVATE_KEY', '');
 
     expect(readSigningKey()).toBeNull();
   });
 
-  test('returns both parts of the key', () => {
+  test('returns both parts of the key', function returnsBothKeyParts() {
     vi.stubEnv('EBAY_SIGNING_KEY_JWE', 'jwe');
     vi.stubEnv('EBAY_SIGNING_PRIVATE_KEY', 'private-key');
 
     expect(readSigningKey()).toEqual({ jwe: 'jwe', privateKey: 'private-key' });
   });
 
-  test('rejects half a key', () => {
+  test('rejects half a key', function rejectsHalfSigningKey() {
     vi.stubEnv('EBAY_SIGNING_KEY_JWE', 'jwe');
     vi.stubEnv('EBAY_SIGNING_PRIVATE_KEY', '');
 
@@ -142,25 +142,25 @@ describe('readSigningKey', () => {
   });
 });
 
-describe('readUploadFolders', () => {
-  afterEach(() => {
+describe('readUploadFolders', function describeReadUploadFolders() {
+  afterEach(function restoreEnvAfterUploadFolders() {
     vi.unstubAllEnvs();
   });
 
-  test('returns no folders when the setting is missing', () => {
+  test('returns no folders when the setting is missing', function returnsNoUploadFolders() {
     vi.stubEnv('EBAY_MCP_MEDIA_DIRS', undefined);
 
     expect(readUploadFolders()).toEqual([]);
   });
 
-  test('splits the folders on the path list separator', () => {
+  test('splits the folders on the path list separator', function splitsUploadFolders() {
     const folderList = ['/photos', ' /videos '].join(path.delimiter);
     vi.stubEnv('EBAY_MCP_MEDIA_DIRS', folderList);
 
     expect(readUploadFolders()).toEqual(['/photos', '/videos']);
   });
 
-  test('rejects a relative folder', () => {
+  test('rejects a relative folder', function rejectsRelativeUploadFolder() {
     vi.stubEnv('EBAY_MCP_MEDIA_DIRS', 'photos');
 
     function readRelativeUploadFolder(): void {
@@ -173,12 +173,12 @@ describe('readUploadFolders', () => {
   });
 });
 
-describe('readToolFamilyNames', () => {
-  afterEach(() => {
+describe('readToolFamilyNames', function describeReadToolFamilies() {
+  afterEach(function restoreEnvAfterToolFamilies() {
     vi.unstubAllEnvs();
   });
 
-  test('keeps every family when the setting is missing or all', () => {
+  test('keeps every family when the setting is missing or all', function keepsEveryToolFamily() {
     vi.stubEnv('EBAY_MCP_TOOLS', undefined);
     expect(readToolFamilyNames()).toBeNull();
 
@@ -186,19 +186,19 @@ describe('readToolFamilyNames', () => {
     expect(readToolFamilyNames()).toBeNull();
   });
 
-  test('splits the family names on commas', () => {
+  test('splits the family names on commas', function splitsToolFamilyNames() {
     vi.stubEnv('EBAY_MCP_TOOLS', 'sell-inventory, sell-account,');
 
     expect(readToolFamilyNames()).toEqual(['sell-inventory', 'sell-account']);
   });
 });
 
-describe('readIsReadOnly', () => {
-  afterEach(() => {
+describe('readIsReadOnly', function describeReadOnlySetting() {
+  afterEach(function restoreEnvAfterReadOnly() {
     vi.unstubAllEnvs();
   });
 
-  test('reads true, false, and a missing setting', () => {
+  test('reads true, false, and a missing setting', function readsReadOnlySetting() {
     vi.stubEnv('EBAY_READ_ONLY', 'true');
     expect(readIsReadOnly()).toBe(true);
 
@@ -209,7 +209,7 @@ describe('readIsReadOnly', () => {
     expect(readIsReadOnly()).toBe(false);
   });
 
-  test('rejects any other word', () => {
+  test('rejects any other word', function rejectsUnknownReadOnlyWord() {
     vi.stubEnv('EBAY_READ_ONLY', 'yes');
 
     function readUnknownReadOnlyWord(): void {
@@ -222,12 +222,12 @@ describe('readIsReadOnly', () => {
   });
 });
 
-describe('EBAY_BUYER_LOCATION', () => {
-  afterEach(() => {
+describe('EBAY_BUYER_LOCATION', function describeBuyerLocation() {
+  afterEach(function restoreEnvAfterBuyerLocation() {
     vi.unstubAllEnvs();
   });
 
-  test('reads a country, with or without a postal code', () => {
+  test('reads a country, with or without a postal code', function readsBuyerCountry() {
     stubKeys();
     vi.stubEnv('EBAY_BUYER_LOCATION', 'country=US,zip=19406');
     expect(readCredentials().buyerLocation).toBe('country=US,zip=19406');
@@ -253,7 +253,7 @@ describe('EBAY_BUYER_LOCATION', () => {
     'country=US,zip=1234567890123',
     'country=US,zip=19_406',
     'country=US,zip=1,zip=2',
-  ])('rejects %j', (buyerLocation) => {
+  ])('rejects %j', function rejectsBadBuyerLocation(buyerLocation) {
     stubKeys();
     vi.stubEnv('EBAY_BUYER_LOCATION', buyerLocation);
 
@@ -261,12 +261,12 @@ describe('EBAY_BUYER_LOCATION', () => {
   });
 });
 
-describe('readLoginScopes', () => {
-  afterEach(() => {
+describe('readLoginScopes', function describeLoginScopes() {
+  afterEach(function restoreEnvAfterLoginScopes() {
     vi.unstubAllEnvs();
   });
 
-  test('returns null when the setting is missing or blank', () => {
+  test('returns null when the setting is missing or blank', function returnsNullWithoutLoginScopes() {
     vi.stubEnv('EBAY_OAUTH_SCOPES', undefined);
     expect(readLoginScopes()).toBeNull();
 
@@ -274,7 +274,7 @@ describe('readLoginScopes', () => {
     expect(readLoginScopes()).toBeNull();
   });
 
-  test('splits on spaces and commas and drops repeats', () => {
+  test('splits on spaces and commas and drops repeats', function splitsLoginScopes() {
     vi.stubEnv(
       'EBAY_OAUTH_SCOPES',
       'https://api.ebay.com/oauth/api_scope, https://api.ebay.com/oauth/api_scope/buy.offer.auction\nhttps://api.ebay.com/oauth/scope/sell.edelivery https://api.ebay.com/oauth/api_scope',
@@ -295,7 +295,7 @@ describe('readLoginScopes', () => {
     'https://api.ebay.com/oauth/api_scope/',
     'https://api.ebay.com/oauth/scope',
     'https://api.ebay.com/oauth/api_scope/Sell.Item',
-  ])('rejects %s', (scope) => {
+  ])('rejects %s', function rejectsBadLoginScope(scope) {
     vi.stubEnv('EBAY_OAUTH_SCOPES', scope);
 
     expect(readLoginScopes).toThrow(

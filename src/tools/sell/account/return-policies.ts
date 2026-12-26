@@ -2,7 +2,7 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import { looseObject, object, string } from 'zod';
 import type { EbayClient } from '../../../ebay/client.js';
 import { createToolReply } from '../../tool-reply.js';
-import { ACCOUNT_API_PATH } from './request-parts.js';
+import { ACCOUNT_API_PATH } from './api-path.js';
 
 const RETURN_POLICY_DESCRIPTION =
   'eBay ReturnPolicyRequest. If returnsAccepted is true, returnPeriod and returnShippingCostPayer are required. An update replaces the whole policy. Such as {"name": "30 days", "marketplaceId": "EBAY_US", "categoryTypes": [{"name": "ALL_EXCLUDING_MOTORS_VEHICLES"}], "returnsAccepted": true, "returnPeriod": {"value": 30, "unit": "DAY"}, "returnShippingCostPayer": "BUYER"}.';

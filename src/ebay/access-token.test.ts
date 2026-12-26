@@ -18,8 +18,8 @@ const credentials: EbayCredentials = {
   buyerLocation: null,
 };
 
-describe('an incomplete token reply', () => {
-  test('says that eBay did not return an access token', () => {
+describe('an incomplete token reply', function describeIncompleteTokenReply() {
+  test('says that eBay did not return an access token', function reportsMissingAccessToken() {
     function saveEmptyReply() {
       createSavedToken({}, 0);
     }
@@ -31,7 +31,7 @@ describe('an incomplete token reply', () => {
     );
   });
 
-  test('says that eBay did not return a refresh token', () => {
+  test('says that eBay did not return a refresh token', function reportsMissingRefreshToken() {
     function readEmptyReply() {
       readRefreshToken({});
     }
@@ -42,8 +42,8 @@ describe('an incomplete token reply', () => {
   });
 });
 
-describe('createSignInUrl', () => {
-  test('asks for the default scopes when none are chosen', () => {
+describe('createSignInUrl', function describeSignInUrl() {
+  test('asks for the default scopes when none are chosen', function asksForDefaultScopes() {
     const signInUrl = createSignInUrl({
       credentials,
       ruName: 'ru-name',
@@ -56,7 +56,7 @@ describe('createSignInUrl', () => {
     );
   });
 
-  test('asks for exactly the chosen scopes', () => {
+  test('asks for exactly the chosen scopes', function asksForChosenScopes() {
     const chosenScopes = [
       'https://api.ebay.com/oauth/api_scope',
       'https://api.ebay.com/oauth/api_scope/buy.offer.auction',

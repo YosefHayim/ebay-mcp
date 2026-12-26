@@ -2,8 +2,8 @@ import { describe, expect, test } from 'vitest';
 
 import { createEbayUrl } from './url.js';
 
-describe('createEbayUrl', () => {
-  test('uses the sandbox domain for the sandbox site', () => {
+describe('createEbayUrl', function describeEbayUrl() {
+  test('uses the sandbox domain for the sandbox site', function usesSandboxDomain() {
     const ebayUrl = createEbayUrl({
       site: 'sandbox',
       host: 'api',
@@ -15,7 +15,7 @@ describe('createEbayUrl', () => {
     );
   });
 
-  test('uses the production domain and keeps only the given query fields', () => {
+  test('uses the production domain and keeps only the given query fields', function usesProductionDomainAndGivenQuery() {
     const ebayUrl = createEbayUrl({
       site: 'production',
       host: 'apiz',
@@ -32,7 +32,7 @@ describe('createEbayUrl', () => {
     );
   });
 
-  test('refuses a path with a .. part from an id', () => {
+  test('refuses a path with a .. part from an id', function refusesDotDotPathPart() {
     function createDotDotItemUrl(): void {
       createEbayUrl({
         site: 'sandbox',

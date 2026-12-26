@@ -1,7 +1,5 @@
 import { string } from 'zod';
 
-export const FEED_API_PATH = '/sell/feed/v1';
-
 export const lookBackDaysField = string()
   .optional()
   .describe(

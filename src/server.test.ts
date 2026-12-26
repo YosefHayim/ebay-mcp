@@ -54,13 +54,13 @@ function stubTradingFetch(replyXml: string): Request[] {
   return calls;
 }
 
-describe('eBay MCP server', () => {
-  afterEach(() => {
+describe('eBay MCP server', function describeEbayMcpServer() {
+  afterEach(function restoreStubsAfterServerTest() {
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
   });
 
-  test('asks eBay for both the code and the message of a refused offer', async () => {
+  test('asks eBay for both the code and the message of a refused offer', async function asksForRefusedOfferCodeAndMessage() {
     const calls = stubEbayFetch({ data: { makeOffer: {} } });
     const connection = await connectToEbayServer(EVERY_TOOL);
 
@@ -77,7 +77,7 @@ describe('eBay MCP server', () => {
     );
   });
 
-  test('lists ping and the 457 default eBay tools once each', async () => {
+  test('lists ping and the 457 default eBay tools once each', async function listsDefaultToolsOnce() {
     const connection = await connectToEbayServer();
 
     const listReply = await connection.sendMcpRequest('tools/list', {});
@@ -110,7 +110,7 @@ describe('eBay MCP server', () => {
     expect(toolNames).not.toContain('ebay_register_client');
   });
 
-  test('describes every tool in its own words, so the AI can tell them apart', async () => {
+  test('describes every tool in its own words, so the AI can tell them apart', async function describesEveryToolInOwnWords() {
     const connection = await connectToEbayServer(EVERY_TOOL);
 
     const listReply = await connection.sendMcpRequest('tools/list', {});
@@ -140,7 +140,7 @@ describe('eBay MCP server', () => {
     expect(toolsWithoutRealDescription).toEqual([]);
   });
 
-  test('tells the AI what to send in every field, not only the name of an eBay type', async () => {
+  test('tells the AI what to send in every field, not only the name of an eBay type', async function describesEveryToolField() {
     const connection = await connectToEbayServer(EVERY_TOOL);
 
     const listReply = await connection.sendMcpRequest('tools/list', {});
@@ -175,7 +175,7 @@ describe('eBay MCP server', () => {
     expect(fieldsWithOnlyTypeName).toEqual([]);
   });
 
-  test('lists only the tools of the chosen families', async () => {
+  test('lists only the tools of the chosen families', async function listsChosenFamilyTools() {
     const connection = await connectToEbayServer({
       toolFamilies: pickToolFamilies(['sell-inventory']),
       isReadOnly: false,
@@ -188,7 +188,7 @@ describe('eBay MCP server', () => {
     expect(toolNames).not.toContain('ebay_get_payment_dispute');
   });
 
-  test('rejects an unknown tool family', () => {
+  test('rejects an unknown tool family', function rejectsUnknownFamily() {
     function pickUnknownFamily(): void {
       pickToolFamilies(['sell-shipping']);
     }
@@ -198,7 +198,7 @@ describe('eBay MCP server', () => {
     );
   });
 
-  test('lists only read tools in read-only mode', async () => {
+  test('lists only read tools in read-only mode', async function listsOnlyReadTools() {
     const connection = await connectToEbayServer({
       toolFamilies: pickToolFamilies(null),
       isReadOnly: true,
@@ -225,7 +225,7 @@ describe('eBay MCP server', () => {
     expect(toolNames).not.toContain('ebay_delete_inventory_item');
   });
 
-  test('marks reads as read-only and deletes as destructive', async () => {
+  test('marks reads as read-only and deletes as destructive', async function marksReadsAndDeletes() {
     const connection = await connectToEbayServer();
 
     const listReply = await connection.sendMcpRequest('tools/list', {});
@@ -249,7 +249,7 @@ describe('eBay MCP server', () => {
     });
   });
 
-  test('gets an inventory item with the SKU encoded in the path', async () => {
+  test('gets an inventory item with the SKU encoded in the path', async function getsInventoryItemByEncodedSku() {
     const calls = stubEbayFetch({ sku: 'ABC 123/4' });
     const connection = await connectToEbayServer();
 
@@ -271,7 +271,7 @@ describe('eBay MCP server', () => {
     });
   });
 
-  test('puts the inventory item as a JSON document', async () => {
+  test('puts the inventory item as a JSON document', async function putsInventoryItemAsJson() {
     const calls = stubEbayFetch(null);
     const connection = await connectToEbayServer();
     const inventoryItem = { condition: 'NEW' };
@@ -290,7 +290,7 @@ describe('eBay MCP server', () => {
     expect(await saveCall?.text()).toBe('{"condition":"NEW"}');
   });
 
-  test('sends only the offer filters that were given', async () => {
+  test('sends only the offer filters that were given', async function sendsOnlyGivenOfferFilters() {
     const calls = stubEbayFetch({ offers: [] });
     const connection = await connectToEbayServer();
 
@@ -305,7 +305,7 @@ describe('eBay MCP server', () => {
     );
   });
 
-  test('creates an auction with the AddItem call as Trading XML', async () => {
+  test('creates an auction with the AddItem call as Trading XML', async function createsAuctionWithAddItem() {
     const calls = stubTradingFetch(
       '<AddItemResponse xmlns="urn:ebay:apis:eBLBaseComponents"><Ack>Success</Ack><ItemID>110</ItemID></AddItemResponse>',
     );
@@ -333,7 +333,7 @@ describe('eBay MCP server', () => {
     expect(JSON.stringify(callReply)).toContain('\\"ItemID\\": \\"110\\"');
   });
 
-  test('ends a fixed price listing with EndFixedPriceItem and the default reason', async () => {
+  test('ends a fixed price listing with EndFixedPriceItem and the default reason', async function endsFixedPriceListing() {
     const calls = stubTradingFetch(
       '<EndFixedPriceItemResponse xmlns="urn:ebay:apis:eBLBaseComponents"><Ack>Success</Ack></EndFixedPriceItemResponse>',
     );
@@ -518,7 +518,7 @@ describe('eBay MCP server', () => {
     );
   });
 
-  test('sends the counter offer price with its currency', async () => {
+  test('sends the counter offer price with its currency', async function sendsCounterOfferCurrency() {
     const calls = stubTradingFetch(
       '<RespondToBestOfferResponse xmlns="urn:ebay:apis:eBLBaseComponents"><Ack>Success</Ack></RespondToBestOfferResponse>',
     );
@@ -540,7 +540,7 @@ describe('eBay MCP server', () => {
     );
   });
 
-  test('sends no counter offer price when none is given', async () => {
+  test('sends no counter offer price when none is given', async function omitsMissingCounterOfferPrice() {
     const calls = stubTradingFetch(
       '<RespondToBestOfferResponse xmlns="urn:ebay:apis:eBLBaseComponents"><Ack>Success</Ack></RespondToBestOfferResponse>',
     );
@@ -557,7 +557,7 @@ describe('eBay MCP server', () => {
     expect(requestXml).not.toContain('CounterOfferPrice');
   });
 
-  test('returns eBay Trading errors as a tool error', async () => {
+  test('returns eBay Trading errors as a tool error', async function returnsTradingErrorsAsToolError() {
     stubTradingFetch(
       '<GetItemResponse xmlns="urn:ebay:apis:eBLBaseComponents"><Ack>Failure</Ack><Errors><LongMessage>Item not found.</LongMessage><ErrorCode>17</ErrorCode></Errors></GetItemResponse>',
     );
@@ -572,7 +572,7 @@ describe('eBay MCP server', () => {
     expect(JSON.stringify(callReply)).toContain('Item not found. (code 17)');
   });
 
-  test('rejects a call without the required SKU', async () => {
+  test('rejects a call without the required SKU', async function rejectsCallWithoutSku() {
     const calls = stubEbayFetch({});
     const connection = await connectToEbayServer();
 
@@ -585,7 +585,7 @@ describe('eBay MCP server', () => {
     expect(calls).toHaveLength(0);
   });
 
-  test('sends snake case query names for camel case arguments', async () => {
+  test('sends snake case query names for camel case arguments', async function sendsSnakeCaseQueryNames() {
     const calls = stubEbayFetch({ tasks: [] });
     const connection = await connectToEbayServer();
 
@@ -600,7 +600,7 @@ describe('eBay MCP server', () => {
     );
   });
 
-  test('runs a GraphQL read with its variables and returns the data and errors', async () => {
+  test('runs a GraphQL read with its variables and returns the data and errors', async function runsGraphqlRead() {
     const calls = stubEbayFetch({
       data: { orders: null },
       errors: [{ message: 'Insufficient permissions' }],
@@ -627,7 +627,7 @@ describe('eBay MCP server', () => {
     expect(replyText).toContain('Insufficient permissions');
   });
 
-  test('searches the GraphQL schema with the seller question', async () => {
+  test('searches the GraphQL schema with the seller question', async function searchesGraphqlSchema() {
     const calls = stubEbayFetch({ results: [] });
     const connection = await connectToEbayServer();
 
@@ -648,7 +648,7 @@ describe('eBay MCP server', () => {
     });
   });
 
-  test('refuses text that is not GraphQL before calling eBay', async () => {
+  test('refuses text that is not GraphQL before calling eBay', async function refusesNonGraphqlText() {
     const calls = stubEbayFetch({});
     const connection = await connectToEbayServer();
 
@@ -672,7 +672,7 @@ describe('eBay MCP server', () => {
       'query Read { user { __typename } } mutation End { endListing(input: {}) { __typename } }',
     ],
     ['a subscription', 'subscription { listingEnded { __typename } }'],
-  ])('refuses %s in the GraphQL read tool before calling eBay', async (_caseName, query) => {
+  ])('refuses %s in the GraphQL read tool before calling eBay', async function refusesGraphqlWriteInReadTool(_caseName, query) {
     const calls = stubEbayFetch({});
     const connection = await connectToEbayServer();
 
@@ -688,12 +688,12 @@ describe('eBay MCP server', () => {
   test.each([
     ...SELLER_ACTIONS,
     ...BUYER_ACTIONS,
-  ])('$toolName sends eBay exactly what the user asked for', async ({
+  ])('$toolName sends eBay exactly what the user asked for', async function sendsExactSellerOrBuyerAction({
     toolName,
     toolArguments,
     operationName,
     sentInput,
-  }) => {
+  }) {
     const calls = stubEbayFetch({
       data: { [operationName]: { __typename: 'Accepted' } },
     });
@@ -714,7 +714,7 @@ describe('eBay MCP server', () => {
     expect(JSON.stringify(reply)).toContain('Accepted');
   });
 
-  test('hides every seller and buyer action in read-only mode', async () => {
+  test('hides every seller and buyer action in read-only mode', async function hidesActionsInReadOnlyMode() {
     const connection = await connectToEbayServer({
       ...EVERY_TOOL,
       isReadOnly: true,
@@ -732,7 +732,7 @@ describe('eBay MCP server', () => {
   test.each([
     ['ebay_update_listing', 'updateListing'],
     ['ebay_relist_listing', 'relistListing'],
-  ])('%s only checks when asked to, even when the changes say to do it', async (toolName, operationName) => {
+  ])('%s only checks when asked to, even when the changes say to do it', async function onlyChecksWhenAskedTo(toolName, operationName) {
     const calls = stubEbayFetch({
       data: { [operationName]: { __typename: 'ValidationSuccess' } },
     });
@@ -814,10 +814,10 @@ describe('eBay MCP server', () => {
       toolName: 'ebay_create_or_replace_user_note',
       toolArguments: { itemId: '110', userNote: 'x'.repeat(256) },
     },
-  ])('refuses $refusal before calling eBay', async ({
+  ])('refuses $refusal before calling eBay', async function refusesActionBeforeCallingEbay({
     toolName,
     toolArguments,
-  }) => {
+  }) {
     const calls = stubEbayFetch({});
     const connection = await connectToEbayServer();
 
@@ -830,7 +830,7 @@ describe('eBay MCP server', () => {
     expect(calls).toEqual([]);
   });
 
-  test('reads the leads of one classified ad with the leads permission', async () => {
+  test('reads the leads of one classified ad with the leads permission', async function readsClassifiedAdLeads() {
     const calls = stubEbayFetch({ classifiedLeads: [] });
     const connection = await connectToEbayServer();
 
@@ -849,7 +849,7 @@ describe('eBay MCP server', () => {
     );
   });
 
-  test('tells the seller which price changes eBay refused and why', async () => {
+  test('tells the seller which price changes eBay refused and why', async function explainsRefusedPriceChanges() {
     stubEbayFetch({
       data: {
         bulkUpdateInventory: {
@@ -868,7 +868,7 @@ describe('eBay MCP server', () => {
     expect(JSON.stringify(reply)).toContain('This listing has ended');
   });
 
-  test('refuses a price change for more than 4 items before calling eBay', async () => {
+  test('refuses a price change for more than 4 items before calling eBay', async function refusesPriceChangeOverFourItems() {
     const calls = stubEbayFetch({});
     const connection = await connectToEbayServer();
     const fiveUpdates = ['1', '2', '3', '4', '5'].map(
@@ -886,7 +886,7 @@ describe('eBay MCP server', () => {
     expect(calls).toEqual([]);
   });
 
-  test('calls the apiz host for payment disputes', async () => {
+  test('calls the apiz host for payment disputes', async function callsApizForDisputes() {
     const calls = stubEbayFetch({});
     const connection = await connectToEbayServer();
 
@@ -901,7 +901,7 @@ describe('eBay MCP server', () => {
     );
   });
 
-  test('searches active listings with an application token and snake case query names', async () => {
+  test('searches active listings with an application token and snake case query names', async function searchesListingsWithApplicationToken() {
     const calls = stubEbayFetch({ total: 1, itemSummaries: [] });
     const connection = await connectToEbayServer();
 
@@ -1238,13 +1238,13 @@ describe('eBay MCP server', () => {
 
   test.each(
     BUY_CALL_CASES,
-  )('sends $toolName with the right token and scope', async ({
+  )('sends $toolName with the right token and scope', async function sendsBuyCallWithTokenAndScope({
     toolName,
     toolArguments,
     expectedCall,
     expectedDocument,
     expectedTokenForm,
-  }) => {
+  }) {
     const calls = stubEbayFetch({});
     const connection = await connectToEbayServer(EVERY_TOOL);
 
@@ -1265,7 +1265,7 @@ describe('eBay MCP server', () => {
     }
   });
 
-  test('lists the buying and secret key tools only when EBAY_MCP_TOOLS names them', async () => {
+  test('lists the buying and secret key tools only when EBAY_MCP_TOOLS names them', async function listsOptInBuyingTools() {
     const connection = await connectToEbayServer(EVERY_TOOL);
 
     const toolNames = await listToolNames(connection);
@@ -1282,12 +1282,12 @@ describe('eBay MCP server', () => {
   test.each([
     ...CHECKOUT_CALLS,
     ...SELLER_REST_CALLS,
-  ])('sends $toolName as eBay describes it', async ({
+  ])('sends $toolName as eBay describes it', async function sendsCallAsEbayDescribes({
     toolName,
     toolArguments,
     sentCall,
     sentDocument,
-  }) => {
+  }) {
     const calls = stubEbayFetch({});
     const connection = await connectToEbayServer(EVERY_TOOL);
 
@@ -1309,7 +1309,7 @@ describe('eBay MCP server', () => {
     }
   });
 
-  test('asks for its own scope when it looks for similar items', async () => {
+  test('asks for its own scope when it looks for similar items', async function asksForSimilarItemsScope() {
     const calls = stubEbayFetch({});
     const connection = await connectToEbayServer();
 
@@ -1324,7 +1324,7 @@ describe('eBay MCP server', () => {
     );
   });
 
-  test('hides bidding and checkout changes in read-only mode even when named', async () => {
+  test('hides bidding and checkout changes in read-only mode even when named', async function hidesBiddingInReadOnlyMode() {
     const connection = await connectToEbayServer({
       ...EVERY_TOOL,
       isReadOnly: true,
@@ -1359,7 +1359,7 @@ describe('eBay MCP server', () => {
     'ebay_approve_cancellation',
     'ebay_add_items',
     'ebay_revoke_token',
-  ])('marks %s as destructive, so a client can ask first', async (toolName) => {
+  ])('marks %s as destructive, so a client can ask first', async function marksToolAsDestructive(toolName) {
     const connection = await connectToEbayServer(EVERY_TOOL);
 
     const listReply = await connection.sendMcpRequest('tools/list', {});
@@ -1378,7 +1378,7 @@ describe('eBay MCP server', () => {
     });
   });
 
-  test('downloads one item feed chunk with the Range and Accept headers', async () => {
+  test('downloads one item feed chunk with the Range and Accept headers', async function downloadsFeedChunkWithRangeHeaders() {
     const downloadFolder = await mkdtemp(path.join(tmpdir(), 'ebay-feed-'));
     vi.stubEnv('EBAY_DOWNLOAD_FOLDER', downloadFolder);
     const calls = stubEbayFetch('feed rows');
@@ -1405,7 +1405,7 @@ describe('eBay MCP server', () => {
     await rm(downloadFolder, { recursive: true, force: true });
   });
 
-  test('refuses a feed range over 100 MB before calling eBay', async () => {
+  test('refuses a feed range over 100 MB before calling eBay', async function refusesOversizedFeedRange() {
     const calls = stubEbayFetch({});
     const connection = await connectToEbayServer();
 
@@ -1425,7 +1425,7 @@ describe('eBay MCP server', () => {
   test.each([
     'ebay_search',
     'ebay_get_item',
-  ])('sends EBAY_BUYER_LOCATION with %s', async (toolName) => {
+  ])('sends EBAY_BUYER_LOCATION with %s', async function sendsBuyerLocationWithTool(toolName) {
     const calls = stubEbayFetch({});
     const connection = await connectToEbayServer(EVERY_DEFAULT_TOOL, {
       ...credentials,
@@ -1443,7 +1443,7 @@ describe('eBay MCP server', () => {
     );
   });
 
-  test('refuses an item id of .. before calling eBay', async () => {
+  test('refuses an item id of .. before calling eBay', async function refusesDotDotItemId() {
     const calls = stubEbayFetch({});
     const connection = await connectToEbayServer();
 
@@ -1459,7 +1459,7 @@ describe('eBay MCP server', () => {
     expect(isBrowseCallSent).toBe(false);
   });
 
-  test('rejects an item lookup without an item id before calling eBay', async () => {
+  test('rejects an item lookup without an item id before calling eBay', async function rejectsLookupWithoutItemId() {
     const calls = stubEbayFetch({});
     const connection = await connectToEbayServer();
 
@@ -1472,7 +1472,7 @@ describe('eBay MCP server', () => {
     expect(calls).toHaveLength(0);
   });
 
-  test('asks for an application token for public taxonomy calls', async () => {
+  test('asks for an application token for public taxonomy calls', async function asksApplicationTokenForTaxonomy() {
     const calls = stubEbayFetch({ categoryTreeId: '0' });
     const connection = await connectToEbayServer();
 

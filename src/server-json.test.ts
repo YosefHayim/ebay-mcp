@@ -40,8 +40,8 @@ async function listSettingNamesInCode(): Promise<Set<string>> {
   return settingNames;
 }
 
-describe('server.json', () => {
-  test('lists every eBay setting the server reads', async () => {
+describe('server.json', function describeServerJson() {
+  test('lists every eBay setting the server reads', async function listsEveryEbaySetting() {
     const serverManifest = JSON.parse(
       await readFile(path.join(projectFolder, 'server.json'), 'utf8'),
     ) as { packages: { environmentVariables: ListedEnvironmentVariable[] }[] };

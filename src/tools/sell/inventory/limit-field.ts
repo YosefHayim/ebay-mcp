@@ -1,7 +1,5 @@
 import { string } from 'zod';
 
-export const INVENTORY_API_PATH = '/sell/inventory/v1';
-
 export const limitField = string()
   .optional()
   .describe(

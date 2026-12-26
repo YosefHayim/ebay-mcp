@@ -316,7 +316,10 @@ function registerDocumentTools(server: McpServer, client: EbayClient): void {
   );
 }
 
-function registerPostOrderTools(server: McpServer, client: EbayClient): void {
+function registerPostOrderDocumentTools(
+  server: McpServer,
+  client: EbayClient,
+): void {
   /** @see https://developer.ebay.com/api-docs/commerce/media/resources/post_order/methods/removePostOrderDocument */
   server.registerTool(
     'ebay_remove_post_order_document',
@@ -434,5 +437,5 @@ export function registerCommerceMediaTools(
   registerImageTools(server, client);
   registerVideoTools(server, client);
   registerDocumentTools(server, client);
-  registerPostOrderTools(server, client);
+  registerPostOrderDocumentTools(server, client);
 }

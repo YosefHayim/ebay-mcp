@@ -105,12 +105,12 @@ function countTokenCalls(calls: Request[]): number {
   return tokenCalls.length;
 }
 
-describe('sendRequest', () => {
-  afterEach(() => {
+describe('sendRequest', function describeSendRequest() {
+  afterEach(function restoreGlobalsAfterPost() {
     vi.unstubAllGlobals();
   });
 
-  test('posts JSON to the apiz sandbox host', async () => {
+  test('posts JSON to the apiz sandbox host', async function postsJsonToApizSandbox() {
     const calls = stubEbayFetch([
       createTokenReply(),
       createDocumentReply({ signingKeyId: 'key-1' }),
@@ -140,12 +140,12 @@ describe('sendRequest', () => {
   });
 });
 
-describe('sendRequest with GET', () => {
-  afterEach(() => {
+describe('sendRequest with GET', function describeSendGetRequest() {
+  afterEach(function restoreGlobalsAfterGet() {
     vi.unstubAllGlobals();
   });
 
-  test('sends a basic token request and a bearer call on the sandbox host', async () => {
+  test('sends a basic token request and a bearer call on the sandbox host', async function sendsTokenAndBearerCallsOnSandbox() {
     const calls = stubEbayFetch([
       createTokenReply(),
       createDocumentReply({ rateLimits: [] }),
@@ -184,7 +184,7 @@ describe('sendRequest with GET', () => {
     expect(rateCall?.headers.get('Content-Type')).toBeNull();
   });
 
-  test('calls the production host when the site is production', async () => {
+  test('calls the production host when the site is production', async function callsProductionHost() {
     const calls = stubEbayFetch([
       createTokenReply(),
       createDocumentReply({ rateLimits: [] }),
@@ -212,7 +212,7 @@ describe('sendRequest with GET', () => {
     expect(rateCall?.headers.get('Accept-Language')).toBe('en-GB');
   });
 
-  test('reuses the application token until it expires', async () => {
+  test('reuses the application token until it expires', async function reusesApplicationToken() {
     let clock = 1_000_000;
 
     function currentTimeMilliseconds(): number {
@@ -248,7 +248,7 @@ describe('sendRequest with GET', () => {
     );
   });
 
-  test('throws when the token request cannot connect', async () => {
+  test('throws when the token request cannot connect', async function throwsWhenTokenRequestCannotConnect() {
     stubEbayFetch([new Error('offline')]);
     const client = new EbayClient(credentials);
 
@@ -266,7 +266,7 @@ describe('sendRequest with GET', () => {
     );
   });
 
-  test('throws when the token request is rejected', async () => {
+  test('throws when the token request is rejected', async function throwsWhenTokenRequestRejected() {
     stubEbayFetch([createDocumentReply({ error: 'invalid_client' }, 401)]);
     const client = new EbayClient(credentials);
 
@@ -284,7 +284,7 @@ describe('sendRequest with GET', () => {
     );
   });
 
-  test('throws when the access token is missing', async () => {
+  test('throws when the access token is missing', async function throwsWhenAccessTokenMissing() {
     stubEbayFetch([createDocumentReply({ expires_in: 7200 })]);
     const client = new EbayClient(credentials);
 
@@ -302,7 +302,7 @@ describe('sendRequest with GET', () => {
     );
   });
 
-  test('throws when expires_in is missing', async () => {
+  test('throws when expires_in is missing', async function throwsWhenExpiresInMissing() {
     stubEbayFetch([createDocumentReply({ access_token: 'app-token' })]);
     const client = new EbayClient(credentials);
 
@@ -320,7 +320,7 @@ describe('sendRequest with GET', () => {
     );
   });
 
-  test('throws when the call is rejected', async () => {
+  test('throws when the call is rejected', async function throwsWhenCallRejected() {
     stubEbayFetch([
       createTokenReply(),
       createDocumentReply({ message: 'not allowed' }, 403),
@@ -334,7 +334,7 @@ describe('sendRequest with GET', () => {
     );
   });
 
-  test('sends a 429 call again after the Retry-After wait', async () => {
+  test('sends a 429 call again after the Retry-After wait', async function retriesRateLimitedCall() {
     const calls = stubEbayFetch([
       createTokenReply(),
       createRateLimitReply('0'),
@@ -352,7 +352,7 @@ describe('sendRequest with GET', () => {
     expect(calls).toHaveLength(3);
   });
 
-  test('gives up after three 429 replies', async () => {
+  test('gives up after three 429 replies', async function givesUpAfterThreeRateLimits() {
     const calls = stubEbayFetch([
       createTokenReply(),
       createRateLimitReply('0'),
@@ -367,7 +367,7 @@ describe('sendRequest with GET', () => {
     expect(calls).toHaveLength(4);
   });
 
-  test('fails at once when Retry-After asks for a long wait', async () => {
+  test('fails at once when Retry-After asks for a long wait', async function failsFastOnLongRetryWait() {
     const calls = stubEbayFetch([
       createTokenReply(),
       createRateLimitReply('60'),
@@ -380,7 +380,7 @@ describe('sendRequest with GET', () => {
     expect(calls).toHaveLength(2);
   });
 
-  test('throws when the call cannot connect', async () => {
+  test('throws when the call cannot connect', async function throwsWhenCallCannotConnect() {
     stubEbayFetch([createTokenReply(), new Error('offline')]);
     const client = new EbayClient(credentials);
 
@@ -398,7 +398,7 @@ describe('sendRequest with GET', () => {
     );
   });
 
-  test('throws when the call is not JSON', async () => {
+  test('throws when the call is not JSON', async function throwsWhenCallReplyIsNotJson() {
     const html = new Response('<html></html>', { status: 200 });
     stubEbayFetch([createTokenReply(), html]);
     const client = new EbayClient(credentials);
@@ -417,7 +417,7 @@ describe('sendRequest with GET', () => {
     );
   });
 
-  test('refreshes a user token and sends it as a bearer', async () => {
+  test('refreshes a user token and sends it as a bearer', async function sendsRefreshedUserToken() {
     const calls = stubEbayFetch([
       createTokenReply('user-token'),
       createDocumentReply({ rateLimits: [] }),
@@ -442,7 +442,7 @@ describe('sendRequest with GET', () => {
     expect(rateCall?.headers.get('Authorization')).toBe('Bearer user-token');
   });
 
-  test('rejects a user call when the refresh token is missing', async () => {
+  test('rejects a user call when the refresh token is missing', async function rejectsUserCallWithoutRefreshToken() {
     stubEbayFetch([]);
     const withoutRefresh: EbayCredentials = {
       clientId: credentials.clientId,
@@ -469,7 +469,7 @@ describe('sendRequest with GET', () => {
     );
   });
 
-  test('keeps the user token apart from the application token', async () => {
+  test('keeps the user token apart from the application token', async function keepsUserAndApplicationTokensApart() {
     const calls = stubEbayFetch([
       createTokenReply('user-token'),
       createDocumentReply({ rateLimits: ['user'] }),
@@ -502,20 +502,20 @@ describe('sendRequest with GET', () => {
   });
 });
 
-describe('signing, files, and sign-in', () => {
+describe('signing, files, and sign-in', function describeSigningFilesAndSignIn() {
   let workFolder = '';
 
-  beforeEach(async () => {
+  beforeEach(async function createSigningWorkFolder() {
     workFolder = await mkdtemp(path.join(tmpdir(), 'ebay-mcp-'));
   });
 
-  afterEach(async () => {
+  afterEach(async function removeSigningWorkFolder() {
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
     await rm(workFolder, { recursive: true, force: true });
   });
 
-  test('signs every call when a signing key is set', async () => {
+  test('signs every call when a signing key is set', async function signsEveryCall() {
     const { privateKey } = generateKeyPairSync('ed25519');
     const signingKey = {
       jwe: 'test-jwe',
@@ -546,7 +546,7 @@ describe('signing, files, and sign-in', () => {
     expect(signature.startsWith('sig1=:')).toBe(true);
   });
 
-  test('uploads a file as multipart and returns the created location', async () => {
+  test('uploads a file as multipart and returns the created location', async function uploadsFileAsMultipart() {
     vi.stubEnv('EBAY_MCP_MEDIA_DIRS', workFolder);
     const filePath = path.join(workFolder, 'evidence.pdf');
     await writeFile(filePath, 'pdf-bytes');
@@ -585,7 +585,7 @@ describe('signing, files, and sign-in', () => {
     expect(uploadForm?.get('entityType')).toBe('RETURN');
   });
 
-  test('uploads raw bytes when there is no form field', async () => {
+  test('uploads raw bytes when there is no form field', async function uploadsRawBytes() {
     vi.stubEnv('EBAY_MCP_MEDIA_DIRS', workFolder);
     const filePath = path.join(workFolder, 'clip.mp4');
     await writeFile(filePath, 'video-bytes');
@@ -617,7 +617,7 @@ describe('signing, files, and sign-in', () => {
     expect(await uploadCall?.text()).toBe('video-bytes');
   });
 
-  test('saves a download in the download folder under its own name', async () => {
+  test('saves a download in the download folder under its own name', async function savesDownloadUnderOwnName() {
     vi.stubEnv('EBAY_DOWNLOAD_FOLDER', workFolder);
     stubEbayFetch([
       createTokenReply(),
@@ -643,7 +643,7 @@ describe('signing, files, and sign-in', () => {
     expect(await readFile(savedPath, 'utf8')).toBe('sku\tprice');
   });
 
-  test('rejects a download when the download folder is missing', async () => {
+  test('rejects a download when the download folder is missing', async function rejectsDownloadWithoutFolder() {
     vi.stubEnv('EBAY_DOWNLOAD_FOLDER', '');
     stubEbayFetch([]);
     const client = new EbayClient(credentials);
@@ -660,7 +660,7 @@ describe('signing, files, and sign-in', () => {
     await expect(download).rejects.toThrow('EBAY_DOWNLOAD_FOLDER is missing');
   });
 
-  test('trades a sign-in code for a refresh token', async () => {
+  test('trades a sign-in code for a refresh token', async function tradesSignInCodeForRefreshToken() {
     const calls = stubEbayFetch([
       createDocumentReply({
         access_token: 'user-token',
@@ -683,8 +683,8 @@ describe('signing, files, and sign-in', () => {
   });
 });
 
-describe('application scopes and buyer headers', () => {
-  afterEach(() => {
+describe('application scopes and buyer headers', function describeScopesAndBuyerHeaders() {
+  afterEach(function restoreGlobalsAfterScopeCall() {
     vi.unstubAllGlobals();
   });
 
@@ -703,7 +703,7 @@ describe('application scopes and buyer headers', () => {
     });
   }
 
-  test('keeps one application token per scope and reuses each', async () => {
+  test('keeps one application token per scope and reuses each', async function keepsOneTokenPerScope() {
     const calls = stubEbayFetch([
       createTokenReply('deal-token'),
       createDocumentReply({ events: ['deal'] }),
@@ -734,7 +734,7 @@ describe('application scopes and buyer headers', () => {
     );
   });
 
-  test('a refused scope fails only the calls that need it', async () => {
+  test('a refused scope fails only the calls that need it', async function failsOnlyCallsNeedingRefusedScope() {
     stubEbayFetch([
       createDocumentReply({ error: 'invalid_scope' }, 400),
       createTokenReply('base-token'),
@@ -755,7 +755,7 @@ describe('application scopes and buyer headers', () => {
     expect(baseDocument).toEqual({ rateLimits: [] });
   });
 
-  test('does not put the client secret or pair in a token error', async () => {
+  test('does not put the client secret or pair in a token error', async function keepsSecretOutOfTokenError() {
     stubEbayFetch([createDocumentReply({ error: 'invalid_scope' }, 400)]);
     const client = new EbayClient(credentials);
 
@@ -769,7 +769,7 @@ describe('application scopes and buyer headers', () => {
     expect(refusedMessage).not.toContain(createEncodedClientPair());
   });
 
-  test('call headers cannot replace the token or the marketplace', async () => {
+  test('call headers cannot replace the token or the marketplace', async function keepsTokenAndMarketplaceHeaders() {
     const calls = stubEbayFetch([
       createTokenReply('app-token'),
       createDocumentReply({}),
@@ -793,7 +793,7 @@ describe('application scopes and buyer headers', () => {
     expect(rateCall?.headers.get('Accept')).toBe('text/tab-separated-values');
   });
 
-  test('sends the buyer location only on calls that take it', async () => {
+  test('sends the buyer location only on calls that take it', async function sendsBuyerLocationOnlyWhereAccepted() {
     const calls = stubEbayFetch([
       createTokenReply('app-token'),
       createDocumentReply({}),

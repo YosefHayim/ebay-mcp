@@ -166,12 +166,12 @@ async function checkWatchListing(
   return publishKey;
 }
 
-describe('photo to listing', () => {
-  afterEach(() => {
+describe('photo to listing', function describePhotoToListing() {
+  afterEach(function restoreGlobalsAfterListing() {
     vi.unstubAllGlobals();
   });
 
-  test('checking a listing never publishes it, even when the listing asks to', async () => {
+  test('checking a listing never publishes it, even when the listing asks to', async function checksListingWithoutPublishing() {
     const sentListings = stubEbayListingReplies([ACCEPTED_CHECK]);
     const sendMcpRequest = await connectSeller();
 
@@ -185,7 +185,7 @@ describe('photo to listing', () => {
     expect(sentModes).toEqual(['VALIDATE']);
   });
 
-  test('a listing eBay refuses cannot be published and says what to fix', async () => {
+  test('a listing eBay refuses cannot be published and says what to fix', async function blocksPublishingRefusedListing() {
     stubEbayListingReplies([REFUSED_CHECK]);
     const sendMcpRequest = await connectSeller();
 
@@ -199,7 +199,7 @@ describe('photo to listing', () => {
     expect(checkAnswer.content[0]?.text).not.toContain('publishKey');
   });
 
-  test('publishes exactly the listing that was checked', async () => {
+  test('publishes exactly the listing that was checked', async function publishesExactlyCheckedListing() {
     const sentListings = stubEbayListingReplies([
       ACCEPTED_CHECK,
       PUBLISHED_LISTING,
@@ -221,7 +221,7 @@ describe('photo to listing', () => {
     expect(publishAnswer.content[0]?.text).toContain('110587051479');
   });
 
-  test('refuses to publish a listing that was never checked', async () => {
+  test('refuses to publish a listing that was never checked', async function refusesPublishingUncheckedListing() {
     const sentListings = stubEbayListingReplies([PUBLISHED_LISTING]);
     const sendMcpRequest = await connectSeller();
 
@@ -238,7 +238,7 @@ describe('photo to listing', () => {
   test.each([
     ['accepted', ACCEPTED_CHECK],
     ['refused', REFUSED_CHECK],
-  ])('an earlier version cannot be published after a new check is %s', async (_outcome, newCheck) => {
+  ])('an earlier version cannot be published after a new check is %s', async function blocksEarlierVersionAfterNewCheck(_outcome, newCheck) {
     const sentListings = stubEbayListingReplies([
       ACCEPTED_CHECK,
       newCheck,
@@ -258,7 +258,7 @@ describe('photo to listing', () => {
     expect(sentListings).toHaveLength(2);
   });
 
-  test('publishing again after a failure sends eBay the same key', async () => {
+  test('publishing again after a failure sends eBay the same key', async function resendsSameKeyAfterFailure() {
     const sentListings = stubEbayListingReplies([
       ACCEPTED_CHECK,
       { errors: [{ message: 'System failure' }] },
@@ -278,7 +278,7 @@ describe('photo to listing', () => {
     expect(secondTry?.idempotencyKey).toBe(failedTry?.idempotencyKey);
   });
 
-  test('a call eBay rejects with HTTP 200 is reported as an error', async () => {
+  test('a call eBay rejects with HTTP 200 is reported as an error', async function reportsRejectedCallWithOkStatus() {
     stubEbayListingReplies([
       {
         data: { createListing: null },
@@ -297,7 +297,7 @@ describe('photo to listing', () => {
     expect(checkAnswer.content[0]?.text).toContain('Insufficient permissions');
   });
 
-  test('an unexpected answer to a listing check is explained in plain words', async () => {
+  test('an unexpected answer to a listing check is explained in plain words', async function explainsUnexpectedCheckAnswer() {
     stubEbayListingReplies([{ data: { createListing: {} } }]);
     const sendMcpRequest = await connectSeller();
 
@@ -313,7 +313,7 @@ describe('photo to listing', () => {
     );
   });
 
-  test('the photo command names the photo and asks before publishing', async () => {
+  test('the photo command names the photo and asks before publishing', async function asksBeforePublishingPhoto() {
     const sendMcpRequest = await connectSeller();
 
     const promptReply = await sendMcpRequest('prompts/get', {
@@ -326,7 +326,7 @@ describe('photo to listing', () => {
     expect(promptText).toContain('Publish this listing on eBay?');
   });
 
-  test('read-only mode offers no way to publish', async () => {
+  test('read-only mode offers no way to publish', async function hidesPublishingInReadOnlyMode() {
     const sendMcpRequest = await connectSeller(true);
 
     const toolsReply = await sendMcpRequest('tools/list', {});

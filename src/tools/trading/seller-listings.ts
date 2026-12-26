@@ -23,7 +23,7 @@ const listingFormatField = union([literal('FIXED_PRICE'), literal('AUCTION')])
     'FIXED_PRICE (the default) or AUCTION. AUCTION uses the auction calls (AddItem, ReviseItem, EndItem, RelistItem) and sets ListingType Chinese for you.',
   );
 
-const LISTING_RULES =
+const TRADING_ITEM_FORMAT =
   'Trading API Item fields with their eBay XML names, such as Title, Description, PrimaryCategory, StartPrice, Quantity, ConditionID, Country, Currency, Location, PostalCode, DispatchTimeMax, ListingDuration, PictureDetails, ItemSpecifics, ShippingDetails, ReturnPolicy, or SellerProfiles. Write an attribute with "@_", as in StartPrice: {"#text": "9.99", "@_currencyID": "USD"}, and repeat an element with an array. FIXED_PRICE: StartPrice is the price and ListingDuration is GTC; ReservePrice and BuyItNowPrice are not allowed. AUCTION: StartPrice is the opening bid, ListingDuration is Days_1, Days_3, Days_5, Days_7, or Days_10 (never GTC), Quantity is 1, ReservePrice is optional, and BuyItNowPrice must be at least 30% above StartPrice.';
 
 const entriesPerPageField = number()
@@ -285,7 +285,7 @@ export function registerTradingTools(
       annotations: { readOnlyHint: true },
       inputSchema: object({
         format: listingFormatField,
-        listing: looseObject({}).describe(LISTING_RULES),
+        listing: looseObject({}).describe(TRADING_ITEM_FORMAT),
       }),
     },
     async function verifyListing({ format, listing }) {
@@ -313,7 +313,7 @@ export function registerTradingTools(
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         format: listingFormatField,
-        listing: looseObject({}).describe(LISTING_RULES),
+        listing: looseObject({}).describe(TRADING_ITEM_FORMAT),
       }),
     },
     async function createListing({ format, listing }) {
@@ -343,7 +343,7 @@ export function registerTradingTools(
         format: listingFormatField,
         itemId: string().describe('The eBay item ID to change.'),
         listing: looseObject({}).describe(
-          `The fields to change. ${LISTING_RULES}`,
+          `The fields to change. ${TRADING_ITEM_FORMAT}`,
         ),
       }),
     },
@@ -419,7 +419,7 @@ export function registerTradingTools(
         itemId: string().describe('The eBay item ID of the ended listing.'),
         listing: looseObject({})
           .optional()
-          .describe(`Fields to change while relisting. ${LISTING_RULES}`),
+          .describe(`Fields to change while relisting. ${TRADING_ITEM_FORMAT}`),
       }),
     },
     async function relistItem({ format, itemId, listing }) {

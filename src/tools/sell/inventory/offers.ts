@@ -2,7 +2,8 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import { looseObject, object, string } from 'zod';
 import type { EbayClient } from '../../../ebay/client.js';
 import { createToolReply } from '../../tool-reply.js';
-import { INVENTORY_API_PATH, limitField } from './request-parts.js';
+import { INVENTORY_API_PATH } from './api-path.js';
+import { limitField } from './limit-field.js';
 
 export function registerOfferTools(
   server: McpServer,
