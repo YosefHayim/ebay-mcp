@@ -2,13 +2,14 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import { array, boolean, enum as choice, int, object, string } from 'zod';
 
 import type { EbayClient } from '../ebay/client.js';
+import { BUSINESS_ERROR } from '../ebay/graphql-reply.js';
 import { createToolReply } from './tool-reply.js';
 
 /** What every return action answers: the return as it is now, or why eBay refused. */
 const RETURN_ANSWER = `
     __typename
     ... on OrderReturn { returnId status { code displayText } }
-    ... on BusinessError { errorCode errorMessage }
+    ${BUSINESS_ERROR}
     ... on ReturnActionNotPermittedError { availableActions { code displayText } }`;
 
 const VIOLATIONS = 'violations { code displayMessage }';
@@ -97,7 +98,7 @@ mutation UpdateSellerRmaPreference($input: UpdateSellerRmaPreferenceInput!) {
   updateSellerRmaPreference(input: $input) {
     __typename
     ... on SellerReturnPreferences { listingMarketplace rmaPreference { preferenceStatus } }
-    ... on BusinessError { errorCode errorMessage }
+    ${BUSINESS_ERROR}
   }
 }`;
 

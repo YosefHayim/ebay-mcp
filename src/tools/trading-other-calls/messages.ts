@@ -3,6 +3,7 @@ import { array, boolean, enum as choice, number, object, string } from 'zod';
 
 import type { EbayClient } from '../../ebay/client.js';
 import { createToolReply } from '../tool-reply.js';
+import { pageNumberField } from '../trading-page-number.js';
 
 const itemIdField = string().describe('The eBay item ID the message is about.');
 
@@ -27,12 +28,6 @@ const messageIdsField = array(string())
   .min(1)
   .max(10)
   .describe('Up to 10 message IDs from ebay_get_my_messages.');
-
-const pageNumberField = number()
-  .int()
-  .min(1)
-  .default(1)
-  .describe('Page to return, starting at 1.');
 
 const entriesPerPageField = number()
   .int()

@@ -2,6 +2,7 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import { array, object, string } from 'zod';
 
 import type { EbayClient } from '../ebay/client.js';
+import { BUSINESS_ERROR } from '../ebay/graphql-reply.js';
 import { createToolReply } from './tool-reply.js';
 
 /** The inquiry as it is after the action. */
@@ -17,7 +18,7 @@ const INQUIRY = `
       }`;
 
 const INQUIRY_ERRORS = `
-    ... on BusinessError { errorCode errorMessage }
+    ${BUSINESS_ERROR}
     ... on OrderInquiryActionNotPermittedError { availableActions { code displayText } }`;
 
 const VIOLATIONS = 'violations { code displayMessage }';

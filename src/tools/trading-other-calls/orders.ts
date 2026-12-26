@@ -11,6 +11,7 @@ import {
 
 import type { EbayClient } from '../../ebay/client.js';
 import { createToolReply } from '../tool-reply.js';
+import { pageNumberField } from '../trading-page-number.js';
 
 const itemIdField = string()
   .optional()
@@ -42,12 +43,6 @@ const numberOfDaysField = number()
   .max(30)
   .optional()
   .describe('Look this many days back, used instead of a time range.');
-
-const pageNumberField = number()
-  .int()
-  .min(1)
-  .default(1)
-  .describe('Page to return, starting at 1.');
 
 const includeFinalValueFeeField = boolean()
   .optional()

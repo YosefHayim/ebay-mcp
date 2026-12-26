@@ -1,8 +1,9 @@
 import { Buffer } from 'node:buffer';
-import { number, object, prettifyError, string } from 'zod';
+import { number, object, string } from 'zod';
 
 import type { EbayCredentials } from '../environment.js';
 import { PRODUCTION_SCOPES, SANDBOX_SCOPES } from './oauth-scopes.js';
+import { requireEbayReplyShape } from './reply-shape.js';
 
 export type TokenKind = 'application' | 'user';
 
@@ -140,13 +141,12 @@ export function createCodeExchangeRequest(
 }
 
 export function readRefreshToken(tokenReply: unknown): string {
-  const checkedReply = refreshTokenReplySchema.safeParse(tokenReply);
+  const { refresh_token: refreshToken } = requireEbayReplyShape(
+    refreshTokenReplySchema,
+    tokenReply,
+  );
 
-  if (!checkedReply.success) {
-    throw new Error(prettifyError(checkedReply.error));
-  }
-
-  return checkedReply.data.refresh_token;
+  return refreshToken;
 }
 
 /** Names a saved token: the user token, or the application token of one scope. */
@@ -165,17 +165,13 @@ export function createSavedToken(
   tokenReply: unknown,
   nowMilliseconds: number,
 ): SavedToken {
-  const checkedReply = tokenReplySchema.safeParse(tokenReply);
-
-  if (!checkedReply.success) {
-    throw new Error(prettifyError(checkedReply.error));
-  }
+  const grantedToken = requireEbayReplyShape(tokenReplySchema, tokenReply);
 
   // Renew a minute early so a call never goes out with an expired token.
-  const lifetimeSeconds = Math.max(checkedReply.data.expires_in - 60, 1);
+  const lifetimeSeconds = Math.max(grantedToken.expires_in - 60, 1);
 
   return {
-    accessToken: checkedReply.data.access_token,
+    accessToken: grantedToken.access_token,
     expiresAtMilliseconds: nowMilliseconds + lifetimeSeconds * 1000,
   };
 }

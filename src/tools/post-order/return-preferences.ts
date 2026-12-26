@@ -3,8 +3,7 @@ import { boolean, object } from 'zod';
 
 import type { EbayClient } from '../../ebay/client.js';
 import { createToolReply } from '../tool-reply.js';
-
-const POST_ORDER_API_PATH = '/post-order/v2';
+import { POST_ORDER_API_PATH } from './api-path.js';
 
 export function registerPostOrderReturnPreferenceTools(
   server: McpServer,

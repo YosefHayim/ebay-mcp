@@ -2,9 +2,8 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import { boolean, int, object, string } from 'zod';
 
 import type { EbayClient } from '../ebay/client.js';
+import { BUSINESS_ERROR } from '../ebay/graphql-reply.js';
 import { createToolReply } from './tool-reply.js';
-
-const BUSINESS_ERROR = '... on BusinessError { errorCode errorMessage }';
 
 const COMMIT_TO_PURCHASE_MUTATION = `
 mutation CommitToPurchase($input: CommitToPurchaseInput!) {
