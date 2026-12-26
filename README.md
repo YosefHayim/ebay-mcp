@@ -170,6 +170,7 @@ These families can spend money or return a secret key, so they load only when `E
 | `developer-client-registration` | Registers an app for a financial provider that has an eIDAS certificate, and returns its secret |
 
 - `ebay_place_proxy_bid`, `ebay_place_order` and `ebay_commit_to_purchase` are binding: the buyer must pay. So is `ebay_make_offer` once the seller accepts. They are marked `destructiveHint`, so your client can ask before they run. If your client does not ask, check each one yourself.
+- A card given to `ebay_initiate_checkout_session` is part of the chat, so your AI app sees it and may keep it. Leave the card out if you don't want that.
 - The `buy-order` calls create and change a guest checkout session. They take no payment; the buyer pays in eBay's Checkout with eBay widget.
 - `login` already creates a signing key and saves it without showing it. Use `developer-signing-key` only when you need another one.
 - The Buy families are Limited Release. `buy-order-v1` also needs the `buy.order` scope in your sign-in. Bidding also needs the `buy.offer.auction` scope in your sign-in. eBay refuses a sign-in that asks for a scope your app does not have, so `login` does not ask for it by default. Set `EBAY_OAUTH_SCOPES` to every scope your app has on the Developer Portal, including `https://api.ebay.com/oauth/api_scope/buy.offer.auction`, and run `login` again.
