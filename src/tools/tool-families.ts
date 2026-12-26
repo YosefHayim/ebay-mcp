@@ -49,6 +49,11 @@ import { registerBuyMarketplaceInsightsTools } from './buy-marketplace-insights.
 import { registerBuyOrderTools } from './buy-order.js';
 import { registerBuyOfferTools } from './buy-offer.js';
 import { registerBuyOrderV1Tools } from './buy-order-v1.js';
+import { registerBuyWatchListTools } from './buy-watch-list.js';
+import { registerBuyItemCommitmentTools } from './buy-item-commitment.js';
+import { registerBuyMakeOfferTools } from './buy-make-offer.js';
+import { registerBuyPurchaseQuoteTools } from './buy-purchase-quote.js';
+import { registerSellReturnRulesTools } from './sell-return-rules.js';
 import { registerDeveloperSigningKeyTools } from './developer-signing-key.js';
 import { registerDeveloperClientRegistrationTools } from './developer-client-registration.js';
 
@@ -77,6 +82,10 @@ const TOOL_FAMILIES: ToolFamily[] = [
   { familyName: 'sell-listing', registerTools: registerSellListingTools },
   { familyName: 'sell-offer', registerTools: registerSellOfferTools },
   { familyName: 'sell-return', registerTools: registerSellReturnTools },
+  {
+    familyName: 'sell-return-rules',
+    registerTools: registerSellReturnRulesTools,
+  },
   { familyName: 'sell-inquiry', registerTools: registerSellInquiryTools },
   {
     familyName: 'sell-cancellation',
@@ -159,6 +168,7 @@ const TOOL_FAMILIES: ToolFamily[] = [
     familyName: 'buy-marketplace-insights',
     registerTools: registerBuyMarketplaceInsightsTools,
   },
+  { familyName: 'buy-watch-list', registerTools: registerBuyWatchListTools },
   {
     familyName: 'buy-order',
     registerTools: registerBuyOrderTools,
@@ -172,6 +182,21 @@ const TOOL_FAMILIES: ToolFamily[] = [
   {
     familyName: 'buy-order-v1',
     registerTools: registerBuyOrderV1Tools,
+    isLoadedOnlyWhenNamed: true,
+  },
+  {
+    familyName: 'buy-item-commitment',
+    registerTools: registerBuyItemCommitmentTools,
+    isLoadedOnlyWhenNamed: true,
+  },
+  {
+    familyName: 'buy-make-offer',
+    registerTools: registerBuyMakeOfferTools,
+    isLoadedOnlyWhenNamed: true,
+  },
+  {
+    familyName: 'buy-purchase-quote',
+    registerTools: registerBuyPurchaseQuoteTools,
     isLoadedOnlyWhenNamed: true,
   },
   {

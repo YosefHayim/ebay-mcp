@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
+import { BUYER_ACTIONS } from './testing/buyer-actions.js';
 import { CHECKOUT_CALLS } from './testing/checkout-calls.js';
 import {
   connectToEbayServer,
@@ -59,7 +60,7 @@ describe('eBay MCP server', () => {
     vi.unstubAllEnvs();
   });
 
-  test('lists ping and the 444 default eBay tools once each', async () => {
+  test('lists ping and the 457 default eBay tools once each', async () => {
     const connection = await connectToEbayServer();
 
     const listReply = await connection.sendMcpRequest('tools/list', {});
@@ -69,8 +70,8 @@ describe('eBay MCP server', () => {
     const toolNames = tools.map(function pickToolName(tool) {
       return tool.name;
     });
-    expect(toolNames).toHaveLength(445);
-    expect(new Set(toolNames).size).toBe(445);
+    expect(toolNames).toHaveLength(458);
+    expect(new Set(toolNames).size).toBe(458);
     expect(toolNames).toContain('ebay_catalog_search');
     expect(toolNames).toContain('ebay_get_item_feed');
     // Buying and bidding load only when EBAY_MCP_TOOLS names them.
@@ -84,6 +85,8 @@ describe('eBay MCP server', () => {
     expect(toolNames).toContain('ebay_search');
     expect(toolNames).toContain('ebay_get_item');
     expect(toolNames).not.toContain('ebay_place_order');
+    expect(toolNames).not.toContain('ebay_commit_to_purchase');
+    expect(toolNames).not.toContain('ebay_make_offer');
     // These return a private key or a client secret into the chat, so they also load only when named.
     expect(toolNames).not.toContain('ebay_create_signing_key');
     expect(toolNames).not.toContain('ebay_register_client');
@@ -425,9 +428,10 @@ describe('eBay MCP server', () => {
     expect(calls).toEqual([]);
   });
 
-  test.each(
-    SELLER_ACTIONS,
-  )('$toolName sends eBay exactly what the seller asked for', async ({
+  test.each([
+    ...SELLER_ACTIONS,
+    ...BUYER_ACTIONS,
+  ])('$toolName sends eBay exactly what the user asked for', async ({
     toolName,
     toolArguments,
     operationName,
@@ -436,7 +440,7 @@ describe('eBay MCP server', () => {
     const calls = stubEbayFetch({
       data: { [operationName]: { __typename: 'Accepted' } },
     });
-    const connection = await connectToEbayServer();
+    const connection = await connectToEbayServer(EVERY_TOOL);
 
     const reply = await connection.sendMcpRequest('tools/call', {
       name: toolName,
@@ -453,15 +457,15 @@ describe('eBay MCP server', () => {
     expect(JSON.stringify(reply)).toContain('Accepted');
   });
 
-  test('hides every seller action in read-only mode', async () => {
+  test('hides every seller and buyer action in read-only mode', async () => {
     const connection = await connectToEbayServer({
-      toolFamilies: pickToolFamilies(null),
+      ...EVERY_TOOL,
       isReadOnly: true,
     });
 
     const toolNames = await listToolNames(connection);
 
-    for (const { toolName } of SELLER_ACTIONS) {
+    for (const { toolName } of [...SELLER_ACTIONS, ...BUYER_ACTIONS]) {
       expect(toolNames).not.toContain(toolName);
     }
 
