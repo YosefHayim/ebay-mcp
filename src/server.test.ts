@@ -177,7 +177,7 @@ describe('eBay MCP server', () => {
     vi.unstubAllEnvs();
   });
 
-  test('lists ping and the 407 default eBay tools once each', async () => {
+  test('lists ping and the 435 default eBay tools once each', async () => {
     const connection = await connectToEbayServer();
 
     const listReply = await connection.sendMcpRequest('tools/list', {});
@@ -187,8 +187,8 @@ describe('eBay MCP server', () => {
     const toolNames = tools.map(function pickToolName(tool) {
       return tool.name;
     });
-    expect(toolNames).toHaveLength(408);
-    expect(new Set(toolNames).size).toBe(408);
+    expect(toolNames).toHaveLength(436);
+    expect(new Set(toolNames).size).toBe(436);
     expect(toolNames).toContain('ebay_catalog_search');
     expect(toolNames).toContain('ebay_get_item_feed');
     // Buying and bidding load only when EBAY_MCP_TOOLS names them.
@@ -568,6 +568,48 @@ describe('eBay MCP server', () => {
     expect(await updateCall?.json()).toMatchObject({
       variables: { input: { options: { operationMode: 'VALIDATE' } } },
     });
+  });
+
+  test('refuses to keep the whole item price in a refund before calling eBay', async () => {
+    const calls = stubEbayFetch({});
+    const connection = await connectToEbayServer();
+
+    const reply = await connection.sendMcpRequest('tools/call', {
+      name: 'ebay_process_return_refund',
+      arguments: {
+        returnId: '50',
+        returnLineItemRefundWithholdings: [
+          {
+            returnLineItemId: '51',
+            withholdPercentageOnItemPrice: 100,
+            withholdReturnRefundReason: ['RETURNED_IN_USED_CONDITION'],
+            withholdShippingCostFromRefund: false,
+          },
+        ],
+      },
+    });
+
+    expect(reply).toMatchObject({ result: { isError: true } });
+    expect(calls).toEqual([]);
+  });
+
+  test('reads the leads of one classified ad with the leads permission', async () => {
+    const calls = stubEbayFetch({ classifiedLeads: [] });
+    const connection = await connectToEbayServer();
+
+    await connection.sendMcpRequest('tools/call', {
+      name: 'ebay_get_classified_leads_by_item_id',
+      arguments: { itemId: '110', status: 'Unanswered' },
+    });
+
+    const [tokenCall, leadsCall] = calls;
+    const tokenFields = new URLSearchParams(await tokenCall?.text());
+    expect(tokenFields.get('scope')).toBe(
+      'https://api.ebay.com/oauth/api_scope/sell.leads',
+    );
+    expect(leadsCall?.url).toBe(
+      'https://api.sandbox.ebay.com/sell/leads/v1/classified_lead/110?status=Unanswered',
+    );
   });
 
   test('refuses a price change for more than 4 items before calling eBay', async () => {
@@ -972,7 +1014,7 @@ describe('eBay MCP server', () => {
 
     const toolNames = await listToolNames(connection);
 
-    expect(toolNames).toHaveLength(418);
+    expect(toolNames).toHaveLength(446);
     expect(toolNames).toContain('ebay_place_proxy_bid');
     expect(toolNames).toContain('ebay_initiate_guest_checkout_session');
   });

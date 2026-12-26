@@ -103,7 +103,7 @@ photo → eBay suggests title, category and details → you add price and condit
 
 ### Tools
 
-`ebay_ping` checks that the server is connected. The other 417 tools each make one eBay call, across 37 eBay API families, the Trading API and eBay's GraphQL API. 407 of them load by default; the two buying families load only when you name them. Each API has its own file in `src/tools`, or its own folder when it is large, such as `src/tools/sell-marketing`, and every tool links to its eBay docs page.
+`ebay_ping` checks that the server is connected. The other 445 tools each make one eBay call, across 44 eBay API families, the Trading API and eBay's GraphQL API. 435 of them load by default; the two buying families load only when you name them. Each API has its own file in `src/tools`, or its own folder when it is large, such as `src/tools/sell-marketing`, and every tool links to its eBay docs page.
 
 - The tool name is `ebay_` plus the eBay method name, such as `ebay_get_inventory_item`. When two APIs share a method name, the API name is added: `ebay_account_get_return_policies` and `ebay_metadata_get_return_policies`.
 - Path and query fields are camelCase arguments, such as `marketplaceId`. Their types follow the eBay spec, so most are strings, including `limit`.
@@ -130,6 +130,13 @@ Every change has its own tool, so your client can ask before it runs:
 
 - **Listings** (`sell-listing`): update, relist and end a listing, change price and quantity for up to 4 items, and send a Second Chance Offer. `operationMode: VALIDATE` checks a change without making it, wherever eBay allows that. The older Trading tools stay for sign-ins without the `sell.listing` scope.
 - **Offers** (`sell-offer`): accept, counter or decline a buyer's offer.
+- **Returns** (`sell-return`): approve, decline, refund in full or in part, send a label or a message, or ask eBay to decide.
+- **Items that never arrived** (`sell-inquiry`): send tracking or a message, refund, or ask eBay to decide.
+- **Cancellations** (`sell-cancellation`): approve or decline a buyer's request, or cancel an order, an unpaid sale or a combined invoice.
+- **Payments and invoices** (`sell-order`, `sell-purchase-quote`): mark sales paid, and send or change a combined invoice.
+- **Private notes** (`commerce-user-note`): save or delete your own note on an item.
+
+A refund, a cancelled order and a sale marked as paid cannot be undone, so check each one before your client runs it. Classified ad leads (`sell-leads`) are read with the older REST API and are Limited Release.
 
 Each GraphQL API needs its own permission in your sign-in, such as `sell.listing`, `sell.offer` or `sell.return.read`. When eBay answers "Insufficient permissions", set `EBAY_OAUTH_SCOPES` to every scope your app has on the Developer Portal, including the missing one, and run `login` again.
 
@@ -155,7 +162,7 @@ These tools look at what is for sale on eBay, from any seller. The ones that onl
 
 ### Pick fewer tools
 
-Some clients slow down or refuse with 408 tools. `EBAY_MCP_TOOLS` keeps only some families:
+Some clients slow down or refuse with 436 tools. `EBAY_MCP_TOOLS` keeps only some families:
 
 ```sh
 EBAY_MCP_TOOLS=sell-inventory,sell-account,sell-fulfillment
