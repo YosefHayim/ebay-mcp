@@ -103,7 +103,7 @@ photo → eBay suggests title, category and details → you add price and condit
 
 ### Tools
 
-`ebay_ping` checks that the server is connected. The other 407 tools each make one eBay call, across 36 eBay API families and the Trading API. 397 of them load by default; the two buying families load only when you name them. Each API has its own file in `src/tools`, or its own folder when it is large, such as `src/tools/sell-marketing`, and every tool links to its eBay docs page.
+`ebay_ping` checks that the server is connected. The other 409 tools each make one eBay call, across 36 eBay API families, the Trading API and eBay's GraphQL API. 399 of them load by default; the two buying families load only when you name them. Each API has its own file in `src/tools`, or its own folder when it is large, such as `src/tools/sell-marketing`, and every tool links to its eBay docs page.
 
 - The tool name is `ebay_` plus the eBay method name, such as `ebay_get_inventory_item`. When two APIs share a method name, the API name is added: `ebay_account_get_return_policies` and `ebay_metadata_get_return_policies`.
 - Path and query fields are camelCase arguments, such as `marketplaceId`. Their types follow the eBay spec, so most are strings, including `limit`.
@@ -118,6 +118,15 @@ The `trading` family has 11 tools for listings made the classic way, which most 
 - `format` is `FIXED_PRICE` (the default) or `AUCTION`. It picks the matching eBay call, such as `AddFixedPriceItem` or `AddItem`.
 - Each tool returns eBay's reply as JSON. When eBay answers `Failure`, the tool returns eBay's error messages instead.
 - The marketplace setting picks the eBay site. Trading calls need the seller sign-in from `login`.
+
+### GraphQL reads
+
+eBay shows newer things, such as returns, offers and unpaid sales, only through GraphQL. Two tools in the `graphql` family cover all of it:
+
+- `ebay_search_graphql_schema` finds the right query and its fields in plain language. It works with production keys only.
+- `ebay_run_graphql_query` runs a query. It only reads: anything that would change your account is refused before it reaches eBay.
+
+Each GraphQL API needs its own permission in your sign-in, such as `sell.order.read` or `sell.return.read`. When eBay answers "Insufficient permissions", add the scope to `EBAY_OAUTH_SCOPES` and run `login` again.
 
 ### Buy tools
 
@@ -141,7 +150,7 @@ These tools look at what is for sale on eBay, from any seller. The ones that onl
 
 ### Pick fewer tools
 
-Some clients slow down or refuse with 398 tools. `EBAY_MCP_TOOLS` keeps only some families:
+Some clients slow down or refuse with 400 tools. `EBAY_MCP_TOOLS` keeps only some families:
 
 ```sh
 EBAY_MCP_TOOLS=sell-inventory,sell-account,sell-fulfillment
