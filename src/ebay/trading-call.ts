@@ -51,7 +51,6 @@ const tradingXmlParser = new XMLParser({
 export function createTradingHeaders(
   callName: string,
   marketplaceId: string,
-  accessToken: string,
 ): Record<string, string> {
   const siteId = TRADING_SITE_IDS[marketplaceId];
 
@@ -66,7 +65,6 @@ export function createTradingHeaders(
     Accept: 'text/xml',
     'X-EBAY-API-CALL-NAME': callName,
     'X-EBAY-API-COMPATIBILITY-LEVEL': TRADING_COMPATIBILITY_LEVEL,
-    'X-EBAY-API-IAF-TOKEN': accessToken,
     'X-EBAY-API-SITEID': siteId,
   };
 }
@@ -200,7 +198,7 @@ function isXmlElement(
 }
 
 /** eBay sends one <Errors> element or several; this lists each one's message. */
-function listTradingErrorMessages(tradingErrors: unknown): string {
+function listTradingErrorMessages(tradingErrors: unknown): string[] {
   const errorList: unknown[] = [tradingErrors].flat();
   const errorMessages: string[] = [];
 
@@ -217,7 +215,30 @@ function listTradingErrorMessages(tradingErrors: unknown): string {
     }
   }
 
-  return errorMessages.join('; ');
+  return errorMessages;
+}
+
+/** A bulk call answers with one container per item, such as EndItemResponseContainer, and each has its own errors. */
+function listBulkItemErrorMessages(replyFields: TradingReplyFields): string[] {
+  const errorMessages: string[] = [];
+
+  for (const [fieldName, fieldValue] of Object.entries(replyFields)) {
+    if (fieldName.endsWith('ResponseContainer')) {
+      const itemReplies: unknown[] = [fieldValue].flat();
+
+      for (const itemReply of itemReplies.filter(isXmlElement)) {
+        const { CorrelationID: correlationId, Errors: itemErrors } = itemReply;
+        const itemName = cleanEbayErrorMessage(String(correlationId));
+        const itemMessages = listTradingErrorMessages(itemErrors);
+
+        if (itemMessages.length > 0) {
+          errorMessages.push(`${itemName}: ${itemMessages.join(', ')}`);
+        }
+      }
+    }
+  }
+
+  return errorMessages;
 }
 
 /** Returns the fields inside <CallNameResponse>, or throws eBay's errors when the call failed. */
@@ -238,11 +259,14 @@ export function readTradingReply(
 
   const replyFields: TradingReplyFields = replyElement;
 
-  // Ack is Success, Warning, Failure, or PartialFailure.
-  if (replyFields.Ack == 'Failure' || replyFields.Ack == 'PartialFailure') {
-    throw new Error(
-      `eBay refused ${callName}: ${listTradingErrorMessages(replyFields.Errors)}`,
-    );
+  // Ack is Success, Warning, Failure, or PartialFailure. A partial failure is returned, so the caller sees which items of a bulk call went through.
+  if (replyFields.Ack == 'Failure') {
+    const errorMessages = [
+      ...listTradingErrorMessages(replyFields.Errors),
+      ...listBulkItemErrorMessages(replyFields),
+    ];
+
+    throw new Error(`eBay refused ${callName}: ${errorMessages.join('; ')}`);
   }
 
   return replyFields;

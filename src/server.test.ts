@@ -1014,8 +1014,8 @@ describe('eBay MCP server', () => {
 
     const toolNames = await listToolNames(connection);
 
-    expect(toolNames).toHaveLength(483);
-    expect(new Set(toolNames).size).toBe(483);
+    expect(toolNames).toHaveLength(575);
+    expect(new Set(toolNames).size).toBe(575);
     expect(toolNames).toContain('ebay_place_proxy_bid');
     expect(toolNames).toContain('ebay_initiate_guest_checkout_session');
     expect(toolNames).toContain('ebay_place_order');
@@ -1097,6 +1097,12 @@ describe('eBay MCP server', () => {
     'ebay_append_seller_return_response_rule',
     'ebay_delete_seller_return_rule',
     'ebay_remove_all_from_watch_list',
+    'ebay_place_offer',
+    'ebay_issue_return_refund',
+    'ebay_issue_inquiry_refund',
+    'ebay_approve_cancellation',
+    'ebay_add_items',
+    'ebay_revoke_token',
   ])('marks %s as destructive, so a client can ask first', async (toolName) => {
     const connection = await connectToEbayServer(EVERY_TOOL);
 

@@ -25,6 +25,11 @@ import {
   type GraphqlReply,
   readGraphqlReply,
 } from './graphql-reply.js';
+import {
+  createMerchandisingHeaders,
+  MERCHANDISING_PATH,
+  readMerchandisingReply,
+} from './merchandising-call.js';
 import { BASE_APPLICATION_SCOPE } from './oauth-scopes.js';
 import {
   CALL_TIMEOUT_MILLISECONDS,
@@ -111,17 +116,58 @@ export class EbayClient {
     const tradingHeaders = createTradingHeaders(
       callName,
       this.credentials.marketplaceId,
-      accessToken,
     );
+
+    let tokenPrefix: EbayRequest['tokenPrefix'] = 'Bearer';
+
+    // eBay's picture service answers "Bad scheme: Bearer" to the usual prefix.
+    if (callName == 'UploadSiteHostedPictures') {
+      tokenPrefix = 'IAF';
+    }
+
+    return this.sendTradingXml(callName, requestFields, {
+      method: 'POST',
+      path: TRADING_PATH,
+      tokenKind: 'user',
+      tokenPrefix,
+      extraHeaders: { ...tradingHeaders, 'X-EBAY-API-IAF-TOKEN': accessToken },
+    });
+  }
+
+  /**
+   * Sends one Trading API call about an older Auth'n'Auth token.
+   * The seller's own sign-in is left out, so a call such as RevokeToken can't revoke it.
+   */
+  async sendTradingTokenCall(
+    callName: string,
+    authToken: string,
+    requestFields: Record<string, unknown> = {},
+  ): Promise<TradingReplyFields> {
+    const tokenFields = {
+      RequesterCredentials: { eBayAuthToken: authToken },
+      ...requestFields,
+    };
+
+    return this.sendTradingXml(callName, tokenFields, {
+      method: 'POST',
+      path: TRADING_PATH,
+      tokenKind: 'application',
+      extraHeaders: createTradingHeaders(
+        callName,
+        this.credentials.marketplaceId,
+      ),
+    });
+  }
+
+  private async sendTradingXml(
+    callName: string,
+    requestFields: Record<string, unknown>,
+    ebayRequest: EbayRequest,
+  ): Promise<TradingReplyFields> {
     const requestXml = createTradingRequestXml(callName, requestFields);
 
     const ebayReply = await this.fetchReplyWithRetry({
-      ebayRequest: {
-        method: 'POST',
-        path: TRADING_PATH,
-        tokenKind: 'user',
-        extraHeaders: tradingHeaders,
-      },
+      ebayRequest,
       mediaTypeHeaders: {},
       requestBytes: Buffer.from(requestXml),
       timeoutMilliseconds: CALL_TIMEOUT_MILLISECONDS,
@@ -153,6 +199,23 @@ export class EbayClient {
     });
 
     return readGraphqlReply(operationName, replyDocument);
+  }
+
+  /** Sends one Merchandising API call, such as getSimilarItems, and returns eBay's reply fields. */
+  async sendMerchandisingCall(
+    callName: string,
+    requestFields: Record<string, unknown>,
+  ): Promise<Record<string, unknown>> {
+    const replyDocument = await this.sendRequest({
+      method: 'POST',
+      path: MERCHANDISING_PATH,
+      tokenKind: 'application',
+      host: 'svcs',
+      extraHeaders: createMerchandisingHeaders(callName, this.credentials),
+      document: { [`${callName}Request`]: requestFields },
+    });
+
+    return readMerchandisingReply(callName, replyDocument);
   }
 
   /** Registers an app for a financial provider, which signs in with its own certificate instead of a token. */

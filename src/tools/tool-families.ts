@@ -56,12 +56,17 @@ import { registerBuyPurchaseQuoteTools } from './buy-purchase-quote.js';
 import { registerSellReturnRulesTools } from './sell-return-rules.js';
 import { registerDeveloperSigningKeyTools } from './developer-signing-key.js';
 import { registerDeveloperClientRegistrationTools } from './developer-client-registration.js';
+import { registerTradingOtherCallsTools } from './trading-other-calls/index.js';
+import { registerTradingBiddingTools } from './trading-bidding.js';
+import { registerTradingTokenTools } from './trading-tokens.js';
+import { registerPostOrderTools } from './post-order/index.js';
+import { registerMerchandisingTools } from './merchandising.js';
 
 export interface ToolFamily {
   /** The eBay API name, such as sell-inventory, used in EBAY_MCP_TOOLS. */
   familyName: string;
   registerTools: (server: McpServer, client: EbayClient) => void;
-  /** True for families that can buy, bid or return a secret key: they load only when EBAY_MCP_TOOLS names them. */
+  /** True for families that can buy, bid or return a secret, and for the older APIs: they load only when EBAY_MCP_TOOLS names them. */
   isLoadedOnlyWhenNamed?: boolean;
 }
 
@@ -209,6 +214,38 @@ const TOOL_FAMILIES: ToolFamily[] = [
     registerTools: registerDeveloperClientRegistrationTools,
     isLoadedOnlyWhenNamed: true,
   },
+  {
+    familyName: 'trading-other-calls',
+    registerTools: registerTradingOtherCallsTools,
+    isLoadedOnlyWhenNamed: true,
+  },
+  {
+    familyName: 'trading-bidding',
+    registerTools: registerTradingBiddingTools,
+    isLoadedOnlyWhenNamed: true,
+  },
+  {
+    familyName: 'trading-tokens',
+    registerTools: registerTradingTokenTools,
+    isLoadedOnlyWhenNamed: true,
+  },
+  {
+    familyName: 'post-order',
+    registerTools: registerPostOrderTools,
+    isLoadedOnlyWhenNamed: true,
+  },
+  {
+    familyName: 'merchandising',
+    registerTools: registerMerchandisingTools,
+    isLoadedOnlyWhenNamed: true,
+  },
+];
+
+/** The families the name older-apis picks: eBay's older APIs, without the ones that bid or return a token. */
+const OLDER_API_FAMILY_NAMES = [
+  'trading-other-calls',
+  'post-order',
+  'merchandising',
 ];
 
 /** Finds the family with this name, and stops with the valid names when there is none. */
@@ -222,7 +259,7 @@ function findToolFamily(familyName: string): ToolFamily {
       return family.familyName;
     });
     throw new Error(
-      `Unknown EBAY_MCP_TOOLS family "${familyName}". Valid families: all, ${knownFamilyNames.join(', ')}`,
+      `Unknown EBAY_MCP_TOOLS family "${familyName}". Valid families: all, older-apis, ${knownFamilyNames.join(', ')}`,
     );
   }
 
@@ -247,6 +284,10 @@ export function pickToolFamilies(familyNames: string[] | null): ToolFamily[] {
     if (familyName == 'all') {
       for (const defaultFamily of defaultFamilies) {
         pickedFamilies.add(defaultFamily);
+      }
+    } else if (familyName == 'older-apis') {
+      for (const olderFamilyName of OLDER_API_FAMILY_NAMES) {
+        pickedFamilies.add(findToolFamily(olderFamilyName));
       }
     } else {
       pickedFamilies.add(findToolFamily(familyName));

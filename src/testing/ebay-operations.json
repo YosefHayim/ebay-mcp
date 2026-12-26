@@ -477,6 +477,122 @@
     "toolName": "ebay_get_signing_key"
   },
   {
+    "ebayCall": "POST /post-order/v2/cancellation",
+    "toolName": "ebay_create_cancellation_request"
+  },
+  {
+    "ebayCall": "POST /post-order/v2/cancellation/check_eligibility",
+    "toolName": "ebay_check_cancellation_eligibility"
+  },
+  {
+    "ebayCall": "GET /post-order/v2/cancellation/search",
+    "toolName": "ebay_search_cancellations"
+  },
+  {
+    "ebayCall": "GET /post-order/v2/cancellation/{cancelId}",
+    "toolName": "ebay_get_cancellation"
+  },
+  {
+    "ebayCall": "POST /post-order/v2/cancellation/{cancelId}/approve",
+    "toolName": "ebay_approve_cancellation"
+  },
+  {
+    "ebayCall": "POST /post-order/v2/cancellation/{cancelId}/reject",
+    "toolName": "ebay_reject_cancellation"
+  },
+  {
+    "ebayCall": "GET /post-order/v2/casemanagement/search",
+    "toolName": "ebay_search_cases"
+  },
+  {
+    "ebayCall": "GET /post-order/v2/casemanagement/{caseId}",
+    "toolName": "ebay_get_case"
+  },
+  {
+    "ebayCall": "POST /post-order/v2/casemanagement/{caseId}/appeal",
+    "toolName": "ebay_appeal_case_decision"
+  },
+  {
+    "ebayCall": "GET /post-order/v2/inquiry/search",
+    "toolName": "ebay_search_inquiries"
+  },
+  {
+    "ebayCall": "GET /post-order/v2/inquiry/{inquiryId}",
+    "toolName": "ebay_get_inquiry"
+  },
+  {
+    "ebayCall": "POST /post-order/v2/inquiry/{inquiryId}/escalate",
+    "toolName": "ebay_escalate_inquiry"
+  },
+  {
+    "ebayCall": "POST /post-order/v2/inquiry/{inquiryId}/issue_refund",
+    "toolName": "ebay_issue_inquiry_refund"
+  },
+  {
+    "ebayCall": "POST /post-order/v2/inquiry/{inquiryId}/provide_shipment_info",
+    "toolName": "ebay_provide_inquiry_shipment_info"
+  },
+  {
+    "ebayCall": "POST /post-order/v2/inquiry/{inquiryId}/send_message",
+    "toolName": "ebay_send_inquiry_message"
+  },
+  {
+    "ebayCall": "POST /post-order/v2/return",
+    "toolName": "ebay_create_return_request"
+  },
+  {
+    "ebayCall": "GET /post-order/v2/return/preference",
+    "toolName": "ebay_get_return_preferences"
+  },
+  {
+    "ebayCall": "POST /post-order/v2/return/preference",
+    "toolName": "ebay_set_return_preferences"
+  },
+  {
+    "ebayCall": "GET /post-order/v2/return/search",
+    "toolName": "ebay_search_returns"
+  },
+  {
+    "ebayCall": "GET /post-order/v2/return/{returnId}",
+    "toolName": "ebay_get_return"
+  },
+  {
+    "ebayCall": "POST /post-order/v2/return/{returnId}/add_shipping_label",
+    "toolName": "ebay_add_shipping_label_info"
+  },
+  {
+    "ebayCall": "POST /post-order/v2/return/{returnId}/decide",
+    "toolName": "ebay_process_return_request"
+  },
+  {
+    "ebayCall": "POST /post-order/v2/return/{returnId}/escalate",
+    "toolName": "ebay_escalate_return"
+  },
+  {
+    "ebayCall": "POST /post-order/v2/return/{returnId}/file/upload",
+    "toolName": "ebay_upload_return_file"
+  },
+  {
+    "ebayCall": "GET /post-order/v2/return/{returnId}/files",
+    "toolName": "ebay_get_return_files"
+  },
+  {
+    "ebayCall": "POST /post-order/v2/return/{returnId}/issue_refund",
+    "toolName": "ebay_issue_return_refund"
+  },
+  {
+    "ebayCall": "POST /post-order/v2/return/{returnId}/mark_as_received",
+    "toolName": "ebay_mark_return_item_received"
+  },
+  {
+    "ebayCall": "POST /post-order/v2/return/{returnId}/send_message",
+    "toolName": "ebay_post_order_send_return_message"
+  },
+  {
+    "ebayCall": "GET /post-order/v2/return/{returnId}/tracking",
+    "toolName": "ebay_get_shipment_tracking_info"
+  },
+  {
     "ebayCall": "GET /sell/account/v1/advertising_eligibility",
     "toolName": "ebay_get_advertising_eligibility"
   },
@@ -1694,6 +1810,50 @@
     }
   },
   {
+    "ebayCall": "Trading AddItems",
+    "toolName": "ebay_add_items"
+  },
+  {
+    "ebayCall": "Trading AddMemberMessageAAQToPartner",
+    "toolName": "ebay_add_member_message_aaq_to_partner"
+  },
+  {
+    "ebayCall": "Trading AddMemberMessageRTQ",
+    "toolName": "ebay_add_member_message_rtq"
+  },
+  {
+    "ebayCall": "Trading AddMemberMessagesAAQToBidder",
+    "toolName": "ebay_add_member_messages_aaq_to_bidder"
+  },
+  {
+    "ebayCall": "Trading AddOrder",
+    "toolName": "ebay_add_order"
+  },
+  {
+    "ebayCall": "Trading AddSecondChanceItem",
+    "toolName": "ebay_add_second_chance_item"
+  },
+  {
+    "ebayCall": "Trading AddToItemDescription",
+    "toolName": "ebay_add_to_item_description"
+  },
+  {
+    "ebayCall": "Trading AddToWatchList",
+    "toolName": "ebay_trading_add_to_watch_list"
+  },
+  {
+    "ebayCall": "Trading CompleteSale",
+    "toolName": "ebay_complete_sale"
+  },
+  {
+    "ebayCall": "Trading ConfirmIdentity",
+    "toolName": "ebay_confirm_identity"
+  },
+  {
+    "ebayCall": "Trading DeleteMyMessages",
+    "toolName": "ebay_delete_my_messages"
+  },
+  {
     "ebayCall": "Trading EndFixedPriceItem",
     "toolName": "ebay_end_listing"
   },
@@ -1705,24 +1865,148 @@
     }
   },
   {
+    "ebayCall": "Trading EndItems",
+    "toolName": "ebay_end_items"
+  },
+  {
+    "ebayCall": "Trading FetchToken",
+    "toolName": "ebay_fetch_token"
+  },
+  {
+    "ebayCall": "Trading GetAccount",
+    "toolName": "ebay_get_account"
+  },
+  {
+    "ebayCall": "Trading GetAdFormatLeads",
+    "toolName": "ebay_get_ad_format_leads"
+  },
+  {
+    "ebayCall": "Trading GetAllBidders",
+    "toolName": "ebay_get_all_bidders"
+  },
+  {
     "ebayCall": "Trading GetBestOffers",
     "toolName": "ebay_get_best_offers"
+  },
+  {
+    "ebayCall": "Trading GetBidderList",
+    "toolName": "ebay_get_bidder_list"
+  },
+  {
+    "ebayCall": "Trading GetDescriptionTemplates",
+    "toolName": "ebay_get_description_templates"
+  },
+  {
+    "ebayCall": "Trading GetFeedback",
+    "toolName": "ebay_trading_get_feedback"
   },
   {
     "ebayCall": "Trading GetItem",
     "toolName": "ebay_get_listing"
   },
   {
+    "ebayCall": "Trading GetItemShipping",
+    "toolName": "ebay_get_item_shipping"
+  },
+  {
     "ebayCall": "Trading GetItemTransactions",
     "toolName": "ebay_get_item_transactions"
+  },
+  {
+    "ebayCall": "Trading GetItemsAwaitingFeedback",
+    "toolName": "ebay_trading_get_items_awaiting_feedback"
+  },
+  {
+    "ebayCall": "Trading GetMemberMessages",
+    "toolName": "ebay_get_member_messages"
+  },
+  {
+    "ebayCall": "Trading GetMessagePreferences",
+    "toolName": "ebay_get_message_preferences"
+  },
+  {
+    "ebayCall": "Trading GetMyMessages",
+    "toolName": "ebay_get_my_messages"
+  },
+  {
+    "ebayCall": "Trading GetMyeBayBuying",
+    "toolName": "ebay_get_my_ebay_buying"
   },
   {
     "ebayCall": "Trading GetMyeBaySelling",
     "toolName": "ebay_get_active_listings"
   },
   {
+    "ebayCall": "Trading GetNotificationPreferences",
+    "toolName": "ebay_get_notification_preferences"
+  },
+  {
+    "ebayCall": "Trading GetNotificationsUsage",
+    "toolName": "ebay_get_notifications_usage"
+  },
+  {
+    "ebayCall": "Trading GetOrders",
+    "toolName": "ebay_trading_get_orders"
+  },
+  {
+    "ebayCall": "Trading GetSellerEvents",
+    "toolName": "ebay_get_seller_events"
+  },
+  {
     "ebayCall": "Trading GetSellerList",
     "toolName": "ebay_get_seller_list"
+  },
+  {
+    "ebayCall": "Trading GetSellerTransactions",
+    "toolName": "ebay_get_seller_transactions"
+  },
+  {
+    "ebayCall": "Trading GetSessionID",
+    "toolName": "ebay_get_session_id"
+  },
+  {
+    "ebayCall": "Trading GetShippingDiscountProfiles",
+    "toolName": "ebay_get_shipping_discount_profiles"
+  },
+  {
+    "ebayCall": "Trading GetStore",
+    "toolName": "ebay_trading_get_store"
+  },
+  {
+    "ebayCall": "Trading GetStoreCategoryUpdateStatus",
+    "toolName": "ebay_get_store_category_update_status"
+  },
+  {
+    "ebayCall": "Trading GetTaxTable",
+    "toolName": "ebay_get_tax_table"
+  },
+  {
+    "ebayCall": "Trading GetTokenStatus",
+    "toolName": "ebay_get_token_status"
+  },
+  {
+    "ebayCall": "Trading GetUser",
+    "toolName": "ebay_trading_get_user"
+  },
+  {
+    "ebayCall": "Trading GetUserContactDetails",
+    "toolName": "ebay_get_user_contact_details"
+  },
+  {
+    "ebayCall": "Trading GetUserPreferences",
+    "toolName": "ebay_trading_get_user_preferences"
+  },
+  {
+    "ebayCall": "Trading GeteBayDetails",
+    "toolName": "ebay_get_ebay_details"
+  },
+  {
+    "ebayCall": "Trading LeaveFeedback",
+    "toolName": "ebay_trading_leave_feedback"
+  },
+  {
+    "ebayCall": "Trading PlaceOffer",
+    "toolName": "ebay_place_offer"
   },
   {
     "ebayCall": "Trading RelistFixedPriceItem",
@@ -1736,12 +2020,24 @@
     }
   },
   {
+    "ebayCall": "Trading RemoveFromWatchList",
+    "toolName": "ebay_trading_remove_from_watch_list"
+  },
+  {
     "ebayCall": "Trading RespondToBestOffer",
     "toolName": "ebay_respond_to_best_offer"
   },
   {
+    "ebayCall": "Trading RespondToFeedback",
+    "toolName": "ebay_trading_respond_to_feedback"
+  },
+  {
     "ebayCall": "Trading ReviseFixedPriceItem",
     "toolName": "ebay_revise_listing"
+  },
+  {
+    "ebayCall": "Trading ReviseInventoryStatus",
+    "toolName": "ebay_revise_inventory_status"
   },
   {
     "ebayCall": "Trading ReviseItem",
@@ -1749,6 +2045,50 @@
     "toolArguments": {
       "format": "AUCTION"
     }
+  },
+  {
+    "ebayCall": "Trading ReviseMyMessages",
+    "toolName": "ebay_revise_my_messages"
+  },
+  {
+    "ebayCall": "Trading ReviseMyMessagesFolders",
+    "toolName": "ebay_revise_my_messages_folders"
+  },
+  {
+    "ebayCall": "Trading RevokeToken",
+    "toolName": "ebay_revoke_token"
+  },
+  {
+    "ebayCall": "Trading SendInvoice",
+    "toolName": "ebay_send_invoice"
+  },
+  {
+    "ebayCall": "Trading SetMessagePreferences",
+    "toolName": "ebay_set_message_preferences"
+  },
+  {
+    "ebayCall": "Trading SetNotificationPreferences",
+    "toolName": "ebay_set_notification_preferences"
+  },
+  {
+    "ebayCall": "Trading SetShippingDiscountProfiles",
+    "toolName": "ebay_set_shipping_discount_profiles"
+  },
+  {
+    "ebayCall": "Trading SetStoreCategories",
+    "toolName": "ebay_set_store_categories"
+  },
+  {
+    "ebayCall": "Trading SetTaxTable",
+    "toolName": "ebay_set_tax_table"
+  },
+  {
+    "ebayCall": "Trading SetUserNotes",
+    "toolName": "ebay_set_user_notes"
+  },
+  {
+    "ebayCall": "Trading SetUserPreferences",
+    "toolName": "ebay_trading_set_user_preferences"
   },
   {
     "ebayCall": "Trading VerifyAddFixedPriceItem",
@@ -1760,6 +2100,14 @@
     "toolArguments": {
       "format": "AUCTION"
     }
+  },
+  {
+    "ebayCall": "Trading VerifyAddSecondChanceItem",
+    "toolName": "ebay_verify_add_second_chance_item"
+  },
+  {
+    "ebayCall": "Trading VerifyRelistItem",
+    "toolName": "ebay_verify_relist_item"
   },
   {
     "ebayCall": "GraphQL acceptOffer",
@@ -2188,5 +2536,21 @@
     "toolArguments": {
       "query": "query { videosByIds { __typename } }"
     }
+  },
+  {
+    "ebayCall": "Merchandising getMostWatchedItems",
+    "toolName": "ebay_merchandising_get_most_watched_items"
+  },
+  {
+    "ebayCall": "Merchandising getRelatedCategoryItems",
+    "toolName": "ebay_merchandising_get_related_category_items"
+  },
+  {
+    "ebayCall": "Merchandising getSimilarItems",
+    "toolName": "ebay_merchandising_get_similar_items"
+  },
+  {
+    "ebayCall": "Merchandising getVersion",
+    "toolName": "ebay_merchandising_get_version"
   }
 ]

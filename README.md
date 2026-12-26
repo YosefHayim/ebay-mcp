@@ -103,7 +103,7 @@ photo → eBay suggests title, category and details → you add price and condit
 
 ### Tools
 
-`ebay_ping` checks that the server is connected. The other 482 tools each make one eBay call, across eBay's REST, GraphQL and Trading APIs. 457 of them load by default; [some load only when you name them](#tools-that-load-only-when-you-name-them). Each API has its own file in `src/tools`, or its own folder when it is large, such as `src/tools/sell-marketing`, and every tool links to its eBay docs page.
+`ebay_ping` checks that the server is connected. The other 574 tools each make one eBay call, across eBay's REST, GraphQL, Trading, Post-Order and Merchandising APIs. 457 of them load by default; [some load only when you name them](#tools-that-load-only-when-you-name-them). Each API has its own file in `src/tools`, or its own folder when it is large, such as `src/tools/sell-marketing`, and every tool links to its eBay docs page.
 
 - The tool name is `ebay_` plus the eBay method name, such as `ebay_get_inventory_item`. When two APIs share a method name, the API name is added: `ebay_account_get_return_policies` and `ebay_metadata_get_return_policies`.
 - Path and query fields are camelCase arguments, such as `marketplaceId`. Their types follow the eBay spec, so most are strings, including `limit`.
@@ -116,8 +116,10 @@ The `trading` family has 11 tools for listings made the classic way, which most 
 
 - A listing is the Trading `Item` fields as JSON, such as `{"Title": "...", "StartPrice": {"#text": "9.99", "@_currencyID": "USD"}}`. An XML attribute is written with `@_` and the element text with `#text`.
 - `format` is `FIXED_PRICE` (the default) or `AUCTION`. It picks the matching eBay call, such as `AddFixedPriceItem` or `AddItem`.
-- Each tool returns eBay's reply as JSON. When eBay answers `Failure`, the tool returns eBay's error messages instead.
+- Each tool returns eBay's reply as JSON. When eBay answers `Failure`, the tool returns eBay's error messages instead. When only a part of the call failed (`PartialFailure`), the tool returns the whole reply, with the errors in it.
 - The marketplace setting picks the eBay site. Trading calls need the seller sign-in from `login`.
+- **eBay switches off creating and revising this way on June 30, 2027.** Use `ebay_check_new_listing` and `ebay_publish_checked_listing` instead of `ebay_create_listing`, and `ebay_update_listing` instead of `ebay_revise_listing`. They need the `sell.listing` scope.
+- The rest of the Trading API is in [the older APIs](#older-apis).
 
 ### GraphQL tools
 
@@ -156,7 +158,7 @@ These tools look at what is for sale on eBay, from any seller. The ones that onl
 
 ### Tools that load only when you name them
 
-These families can spend money or return a secret key, so they load only when `EBAY_MCP_TOOLS` names them, such as `EBAY_MCP_TOOLS=all,buy-offer`. Read-only mode still hides every call that changes something.
+These families can spend money, return a secret, or belong to [eBay's older APIs](#older-apis), so they load only when `EBAY_MCP_TOOLS` names them, such as `EBAY_MCP_TOOLS=all,buy-offer`. Read-only mode still hides every call that changes something.
 
 | Family | What it does |
 | --- | --- |
@@ -168,12 +170,31 @@ These families can spend money or return a secret key, so they load only when `E
 | `buy-purchase-quote` | Asks a seller for one invoice for several purchases |
 | `developer-signing-key` | Creates a signing key and returns its private part |
 | `developer-client-registration` | Registers an app for a financial provider that has an eIDAS certificate, and returns its secret |
+| `trading-bidding` | Bids, buys or makes an offer with the older Trading call |
+| `trading-tokens` | Creates, checks and revokes older Auth'n'Auth tokens, and returns them |
+| `trading-other-calls` | The rest of the Trading API |
+| `post-order` | Returns, cancellations, inquiries and cases with the older Post-Order API |
+| `merchandising` | Similar, related and most watched items with the older Merchandising API |
 
-- `ebay_place_proxy_bid`, `ebay_place_order` and `ebay_commit_to_purchase` are binding: the buyer must pay. So is `ebay_make_offer` once the seller accepts. They are marked `destructiveHint`, so your client can ask before they run. If your client does not ask, check each one yourself.
+- `ebay_place_proxy_bid`, `ebay_place_offer`, `ebay_place_order` and `ebay_commit_to_purchase` are binding: the buyer must pay. So is `ebay_make_offer` once the seller accepts. They are marked `destructiveHint`, so your client can ask before they run. If your client does not ask, check each one yourself.
 - A card given to `ebay_initiate_checkout_session` is part of the chat, so your AI app sees it and may keep it. Leave the card out if you don't want that.
 - The `buy-order` calls create and change a guest checkout session. They take no payment; the buyer pays in eBay's Checkout with eBay widget.
 - `login` already creates a signing key and saves it without showing it. Use `developer-signing-key` only when you need another one.
 - The Buy families are Limited Release. `buy-order-v1` also needs the `buy.order` scope in your sign-in. Bidding also needs the `buy.offer.auction` scope in your sign-in. eBay refuses a sign-in that asks for a scope your app does not have, so `login` does not ask for it by default. Set `EBAY_OAUTH_SCOPES` to every scope your app has on the Developer Portal, including `https://api.ebay.com/oauth/api_scope/buy.offer.auction`, and run `login` again.
+
+### Older APIs
+
+eBay still runs three older APIs next to the newer ones. Turn them on together with one name:
+
+```sh
+EBAY_MCP_TOOLS=all,older-apis
+```
+
+- `older-apis` means `trading-other-calls`, `post-order` and `merchandising`. It leaves out `trading-bidding` and `trading-tokens`, which you name yourself.
+- **Some of them move money**: refund a return or a missing item, approve or create a cancellation, buy a return label, and list items with fees. They are marked `destructiveHint`, and read-only mode hides them.
+- Many of these tools have a newer one that does the same job. Their descriptions name it, so your assistant picks the newer one first.
+- Trading and Post-Order need the seller sign-in from `login`. Merchandising needs only your app keys, and eBay runs it in production only.
+- Nine Post-Order calls are left out because eBay switched them off in March 2026.
 
 ### Pick fewer tools
 
@@ -234,6 +255,7 @@ Releases are published to npm with provenance from a `v*` tag only. The publish 
 
 - `ebay_create_vero_report` is now `ebay_report_vero_violations`. eBay replaced version 1 of its VeRO API with version 2, and the old address no longer answers.
 - `ebay_create_signing_key` and `ebay_register_client` are back, but only when you name their families, because they return secrets into the chat.
+- New listings and changes to them should move to `ebay_check_new_listing`, `ebay_publish_checked_listing` and `ebay_update_listing` before June 30, 2027. The older tools keep working until then.
 
 ## Upgrading to 4.0.0
 
@@ -241,7 +263,7 @@ Releases are published to npm with provenance from a `v*` tag only. The publish 
 
 ## Status and scope
 
-Active community project. It covers the eBay REST APIs and the main Trading API listing calls. It runs over stdio only.
+Active community project. It covers eBay's REST, GraphQL, Trading, Post-Order and Merchandising APIs. A test compares the tools with a list of 604 eBay operations, so a missing one fails the build. It runs over stdio only.
 
 The sandbox is free to try. In production, a tool that changes eBay changes your real account. Turn on read-only mode until you trust the setup.
 

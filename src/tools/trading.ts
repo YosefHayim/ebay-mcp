@@ -296,7 +296,7 @@ export function registerTradingTools(
     'ebay_verify_listing',
     {
       description:
-        'Checks a new listing and returns its fees without listing it. Run it before ebay_create_listing. The listing field holds the Item. Uses the Trading call VerifyAddFixedPriceItem, or VerifyAddItem for an AUCTION.',
+        'Checks a new listing and returns its fees without listing it. Prefer ebay_check_new_listing; run this one before ebay_create_listing. The listing field holds the Item. Uses the Trading call VerifyAddFixedPriceItem, or VerifyAddItem for an AUCTION.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         format: listingFormatField,
@@ -325,7 +325,7 @@ export function registerTradingTools(
     'ebay_create_listing',
     {
       description:
-        'Lists a new item on eBay and returns its item ID and fees. Uses the Trading call AddFixedPriceItem, or AddItem for an AUCTION.',
+        'Lists a new item on eBay and returns its item ID and fees. Prefer ebay_check_new_listing and then ebay_publish_checked_listing: eBay switches this older call off on June 30, 2027. Uses the Trading call AddFixedPriceItem, or AddItem for an AUCTION.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         format: listingFormatField,
@@ -354,7 +354,7 @@ export function registerTradingTools(
     'ebay_revise_listing',
     {
       description:
-        'Changes fields of a live listing. Send only the fields to change. Uses the Trading call ReviseFixedPriceItem, or ReviseItem for an AUCTION.',
+        'Changes fields of a live listing. Send only the fields to change. Prefer ebay_update_listing: eBay switches this older call off on June 30, 2027. Uses the Trading call ReviseFixedPriceItem, or ReviseItem for an AUCTION.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         format: listingFormatField,

@@ -38,6 +38,9 @@ export const EVERY_TOOL: ToolSelection = {
     'buy-purchase-quote',
     'developer-signing-key',
     'developer-client-registration',
+    'older-apis',
+    'trading-bidding',
+    'trading-tokens',
   ]),
   isReadOnly: false,
 };
