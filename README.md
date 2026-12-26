@@ -103,7 +103,7 @@ photo → eBay suggests title, category and details → you add price and condit
 
 ### Tools
 
-`ebay_ping` checks that the server is connected. The other 407 tools each make one eBay call, across 36 eBay API families and the Trading API. 397 of them load by default; the two buying families load only when you name them. Each API has its own file, `src/tools/<api>-tools.ts`, and every tool links to its eBay docs page.
+`ebay_ping` checks that the server is connected. The other 407 tools each make one eBay call, across 36 eBay API families and the Trading API. 397 of them load by default; the two buying families load only when you name them. Each API has its own file in `src/tools`, or its own folder when it is large, such as `src/tools/sell-marketing`, and every tool links to its eBay docs page.
 
 - The tool name is `ebay_` plus the eBay method name, such as `ebay_get_inventory_item`. When two APIs share a method name, the API name is added: `ebay_account_get_return_policies` and `ebay_metadata_get_return_policies`.
 - Path and query fields are camelCase arguments, such as `marketplaceId`. Their types follow the eBay spec, so most are strings, including `limit`.
@@ -147,7 +147,7 @@ Some clients slow down or refuse with 398 tools. `EBAY_MCP_TOOLS` keeps only som
 EBAY_MCP_TOOLS=sell-inventory,sell-account,sell-fulfillment
 ```
 
-The family name is the tool file name without `-tools.ts`. `all` means every family except `buy-order` and `buy-offer`, and it can be combined with them: `EBAY_MCP_TOOLS=all,buy-offer`. A wrong name stops the server at startup.
+The family name is the name of the API's file or folder in `src/tools`, such as `sell-marketing`. `all` means every family except `buy-order` and `buy-offer`, and it can be combined with them: `EBAY_MCP_TOOLS=all,buy-offer`. A wrong name stops the server at startup.
 
 ### Read-only mode
 
