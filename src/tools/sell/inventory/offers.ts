@@ -106,7 +106,7 @@ export function registerOfferTools(
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         ebayOfferDetailsWithKeys: looseObject({}).describe(
-          'eBay EbayOfferDetailsWithKeys. Required: sku, marketplaceId. Publishing also needs categoryId, listingDescription, listingDuration, listingPolicies and pricingSummary.price. Such as {"sku": "SHOE-1", "marketplaceId": "EBAY_US", "format": "FIXED_PRICE"}.',
+          'eBay EbayOfferDetailsWithKeys. Required: sku, marketplaceId. Publishing also needs categoryId, listingDescription, listingDuration, listingPolicies, merchantLocationKey and pricingSummary.price. Such as {"sku": "SHOE-1", "marketplaceId": "EBAY_US", "format": "FIXED_PRICE"}.',
         ),
       }),
     },
