@@ -68,9 +68,8 @@ try {
   await main();
 } catch (error) {
   let startupFailure = 'ebay-mcp failed';
-  const isError = error instanceof Error;
 
-  if (isError) {
+  if (error instanceof Error) {
     startupFailure = cleanEbayErrorMessage(error.message);
   }
 

@@ -67,12 +67,12 @@ describe('saveDownloadedFile', () => {
   });
 
   test('saves under the fallback name when the suggested one is unusable', async () => {
-    const savedPath = await saveDownloadedFile(
+    const savedPath = await saveDownloadedFile({
       downloadFolder,
-      '..',
-      'report.tsv',
-      Buffer.from('rows'),
-    );
+      suggestedFileName: '..',
+      fallbackFileName: 'report.tsv',
+      fileBytes: Buffer.from('rows'),
+    });
 
     expect(savedPath).toBe(path.join(downloadFolder, 'report.tsv'));
     expect(await readFile(savedPath, 'utf8')).toBe('rows');
@@ -84,12 +84,12 @@ describe('saveDownloadedFile', () => {
     const takenPath = path.join(downloadFolder, 'report.tsv');
     await writeFile(takenPath, 'old');
 
-    const savedPath = await saveDownloadedFile(
+    const savedPath = await saveDownloadedFile({
       downloadFolder,
-      'report.tsv',
-      'fallback.tsv',
-      Buffer.from('new'),
-    );
+      suggestedFileName: 'report.tsv',
+      fallbackFileName: 'fallback.tsv',
+      fileBytes: Buffer.from('new'),
+    });
 
     expect(savedPath).toBe(path.join(downloadFolder, 'report (1).tsv'));
     expect(await readFile(takenPath, 'utf8')).toBe('old');
@@ -102,12 +102,12 @@ describe('saveDownloadedFile', () => {
     await writeFile(outsidePath, 'keep');
     await symlink(outsidePath, path.join(downloadFolder, 'report.tsv'));
 
-    const savedPath = await saveDownloadedFile(
+    const savedPath = await saveDownloadedFile({
       downloadFolder,
-      'report.tsv',
-      'fallback.tsv',
-      Buffer.from('new'),
-    );
+      suggestedFileName: 'report.tsv',
+      fallbackFileName: 'fallback.tsv',
+      fileBytes: Buffer.from('new'),
+    });
 
     expect(savedPath).toBe(path.join(downloadFolder, 'report (1).tsv'));
     expect(await readFile(outsidePath, 'utf8')).toBe('keep');
@@ -130,12 +130,12 @@ describe('saveDownloadedFile', () => {
     );
 
     await expect(
-      saveDownloadedFile(
+      saveDownloadedFile({
         downloadFolder,
-        'report.tsv',
-        'x.tsv',
-        Buffer.from('new'),
-      ),
+        suggestedFileName: 'report.tsv',
+        fallbackFileName: 'x.tsv',
+        fileBytes: Buffer.from('new'),
+      }),
     ).rejects.toThrow(
       'report.tsv and its numbered copies up to (99) already exist in the download folder',
     );

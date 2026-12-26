@@ -1,6 +1,14 @@
 import path from 'node:path';
 import process from 'node:process';
 
+import {
+  DIGITS,
+  hasOnlyCharacters,
+  LOWERCASE_LETTERS,
+  UPPERCASE_LETTERS,
+} from './characters.js';
+import { isEbayScope } from './ebay/oauth-scopes.js';
+
 declare global {
   namespace NodeJS {
     interface ProcessEnv {
@@ -43,76 +51,91 @@ export interface SigningKey {
 
 export function readCredentials(): EbayCredentials {
   const clientId = process.env.EBAY_CLIENT_ID ?? '';
-  const isClientIdMissing = clientId == '';
 
-  if (isClientIdMissing) {
+  if (clientId == '') {
     throw new Error('EBAY_CLIENT_ID is missing');
   }
 
   const clientSecret = process.env.EBAY_CLIENT_SECRET ?? '';
-  const isClientSecretMissing = clientSecret == '';
 
-  if (isClientSecretMissing) {
+  if (clientSecret == '') {
     throw new Error('EBAY_CLIENT_SECRET is missing');
-  }
-
-  const refreshTokenSetting = process.env.EBAY_USER_REFRESH_TOKEN ?? '';
-  const hasRefreshToken = refreshTokenSetting != '';
-  let refreshToken: string | null = null;
-
-  if (hasRefreshToken) {
-    refreshToken = refreshTokenSetting;
-  }
-
-  const marketplaceId = process.env.EBAY_MARKETPLACE_ID ?? 'EBAY_US';
-  const contentLanguage = process.env.EBAY_CONTENT_LANGUAGE ?? 'en-US';
-  const buyerLocation = readBuyerLocation();
-  const siteName = process.env.EBAY_ENVIRONMENT ?? 'sandbox';
-  const isSandbox = siteName == 'sandbox';
-
-  if (isSandbox) {
-    return {
-      clientId,
-      clientSecret,
-      site: 'sandbox',
-      refreshToken,
-      marketplaceId,
-      contentLanguage,
-      buyerLocation,
-    };
-  }
-
-  const isProduction = siteName == 'production';
-
-  if (!isProduction) {
-    throw new Error('EBAY_ENVIRONMENT must be sandbox or production');
   }
 
   return {
     clientId,
     clientSecret,
-    site: 'production',
-    refreshToken,
-    marketplaceId,
-    contentLanguage,
-    buyerLocation,
+    buyerLocation: readBuyerLocation(),
+    site: readSite(),
+    refreshToken: readSellerRefreshToken(),
+    marketplaceId: process.env.EBAY_MARKETPLACE_ID ?? 'EBAY_US',
+    contentLanguage: process.env.EBAY_CONTENT_LANGUAGE ?? 'en-US',
   };
 }
 
-// Matches country=US or country=US,zip=19406: a two-letter country code, then an optional postal code.
-const BUYER_LOCATION_PATTERN = /^country=[A-Z]{2}(,zip=[A-Za-z0-9 -]{1,12})?$/u;
+function readSite(): EbayCredentials['site'] {
+  const siteName = process.env.EBAY_ENVIRONMENT ?? 'sandbox';
 
-function readBuyerLocation(): string | null {
-  const buyerLocation = process.env.EBAY_BUYER_LOCATION ?? '';
-  const isBuyerLocationMissing = buyerLocation == '';
+  if (siteName != 'sandbox' && siteName != 'production') {
+    throw new Error('EBAY_ENVIRONMENT must be sandbox or production');
+  }
 
-  if (isBuyerLocationMissing) {
+  return siteName;
+}
+
+function readSellerRefreshToken(): string | null {
+  const refreshToken = process.env.EBAY_USER_REFRESH_TOKEN ?? '';
+
+  if (refreshToken == '') {
     return null;
   }
 
-  const isBuyerLocationValid = BUYER_LOCATION_PATTERN.test(buyerLocation);
+  return refreshToken;
+}
 
-  if (!isBuyerLocationValid) {
+/** True for country= and a two-letter country code, such as country=US. */
+function isCountryField(locationField: string): boolean {
+  const countryCode = locationField.slice('country='.length);
+
+  return (
+    locationField.startsWith('country=') &&
+    countryCode.length == 2 &&
+    hasOnlyCharacters(countryCode, UPPERCASE_LETTERS)
+  );
+}
+
+/** True for zip= and a postal code of up to 12 characters, such as zip=19406. */
+function isPostalCodeField(locationField: string): boolean {
+  const postalCode = locationField.slice('zip='.length);
+  const postalCodeCharacters = `${UPPERCASE_LETTERS}${LOWERCASE_LETTERS}${DIGITS} -`;
+
+  return (
+    locationField.startsWith('zip=') &&
+    postalCode != '' &&
+    postalCode.length <= 12 &&
+    hasOnlyCharacters(postalCode, postalCodeCharacters)
+  );
+}
+
+/** True for country=US or country=US,zip=19406. */
+function isBuyerLocation(buyerLocation: string): boolean {
+  const [countryField = '', ...fieldsAfterCountry] = buyerLocation.split(',');
+
+  return (
+    isCountryField(countryField) &&
+    fieldsAfterCountry.length <= 1 &&
+    fieldsAfterCountry.every(isPostalCodeField)
+  );
+}
+
+function readBuyerLocation(): string | null {
+  const buyerLocation = process.env.EBAY_BUYER_LOCATION ?? '';
+
+  if (buyerLocation == '') {
+    return null;
+  }
+
+  if (!isBuyerLocation(buyerLocation)) {
     throw new Error(
       'EBAY_BUYER_LOCATION must look like country=US or country=US,zip=19406',
     );
@@ -121,63 +144,67 @@ function readBuyerLocation(): string | null {
   return buyerLocation;
 }
 
-// Matches an eBay OAuth scope: https://api.ebay.com/oauth/api_scope, a scope under it, or one under /oauth/scope/.
-const OAUTH_SCOPE_PATTERN =
-  /^https:\/\/api\.ebay\.com\/oauth\/(?:api_scope(?:\/[a-z0-9._-]+)?|scope\/[a-z0-9._-]+)$/u;
+/** The Developer Portal lists scopes one per line, and people also separate them with commas or spaces. */
+function splitScopeList(scopeList: string): string[] {
+  const scopesWithSpacesBetween = Array.from(scopeList)
+    .map(function turnSeparatorIntoSpace(character) {
+      if (character == ',' || character.trim() == '') {
+        return ' ';
+      }
+
+      return character;
+    })
+    .join('');
+
+  return scopesWithSpacesBetween
+    .split(' ')
+    .filter(function isScopeGiven(scope) {
+      return scope != '';
+    });
+}
 
 /** The scopes EBAY_OAUTH_SCOPES lists for login, or null to ask for the default scopes. */
 export function readLoginScopes(): string[] | null {
   const scopeList = process.env.EBAY_OAUTH_SCOPES ?? '';
-  const isScopeListMissing = scopeList.trim() == '';
 
-  if (isScopeListMissing) {
+  if (scopeList.trim() == '') {
     return null;
   }
 
-  // Splits on spaces and commas, as the Developer Portal lists scopes one per line.
-  const listingScopes = scopeList
-    .split(/[\s,]+/u)
-    .filter(function isScopeGiven(scope) {
-      return scope != '';
-    });
+  const requestedScopes = splitScopeList(scopeList);
 
-  for (const scope of listingScopes) {
-    const isEbayScope = OAUTH_SCOPE_PATTERN.test(scope);
-
-    if (!isEbayScope) {
+  for (const scope of requestedScopes) {
+    if (!isEbayScope(scope)) {
       throw new Error(
         `EBAY_OAUTH_SCOPES must list eBay scope URLs such as https://api.ebay.com/oauth/api_scope/buy.offer.auction, got ${scope}`,
       );
     }
   }
 
-  return [...new Set(listingScopes)];
+  return [...new Set(requestedScopes)];
 }
 
 export function readSigningKey(): SigningKey | null {
   const jwe = process.env.EBAY_SIGNING_KEY_JWE ?? '';
   const privateKey = process.env.EBAY_SIGNING_PRIVATE_KEY ?? '';
-  const hasJwe = jwe != '';
-  const hasPrivateKey = privateKey != '';
 
-  if (hasJwe && hasPrivateKey) {
-    return { jwe, privateKey };
+  if (jwe == '' && privateKey == '') {
+    return null;
   }
 
-  if (hasJwe || hasPrivateKey) {
+  if (jwe == '' || privateKey == '') {
     throw new Error(
       'Set both EBAY_SIGNING_KEY_JWE and EBAY_SIGNING_PRIVATE_KEY, or neither',
     );
   }
 
-  return null;
+  return { jwe, privateKey };
 }
 
 export function readDownloadFolder(): string | null {
   const downloadFolder = process.env.EBAY_DOWNLOAD_FOLDER ?? '';
-  const isDownloadFolderMissing = downloadFolder == '';
 
-  if (isDownloadFolderMissing) {
+  if (downloadFolder == '') {
     return null;
   }
 
@@ -187,7 +214,7 @@ export function readDownloadFolder(): string | null {
 /** Lists the absolute folders upload tools may read from. Empty means uploads are off. */
 export function readUploadFolders(): string[] {
   const folderList = process.env.EBAY_MCP_MEDIA_DIRS ?? '';
-  const listingUploadFolders = folderList
+  const uploadFolders = folderList
     .split(path.delimiter)
     .map(function trimFolder(folder) {
       return folder.trim();
@@ -196,29 +223,26 @@ export function readUploadFolders(): string[] {
       return folder != '';
     });
 
-  for (const uploadFolder of listingUploadFolders) {
-    const isAbsoluteFolder = path.isAbsolute(uploadFolder);
-
-    if (!isAbsoluteFolder) {
+  for (const uploadFolder of uploadFolders) {
+    if (!path.isAbsolute(uploadFolder)) {
       throw new Error(
         `EBAY_MCP_MEDIA_DIRS must list absolute folders, got ${uploadFolder}`,
       );
     }
   }
 
-  return listingUploadFolders;
+  return uploadFolders;
 }
 
 /** Lists the tool families named in EBAY_MCP_TOOLS, or null to keep every family. */
 export function readToolFamilyNames(): string[] | null {
   const familyList = process.env.EBAY_MCP_TOOLS ?? '';
-  const isEveryFamily = familyList == '' || familyList == 'all';
 
-  if (isEveryFamily) {
+  if (familyList == '' || familyList == 'all') {
     return null;
   }
 
-  const listingFamilyNames = familyList
+  return familyList
     .split(',')
     .map(function trimFamilyName(familyName) {
       return familyName.trim();
@@ -226,21 +250,17 @@ export function readToolFamilyNames(): string[] | null {
     .filter(function isFamilyNameGiven(familyName) {
       return familyName != '';
     });
-
-  return listingFamilyNames;
 }
 
 /** True when EBAY_READ_ONLY=true asks for read tools only. */
 export function readIsReadOnly(): boolean {
   const readOnlySetting = process.env.EBAY_READ_ONLY ?? '';
-  const isReadOnly = readOnlySetting == 'true';
-  const isReadWrite = readOnlySetting == '' || readOnlySetting == 'false';
 
-  if (isReadOnly) {
+  if (readOnlySetting == 'true') {
     return true;
   }
 
-  if (isReadWrite) {
+  if (readOnlySetting == '' || readOnlySetting == 'false') {
     return false;
   }
 
@@ -250,9 +270,8 @@ export function readIsReadOnly(): boolean {
 /** The Windows folder, such as C:\\Windows, or null when Windows does not say. */
 export function readWindowsFolder(): string | null {
   const windowsFolder = process.env.SystemRoot ?? '';
-  const isWindowsFolderMissing = windowsFolder == '';
 
-  if (isWindowsFolderMissing) {
+  if (windowsFolder == '') {
     return null;
   }
 
@@ -261,9 +280,8 @@ export function readWindowsFolder(): string | null {
 
 export function readRuName(): string {
   const ruName = process.env.EBAY_RU_NAME ?? '';
-  const isRuNameMissing = ruName == '';
 
-  if (isRuNameMissing) {
+  if (ruName == '') {
     throw new Error('EBAY_RU_NAME is missing');
   }
 

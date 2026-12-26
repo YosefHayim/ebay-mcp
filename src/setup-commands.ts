@@ -19,9 +19,6 @@ import {
 } from './environment.js';
 import { saveSettings } from './settings-file.js';
 
-const RATE_LIMIT_PATH = '/developer/analytics/v1_beta/rate_limit/';
-const USER_RATE_LIMIT_PATH = '/developer/analytics/v1_beta/user_rate_limit/';
-
 const createdSigningKeySchema = object({
   jwe: string().min(1),
   privateKey: string().min(1),
@@ -43,27 +40,19 @@ export function pickBrowserOpener(
   platform: NodeJS.Platform,
   windowsFolder: string | null,
 ): BrowserOpener | null {
-  const isHttps = address.protocol == 'https:';
-
-  if (!isHttps) {
+  if (address.protocol != 'https:') {
     return null;
   }
 
-  const isMac = platform == 'darwin';
-
-  if (isMac) {
+  if (platform == 'darwin') {
     return { program: 'open', programArguments: [address.href] };
   }
 
-  const isWindows = platform == 'win32';
-
-  if (!isWindows) {
+  if (platform != 'win32') {
     return { program: 'xdg-open', programArguments: [address.href] };
   }
 
-  const isWindowsFolderMissing = windowsFolder == null;
-
-  if (isWindowsFolderMissing) {
+  if (windowsFolder == null) {
     return null;
   }
 
@@ -79,9 +68,8 @@ function openInBrowser(address: URL): void {
     process.platform,
     readWindowsFolder(),
   );
-  const isOpenerMissing = browserOpener == null;
 
-  if (isOpenerMissing) {
+  if (browserOpener == null) {
     return;
   }
 
@@ -90,23 +78,29 @@ function openInBrowser(address: URL): void {
     stdio: 'ignore',
   });
 
-  // The address is printed too, so a missing opener only means one more click.
-  function ignoreOpenFailure(): void {
-    // Nothing to do: the printed address still works.
-  }
-
-  browser.on('error', ignoreOpenFailure);
+  browser.on('error', function ignoreOpenFailure() {
+    // The address is printed too, so a missing opener only means one more click.
+  });
   browser.unref();
 }
 
 function readFailureReason(error: unknown): string {
-  const isError = error instanceof Error;
-
-  if (isError) {
+  if (error instanceof Error) {
     return cleanEbayErrorMessage(error.message);
   }
 
   return 'unknown failure';
+}
+
+/** Compares in constant time, so the wait does not give away how much of the state was right. */
+function isSameState(returnedState: string, signInState: string): boolean {
+  const returnedStateBytes = Buffer.from(returnedState);
+  const expectedStateBytes = Buffer.from(signInState);
+
+  return (
+    returnedStateBytes.length == expectedStateBytes.length &&
+    timingSafeEqual(returnedStateBytes, expectedStateBytes)
+  );
 }
 
 /**
@@ -120,27 +114,16 @@ export function readSignInCode(
 ): string {
   const addressFields = new URL(signedInAddress.trim()).searchParams;
   const returnedState = addressFields.get('state');
-  const hasReturnedState = returnedState != null;
-  let isSameState = false;
 
-  if (hasReturnedState) {
-    const returnedStateBytes = Buffer.from(returnedState);
-    const expectedStateBytes = Buffer.from(signInState);
-    const isSameLength = returnedStateBytes.length == expectedStateBytes.length;
-    isSameState =
-      isSameLength && timingSafeEqual(returnedStateBytes, expectedStateBytes);
-  }
-
-  if (!isSameState) {
+  if (returnedState == null || !isSameState(returnedState, signInState)) {
     throw new Error(
       'The pasted address is not from this sign-in. Run ebay-mcp login again and paste the address it leads to.',
     );
   }
 
   const authorizationCode = addressFields.get('code');
-  const isCodeMissing = authorizationCode == null || authorizationCode == '';
 
-  if (isCodeMissing) {
+  if (authorizationCode == null || authorizationCode == '') {
     throw new Error('The pasted address has no code. Copy the whole address.');
   }
 
@@ -161,7 +144,7 @@ async function askForSignedInAddress(): Promise<string> {
 }
 
 /** @see https://developer.ebay.com/api-docs/developer/key-management/resources/signing_key/methods/createSigningKey */
-async function createSigningKey(
+async function saveNewSigningKey(
   client: EbayClient,
   settingsFilePath: string,
 ): Promise<void> {
@@ -193,12 +176,12 @@ export async function signInSeller(
 ): Promise<void> {
   const ruName = readRuName();
   const signInState = randomBytes(32).toString('base64url');
-  const signInUrl = createSignInUrl(
+  const signInUrl = createSignInUrl({
     credentials,
     ruName,
     signInState,
-    readLoginScopes(),
-  );
+    chosenScopes: readLoginScopes(),
+  });
 
   console.log(`Sign in to eBay in your browser:\n${signInUrl.href}\n`);
   openInBrowser(signInUrl);
@@ -214,11 +197,53 @@ export async function signInSeller(
   saveSettings(settingsFilePath, { EBAY_USER_REFRESH_TOKEN: refreshToken });
   console.log(`Saved your eBay sign-in to ${settingsFilePath}.`);
 
-  const hasSigningKey = readSigningKey() != null;
-
-  if (!hasSigningKey) {
-    await createSigningKey(client, settingsFilePath);
+  if (readSigningKey() == null) {
+    await saveNewSigningKey(client, settingsFilePath);
   }
+}
+
+/** Prints whether eBay accepts the app keys, and returns false when it refuses them. */
+async function checkAppKeys(client: EbayClient): Promise<boolean> {
+  try {
+    await client.sendRequest({
+      method: 'GET',
+      path: '/developer/analytics/v1_beta/rate_limit/',
+      tokenKind: 'application',
+    });
+  } catch (error) {
+    console.log('fail  app keys were refused');
+    console.error(readFailureReason(error));
+    return false;
+  }
+
+  console.log('ok    app keys work');
+  return true;
+}
+
+/** Prints whether eBay accepts the seller, and returns false when it refuses. No sign-in yet is not a failure. */
+async function checkSellerSignIn(
+  client: EbayClient,
+  credentials: EbayCredentials,
+): Promise<boolean> {
+  if (credentials.refreshToken == null) {
+    console.log('skip  no seller sign-in yet; run ebay-mcp login');
+    return true;
+  }
+
+  try {
+    await client.sendRequest({
+      method: 'GET',
+      path: '/developer/analytics/v1_beta/user_rate_limit/',
+      tokenKind: 'user',
+    });
+  } catch (error) {
+    console.log('fail  seller sign-in was refused; run ebay-mcp login');
+    console.error(readFailureReason(error));
+    return false;
+  }
+
+  console.log('ok    seller sign-in works');
+  return true;
 }
 
 /** Checks the app keys, seller sign-in, signing key and download folder, without printing any secret. Returns false when a check fails. */
@@ -227,58 +252,23 @@ export async function checkSetup(
   credentials: EbayCredentials,
   settingsFilePath: string,
 ): Promise<boolean> {
-  let isHealthy = true;
-
   console.log(`eBay site: ${credentials.site}`);
   console.log(`settings file: ${settingsFilePath}`);
 
-  try {
-    await client.sendRequest({
-      method: 'GET',
-      path: RATE_LIMIT_PATH,
-      tokenKind: 'application',
-    });
-    console.log('ok    app keys work');
-  } catch (error) {
-    isHealthy = false;
-    console.log('fail  app keys were refused');
-    console.error(readFailureReason(error));
-  }
+  const areAppKeysAccepted = await checkAppKeys(client);
+  const isSellerAccepted = await checkSellerSignIn(client, credentials);
 
-  const hasRefreshToken = credentials.refreshToken != null;
-
-  if (hasRefreshToken) {
-    try {
-      await client.sendRequest({
-        method: 'GET',
-        path: USER_RATE_LIMIT_PATH,
-        tokenKind: 'user',
-      });
-      console.log('ok    seller sign-in works');
-    } catch (error) {
-      isHealthy = false;
-      console.log('fail  seller sign-in was refused; run ebay-mcp login');
-      console.error(readFailureReason(error));
-    }
-  } else {
-    console.log('skip  no seller sign-in yet; run ebay-mcp login');
-  }
-
-  const hasSigningKey = readSigningKey() != null;
-
-  if (hasSigningKey) {
-    console.log('ok    signing key is set');
-  } else {
+  if (readSigningKey() == null) {
     console.log('skip  no signing key; only EU and UK sellers need one');
-  }
-
-  const hasDownloadFolder = readDownloadFolder() != null;
-
-  if (hasDownloadFolder) {
-    console.log('ok    download folder is set');
   } else {
-    console.log('skip  EBAY_DOWNLOAD_FOLDER is not set; downloads are off');
+    console.log('ok    signing key is set');
   }
 
-  return isHealthy;
+  if (readDownloadFolder() == null) {
+    console.log('skip  EBAY_DOWNLOAD_FOLDER is not set; downloads are off');
+  } else {
+    console.log('ok    download folder is set');
+  }
+
+  return areAppKeysAccepted && isSellerAccepted;
 }

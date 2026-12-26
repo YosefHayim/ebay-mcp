@@ -27,9 +27,8 @@ function keepOnlyReadTools(server: McpServer): void {
   ) {
     // eslint-disable-next-line @typescript-eslint/no-deprecated
     const registeredTool = registerAnyTool(toolName, toolSettings, toolCall);
-    const isReadTool = toolSettings.annotations?.readOnlyHint == true;
 
-    if (!isReadTool) {
+    if (toolSettings.annotations?.readOnlyHint != true) {
       registeredTool.remove();
     }
 

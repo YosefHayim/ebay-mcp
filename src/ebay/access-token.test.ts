@@ -16,7 +16,12 @@ const credentials: EbayCredentials = {
 
 describe('createSignInUrl', () => {
   test('asks for the default scopes when none are chosen', () => {
-    const signInUrl = createSignInUrl(credentials, 'ru-name', 'state', null);
+    const signInUrl = createSignInUrl({
+      credentials,
+      ruName: 'ru-name',
+      signInState: 'state',
+      chosenScopes: null,
+    });
 
     expect(signInUrl.searchParams.get('scope')).toBe(
       PRODUCTION_SCOPES.join(' '),
@@ -29,12 +34,12 @@ describe('createSignInUrl', () => {
       'https://api.ebay.com/oauth/api_scope/buy.offer.auction',
     ];
 
-    const signInUrl = createSignInUrl(
+    const signInUrl = createSignInUrl({
       credentials,
-      'ru-name',
-      'state',
+      ruName: 'ru-name',
+      signInState: 'state',
       chosenScopes,
-    );
+    });
 
     expect(signInUrl.searchParams.get('scope')).toBe(chosenScopes.join(' '));
   });

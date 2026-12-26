@@ -41,25 +41,20 @@ function createTokenGrantForm(
   tokenKind: TokenKind,
   applicationScope: string,
 ): URLSearchParams {
-  const isApplication = tokenKind == 'application';
-
-  if (isApplication) {
+  if (tokenKind == 'application') {
     return new URLSearchParams({
       grant_type: 'client_credentials',
       scope: applicationScope,
     });
   }
 
-  const { refreshToken } = credentials;
-  const isRefreshTokenMissing = refreshToken == null;
-
-  if (isRefreshTokenMissing) {
+  if (credentials.refreshToken == null) {
     throw new Error('EBAY_USER_REFRESH_TOKEN is missing');
   }
 
   return new URLSearchParams({
     grant_type: 'refresh_token',
-    refresh_token: refreshToken,
+    refresh_token: credentials.refreshToken,
   });
 }
 
@@ -94,25 +89,30 @@ export function createTokenRequest(
   return createBasicTokenRequest(credentials, grantForm);
 }
 
+interface SellerSignIn {
+  credentials: EbayCredentials;
+  ruName: string;
+  signInState: string;
+  /** The scopes to ask for, or null to ask for the default ones. */
+  chosenScopes: string[] | null;
+}
+
 /** @see https://developer.ebay.com/api-docs/static/oauth-authorization-code-grant.html */
-export function createSignInUrl(
-  credentials: EbayCredentials,
-  ruName: string,
-  signInState: string,
-  chosenScopes: string[] | null,
-): URL {
+export function createSignInUrl({
+  credentials,
+  ruName,
+  signInState,
+  chosenScopes,
+}: SellerSignIn): URL {
   let signInUrl = new URL('https://auth.ebay.com/oauth2/authorize');
   let scopes = PRODUCTION_SCOPES;
-  const isSandbox = credentials.site == 'sandbox';
 
-  if (isSandbox) {
+  if (credentials.site == 'sandbox') {
     signInUrl = new URL('https://auth.sandbox.ebay.com/oauth2/authorize');
     scopes = SANDBOX_SCOPES;
   }
 
-  const hasChosenScopes = chosenScopes != null;
-
-  if (hasChosenScopes) {
+  if (chosenScopes != null) {
     scopes = chosenScopes;
   }
 
@@ -147,6 +147,18 @@ export function readRefreshToken(tokenReply: unknown): string {
   }
 
   return checkedReply.data.refresh_token;
+}
+
+/** Names a saved token: the user token, or the application token of one scope. */
+export function createSavedTokenName(
+  tokenKind: TokenKind,
+  applicationScope: string,
+): string {
+  if (tokenKind == 'user') {
+    return 'user';
+  }
+
+  return `application ${applicationScope}`;
 }
 
 export function createSavedToken(

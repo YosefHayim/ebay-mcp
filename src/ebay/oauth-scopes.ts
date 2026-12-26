@@ -1,5 +1,31 @@
+import { DIGITS, hasOnlyCharacters, LOWERCASE_LETTERS } from '../characters.js';
+
 /** The scope of the application token for public calls, such as Buy Browse search. */
 export const BASE_APPLICATION_SCOPE = 'https://api.ebay.com/oauth/api_scope';
+
+/** Every eBay scope except the base one starts with one of these. */
+const SCOPE_PREFIXES = [
+  'https://api.ebay.com/oauth/api_scope/',
+  'https://api.ebay.com/oauth/scope/',
+];
+const SCOPE_NAME_CHARACTERS = `${LOWERCASE_LETTERS}${DIGITS}._-`;
+
+export function isEbayScope(scope: string): boolean {
+  if (scope == BASE_APPLICATION_SCOPE) {
+    return true;
+  }
+
+  const scopePrefix = SCOPE_PREFIXES.find(function startsScope(prefix) {
+    return scope.startsWith(prefix);
+  });
+
+  if (scopePrefix == null) {
+    return false;
+  }
+
+  const scopeName = scope.slice(scopePrefix.length);
+  return scopeName != '' && hasOnlyCharacters(scopeName, SCOPE_NAME_CHARACTERS);
+}
 
 // Application token scopes for Limited Release Buy APIs. eBay grants each one to an app only after approval,
 // so each gets its own token: a refused scope then fails only its own tools.

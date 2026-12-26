@@ -105,33 +105,6 @@ function countTokenCalls(calls: Request[]): number {
   return tokenCalls.length;
 }
 
-describe('isSandbox', () => {
-  test('returns true on the sandbox site', () => {
-    const client = new EbayClient(credentials);
-
-    const isSandboxSite = client.isSandbox();
-
-    expect(isSandboxSite).toBe(true);
-  });
-
-  test('returns false on the production site', () => {
-    const production: EbayCredentials = {
-      clientId: credentials.clientId,
-      clientSecret: credentials.clientSecret,
-      site: 'production',
-      refreshToken: credentials.refreshToken,
-      marketplaceId: credentials.marketplaceId,
-      contentLanguage: credentials.contentLanguage,
-      buyerLocation: null,
-    };
-    const client = new EbayClient(production);
-
-    const isSandboxSite = client.isSandbox();
-
-    expect(isSandboxSite).toBe(false);
-  });
-});
-
 describe('sendRequest', () => {
   afterEach(() => {
     vi.unstubAllGlobals();

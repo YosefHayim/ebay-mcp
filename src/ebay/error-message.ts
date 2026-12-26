@@ -1,24 +1,33 @@
 /** Makes text eBay sent safe to print in a terminal or show to a model. */
+import { type CharacterRange, removeCharacters } from '../characters.js';
 
-/** The longest eBay error message kept, counted in characters. */
 const MAX_ERROR_CHARACTERS = 4000;
 
-// Matches control characters except tab and line feed (C0, DEL, C1), zero-width marks,
-// the Arabic letter mark, line and paragraph separators, bidirectional controls,
-// word joiners and the byte order mark.
-const HIDDEN_CHARACTER_PATTERN =
-  /[\u0000-\u0008\u000B-\u001F\u007F-\u009F\u061C\u200B-\u200F\u2028-\u202E\u2060-\u2069\uFEFF]/gu;
+const HIDDEN_CHARACTERS: CharacterRange[] = [
+  // Control characters, except tab (0009) and line feed (000A).
+  { first: '\u0000', last: '\u0008' },
+  { first: '\u000B', last: '\u001F' },
+  { first: '\u007F', last: '\u009F' },
+  // The Arabic letter mark.
+  { first: '\u061C', last: '\u061C' },
+  // Zero-width characters and direction marks.
+  { first: '\u200B', last: '\u200F' },
+  // Line and paragraph separators, and characters that change the text direction.
+  { first: '\u2028', last: '\u202E' },
+  { first: '\u2060', last: '\u2069' },
+  // The byte order mark.
+  { first: '\uFEFF', last: '\uFEFF' },
+];
 
 /**
  * Removes characters that could move the cursor, change colors, or hide text,
  * and cuts a long message at a whole character.
  */
 export function cleanEbayErrorMessage(errorMessage: string): string {
-  const visibleMessage = errorMessage.replaceAll(HIDDEN_CHARACTER_PATTERN, '');
+  const visibleMessage = removeCharacters(errorMessage, HIDDEN_CHARACTERS);
   const visibleCharacters = Array.from(visibleMessage);
-  const isTooLong = visibleCharacters.length > MAX_ERROR_CHARACTERS;
 
-  if (!isTooLong) {
+  if (visibleCharacters.length <= MAX_ERROR_CHARACTERS) {
     return visibleMessage;
   }
 
