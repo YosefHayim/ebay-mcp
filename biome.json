@@ -151,7 +151,7 @@
     {
       "includes": [
         "src/tools/**/*.ts",
-        "!src/tools/feed-byte-range.ts",
+        "!src/tools/buy/feed-byte-range.ts",
         "!src/tools/tool-families.ts",
         "!src/tools/tool-reply.ts"
       ],
