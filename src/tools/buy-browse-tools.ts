@@ -1,7 +1,7 @@
 import type { McpServer } from '@modelcontextprotocol/server';
 import { looseObject, object, string } from 'zod';
 
-import type { EbayClient } from '../ebay/ebay-client.js';
+import type { EbayClient } from '../ebay/client.js';
 import { BUY_ITEM_BULK_SCOPE } from '../ebay/oauth-scopes.js';
 
 const BROWSE_API_PATH = '/buy/browse/v1';

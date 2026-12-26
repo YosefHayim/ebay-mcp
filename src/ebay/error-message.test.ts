@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { cleanEbayErrorMessage } from './ebay-error-message.js';
+import { cleanEbayErrorMessage } from './error-message.js';
 
 describe('cleanEbayErrorMessage', () => {
   test('removes terminal escapes, bells, and bidirectional marks', () => {

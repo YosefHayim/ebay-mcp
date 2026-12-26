@@ -17,7 +17,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { readCredentials, readRuName } from './environment.js';
 import {
   loadSettingsFile,
-  pickSettingsFilePath,
+  findSettingsFilePath,
   saveSettings,
   warnAboutIgnoredFolderSettings,
 } from './settings-file.js';
@@ -52,7 +52,7 @@ describe('settings file location', () => {
     vi.stubEnv('HOME', workFolder);
     vi.stubEnv('EBAY_MCP_SETTINGS_FILE', undefined);
 
-    expect(pickSettingsFilePath()).toBe(
+    expect(findSettingsFilePath()).toBe(
       path.join(workFolder, '.ebay-mcp', '.env'),
     );
   });
@@ -61,14 +61,14 @@ describe('settings file location', () => {
     const chosenPath = path.join(workFolder, 'ebay.env');
     vi.stubEnv('EBAY_MCP_SETTINGS_FILE', chosenPath);
 
-    expect(pickSettingsFilePath()).toBe(chosenPath);
+    expect(findSettingsFilePath()).toBe(chosenPath);
   });
 
   test('rejects a relative or ~ path in EBAY_MCP_SETTINGS_FILE', () => {
     vi.stubEnv('EBAY_MCP_SETTINGS_FILE', '~/ebay.env');
 
     function pickRelativeSettingsFile(): void {
-      pickSettingsFilePath();
+      findSettingsFilePath();
     }
 
     expect(pickRelativeSettingsFile).toThrow(

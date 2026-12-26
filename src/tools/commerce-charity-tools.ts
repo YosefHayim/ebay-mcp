@@ -1,7 +1,7 @@
 import type { McpServer } from '@modelcontextprotocol/server';
 import { object, string } from 'zod';
 
-import type { EbayClient } from '../ebay/ebay-client.js';
+import type { EbayClient } from '../ebay/client.js';
 
 const CHARITY_API_PATH = '/commerce/charity/v1';
 

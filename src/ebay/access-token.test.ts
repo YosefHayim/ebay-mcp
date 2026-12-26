@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
 import type { EbayCredentials } from '../environment.js';
-import { createSignInUrl } from './ebay-access-token.js';
+import { createSignInUrl } from './access-token.js';
 import { PRODUCTION_SCOPES } from './oauth-scopes.js';
 
 const credentials: EbayCredentials = {

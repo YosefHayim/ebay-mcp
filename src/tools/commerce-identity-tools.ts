@@ -1,7 +1,7 @@
 import type { McpServer } from '@modelcontextprotocol/server';
 import { object } from 'zod';
 
-import type { EbayClient } from '../ebay/ebay-client.js';
+import type { EbayClient } from '../ebay/client.js';
 
 const IDENTITY_API_PATH = '/commerce/identity/v1';
 

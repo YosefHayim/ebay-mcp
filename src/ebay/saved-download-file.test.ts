@@ -12,9 +12,12 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 
-import { pickSafeFileName, saveDownloadedFile } from './saved-download-file.js';
+import {
+  createSafeFileName,
+  saveDownloadedFile,
+} from './saved-download-file.js';
 
-describe('pickSafeFileName', () => {
+describe('createSafeFileName', () => {
   test.each([
     ['../../x.tsv', 'x.tsv'],
     ['..\\..\\x.tsv', 'x.tsv'],
@@ -30,7 +33,7 @@ describe('pickSafeFileName', () => {
     ['COM10.tsv', 'COM10.tsv'],
     ['COMA.tsv', 'COMA.tsv'],
   ])('turns %j into %j', (suggestedFileName, safeFileName) => {
-    expect(pickSafeFileName(suggestedFileName)).toBe(safeFileName);
+    expect(createSafeFileName(suggestedFileName)).toBe(safeFileName);
   });
 
   test.each([
@@ -41,11 +44,11 @@ describe('pickSafeFileName', () => {
     ['folder/'],
     ['\u202E'],
   ])('finds no usable name in %j', (suggestedFileName) => {
-    expect(pickSafeFileName(suggestedFileName)).toBeNull();
+    expect(createSafeFileName(suggestedFileName)).toBeNull();
   });
 
   test('cuts a long name and keeps its extension', () => {
-    const safeFileName = pickSafeFileName(`${'a'.repeat(300)}.tsv`);
+    const safeFileName = createSafeFileName(`${'a'.repeat(300)}.tsv`);
 
     expect(safeFileName).toBe(`${'a'.repeat(196)}.tsv`);
   });

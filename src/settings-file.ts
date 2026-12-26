@@ -19,17 +19,17 @@ import path from 'node:path';
 import process from 'node:process';
 
 /** The per-user folder that holds the default settings file. */
-function pickDefaultSettingsFolder(): string {
+function findDefaultSettingsFolder(): string {
   return path.join(homedir(), '.ebay-mcp');
 }
 
 /** The settings file: EBAY_MCP_SETTINGS_FILE when set, or ~/.ebay-mcp/.env. */
-export function pickSettingsFilePath(): string {
+export function findSettingsFilePath(): string {
   const chosenSettingsFile = process.env.EBAY_MCP_SETTINGS_FILE ?? '';
   const hasChosenSettingsFile = chosenSettingsFile != '';
 
   if (!hasChosenSettingsFile) {
-    return path.join(pickDefaultSettingsFolder(), '.env');
+    return path.join(findDefaultSettingsFolder(), '.env');
   }
 
   const isFullPath = path.isAbsolute(chosenSettingsFile);
@@ -103,7 +103,7 @@ export function saveSettings(
 ): void {
   const settingsFolder = path.dirname(filePath);
   mkdirSync(settingsFolder, { recursive: true, mode: 0o700 });
-  const isDefaultSettingsFolder = settingsFolder == pickDefaultSettingsFolder();
+  const isDefaultSettingsFolder = settingsFolder == findDefaultSettingsFolder();
 
   // mkdir leaves an existing folder as it was, so the default folder is locked down here.
   if (isDefaultSettingsFolder) {

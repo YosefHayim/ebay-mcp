@@ -139,7 +139,7 @@ export function createCodeExchangeRequest(
   return createBasicTokenRequest(credentials, grantForm);
 }
 
-export function pickRefreshToken(tokenReply: unknown): string {
+export function readRefreshToken(tokenReply: unknown): string {
   const checkedReply = refreshTokenReplySchema.safeParse(tokenReply);
 
   if (!checkedReply.success) {

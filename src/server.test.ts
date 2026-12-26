@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
-import { EbayClient } from './ebay/ebay-client.js';
+import { EbayClient } from './ebay/client.js';
 import type { EbayCredentials } from './environment.js';
 import { createEbayMcpServer, type ToolSelection } from './server.js';
 import { pickToolFamilies } from './tools/tool-families.js';

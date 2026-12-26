@@ -2,7 +2,7 @@
 import { string } from 'zod';
 
 // eBay: "Maximum: 100 MB (10MB in the Sandbox)" per Range request.
-const MOST_FEED_CHUNK_BYTES = 104_857_600;
+const MAX_FEED_CHUNK_BYTES = 104_857_600;
 // Matches bytes=first-last, such as bytes=0-10485759, and the two numbers in it.
 const BYTE_RANGE_PATTERN = /^bytes=(\d{1,12})-(\d{1,12})$/u;
 
@@ -19,7 +19,7 @@ export function isFeedByteRangeAllowed(byteRange: string): boolean {
   const lastByte = Number(rangeParts[2]);
   const chunkBytes = lastByte - firstByte + 1;
   const isForwardRange = chunkBytes > 0;
-  const isWithinChunkLimit = chunkBytes <= MOST_FEED_CHUNK_BYTES;
+  const isWithinChunkLimit = chunkBytes <= MAX_FEED_CHUNK_BYTES;
 
   return isForwardRange && isWithinChunkLimit;
 }

@@ -1,7 +1,7 @@
 /** Reads eBay GraphQL replies, which report a failed call with HTTP 200 and an errors list. */
 import { array, looseObject, record, string, unknown } from 'zod';
 
-import { cleanEbayErrorMessage } from './ebay-error-message.js';
+import { cleanEbayErrorMessage } from './error-message.js';
 
 export const GRAPHQL_PATH = '/graphql';
 
@@ -25,7 +25,7 @@ export interface GraphqlReply {
 }
 
 /** Returns eBay's answer to one operation, or throws eBay's messages when it gave none. */
-export function pickGraphqlReply(
+export function readGraphqlReply(
   operationName: string,
   replyDocument: unknown,
 ): GraphqlReply {

@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 import process from 'node:process';
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
-import { EbayClient } from './ebay/ebay-client.js';
-import { cleanEbayErrorMessage } from './ebay/ebay-error-message.js';
+import { EbayClient } from './ebay/client.js';
+import { cleanEbayErrorMessage } from './ebay/error-message.js';
 import {
   readCredentials,
   readIsReadOnly,
@@ -12,14 +12,14 @@ import {
 import { createEbayMcpServer } from './server.js';
 import {
   loadSettingsFile,
-  pickSettingsFilePath,
+  findSettingsFilePath,
   warnAboutIgnoredFolderSettings,
 } from './settings-file.js';
 import { checkSetup, signInSeller } from './setup-commands.js';
 import { pickToolFamilies } from './tools/tool-families.js';
 
 async function main(): Promise<void> {
-  const settingsFilePath = pickSettingsFilePath();
+  const settingsFilePath = findSettingsFilePath();
   warnAboutIgnoredFolderSettings(settingsFilePath);
   loadSettingsFile(settingsFilePath);
   const credentials = readCredentials();

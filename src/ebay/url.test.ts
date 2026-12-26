@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { createEbayUrl } from './ebay-url.js';
+import { createEbayUrl } from './url.js';
 
 describe('createEbayUrl', () => {
   test('uses the sandbox domain for the sandbox site', () => {

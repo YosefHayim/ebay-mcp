@@ -12,7 +12,7 @@ import {
   fetchEbayReply,
   loadReplyBytes,
   requireSuccessfulReply,
-} from './ebay-reply.js';
+} from './reply.js';
 
 type ReplyWriter = (request: IncomingMessage, reply: ServerResponse) => void;
 

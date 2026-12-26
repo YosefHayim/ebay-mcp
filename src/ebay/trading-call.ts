@@ -2,7 +2,7 @@
 import XMLBuilder from 'fast-xml-builder';
 import { XMLParser } from 'fast-xml-parser';
 
-import { cleanEbayErrorMessage } from './ebay-error-message.js';
+import { cleanEbayErrorMessage } from './error-message.js';
 
 export const TRADING_PATH = '/ws/api.dll';
 /** The Trading API version this server's requests are written for. */
@@ -211,7 +211,7 @@ function listTradingErrorMessages(tradingErrors: unknown): string {
 }
 
 /** Returns the fields inside <CallNameResponse>, or throws eBay's errors when the call failed. */
-export function pickTradingReply(
+export function readTradingReply(
   callName: string,
   replyXml: string,
 ): TradingReplyFields {

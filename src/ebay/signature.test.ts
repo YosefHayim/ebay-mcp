@@ -1,7 +1,7 @@
 import { Buffer } from 'node:buffer';
 import { createHash, generateKeyPairSync, verify } from 'node:crypto';
 import { describe, expect, test } from 'vitest';
-import { createSignatureHeaders } from './ebay-signature.js';
+import { createSignatureHeaders } from './signature.js';
 
 const { privateKey, publicKey } = generateKeyPairSync('ed25519');
 const signingKey = {

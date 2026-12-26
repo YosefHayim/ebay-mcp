@@ -6,14 +6,11 @@ import {
   createCodeExchangeRequest,
   createSavedToken,
   createTokenRequest,
-  pickRefreshToken,
+  readRefreshToken,
   type SavedToken,
   type TokenKind,
-} from './ebay-access-token.js';
-import {
-  createSignatureHeaders,
-  type SignatureHeaders,
-} from './ebay-signature.js';
+} from './access-token.js';
+import { createSignatureHeaders, type SignatureHeaders } from './signature.js';
 import {
   type EbayCredentials,
   readDownloadFolder,
@@ -26,25 +23,25 @@ import {
   fetchTokenReply,
   loadReplyBytes,
   loadReplyString,
-  MOST_DOCUMENT_BYTES,
-  MOST_DOWNLOAD_BYTES,
+  MAX_DOCUMENT_BYTES,
+  MAX_DOWNLOAD_BYTES,
   parseReplyDocument,
-  pickDownloadFileName,
-  pickRetryWaitSeconds,
+  readDownloadFileName,
+  calculateRetryWaitSeconds,
   requireSuccessfulReply,
-} from './ebay-reply.js';
-import { createEbayUrl, type QueryField } from './ebay-url.js';
+} from './reply.js';
+import { createEbayUrl, type QueryField } from './url.js';
 import {
   GRAPHQL_PATH,
   type GraphqlCall,
   type GraphqlReply,
-  pickGraphqlReply,
+  readGraphqlReply,
 } from './graphql-reply.js';
 import { BASE_APPLICATION_SCOPE } from './oauth-scopes.js';
 import {
   createTradingHeaders,
   createTradingRequestXml,
-  pickTradingReply,
+  readTradingReply,
   TRADING_PATH,
   type TradingReplyFields,
 } from './trading-call.js';
@@ -81,7 +78,7 @@ export interface FileUpload {
 }
 
 /** Names a saved token: the user token, or the application token of one scope. */
-function pickSavedTokenName(
+function createSavedTokenName(
   tokenKind: TokenKind,
   applicationScope: string,
 ): string {
@@ -101,7 +98,7 @@ interface SignedEbayCall {
 }
 
 export class EbayClient {
-  /** Saved access tokens by pickSavedTokenName, so each application scope keeps its own token. */
+  /** Saved access tokens by createSavedTokenName, so each application scope keeps its own token. */
   private readonly savedTokens = new Map<string, SavedToken>();
   private readonly credentials: EbayCredentials;
   private readonly signingKey: SigningKey | null;
@@ -172,10 +169,10 @@ export class EbayClient {
     );
     const replyXml = await loadReplyString(
       ebayReply,
-      MOST_DOCUMENT_BYTES,
+      MAX_DOCUMENT_BYTES,
       callName,
     );
-    return pickTradingReply(callName, replyXml);
+    return readTradingReply(callName, replyXml);
   }
 
   /**
@@ -195,7 +192,7 @@ export class EbayClient {
       document: { query, variables: { input } },
     });
 
-    return pickGraphqlReply(operationName, replyDocument);
+    return readGraphqlReply(operationName, replyDocument);
   }
 
   /** Sends a local file and returns eBay's JSON, or the Location of what it created. */
@@ -268,13 +265,13 @@ export class EbayClient {
     // The whole reply is read before a file is opened, so a broken download leaves no file.
     const fileBytes = await loadReplyBytes(
       ebayReply,
-      MOST_DOWNLOAD_BYTES,
+      MAX_DOWNLOAD_BYTES,
       ebayRequest.path,
     );
 
     return saveDownloadedFile(
       downloadFolder,
-      pickDownloadFileName(ebayReply, fallbackFileName),
+      readDownloadFileName(ebayReply, fallbackFileName),
       fallbackFileName,
       fileBytes,
     );
@@ -296,7 +293,7 @@ export class EbayClient {
       tokenRequest,
       'the sign-in code exchange',
     );
-    return pickRefreshToken(tokenReply);
+    return readRefreshToken(tokenReply);
   }
 
   /** Sends the call, and tries again after a short wait when eBay answers 429. */
@@ -326,7 +323,7 @@ export class EbayClient {
         ebayRequest.path,
         timeoutMilliseconds,
       );
-      const retryWaitSeconds = pickRetryWaitSeconds(ebayReply, tryNumber);
+      const retryWaitSeconds = calculateRetryWaitSeconds(ebayReply, tryNumber);
       const isTryingAgain = retryWaitSeconds != null;
 
       if (!isTryingAgain) {
@@ -400,7 +397,7 @@ export class EbayClient {
     tokenKind: TokenKind,
     applicationScope: string,
   ): Promise<string> {
-    const savedTokenName = pickSavedTokenName(tokenKind, applicationScope);
+    const savedTokenName = createSavedTokenName(tokenKind, applicationScope);
     const savedToken = this.savedTokens.get(savedTokenName);
     const isSavedTokenFresh =
       savedToken != null &&

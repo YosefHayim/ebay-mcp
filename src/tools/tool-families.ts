@@ -1,7 +1,7 @@
 /** The eBay API families this server can expose, and the pick EBAY_MCP_TOOLS makes from them. */
 import type { McpServer } from '@modelcontextprotocol/server';
 
-import type { EbayClient } from '../ebay/ebay-client.js';
+import type { EbayClient } from '../ebay/client.js';
 import { registerDeveloperAnalyticsTools } from './developer-analytics-tools.js';
 import { registerDeveloperKeyManagementTools } from './developer-key-management-tools.js';
 import { registerSellInventoryTools } from './sell-inventory-tools.js';

@@ -5,7 +5,7 @@ import {
 } from '@modelcontextprotocol/server';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
-import { EbayClient } from './ebay/ebay-client.js';
+import { EbayClient } from './ebay/client.js';
 import { createEbayMcpServer } from './server.js';
 import { pickToolFamilies } from './tools/tool-families.js';
 

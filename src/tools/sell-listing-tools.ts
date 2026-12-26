@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import type { McpServer } from '@modelcontextprotocol/server';
 import { looseObject, object, string } from 'zod';
 
-import type { EbayClient } from '../ebay/ebay-client.js';
+import type { EbayClient } from '../ebay/client.js';
 
 const FEES_AND_WARNINGS = `
       listingFees { listingFeeType feeAmount { value currency } promotionalDiscount { value currency } }

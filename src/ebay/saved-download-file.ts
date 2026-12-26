@@ -4,9 +4,9 @@ import { mkdir, open, rm } from 'node:fs/promises';
 import path from 'node:path';
 
 /** Leaves room under the usual 255-byte limit for a " (99)" suffix. */
-const MOST_FILE_NAME_BYTES = 200;
+const MAX_FILE_NAME_BYTES = 200;
 /** How many " (n)" names to try once the plain name is taken. */
-const MOST_NAME_SUFFIXES = 99;
+const MAX_NAME_SUFFIXES = 99;
 
 // Matches a character Windows does not allow in a file name (slashes are split off before this).
 const UNSAFE_NAME_CHARACTER_PATTERN = /[:*?"<>|]/gu;
@@ -21,13 +21,13 @@ const TRAILING_DOTS_AND_SPACES_PATTERN = /[. ]+$/u;
 const WINDOWS_DEVICE_NAME_PATTERN =
   /^(?:CON|PRN|AUX|NUL|COM\d|LPT\d)(?:\.|$)/iu;
 
-/** Cuts the name to at most mostBytes of UTF-8 without splitting a character. */
-function cutToByteLength(fileName: string, mostBytes: number): string {
+/** Cuts the name to at most maxBytes of UTF-8 without splitting a character. */
+function cutToByteLength(fileName: string, maxBytes: number): string {
   let cutName = '';
 
   for (const character of fileName) {
     const isOverLimit =
-      Buffer.byteLength(cutName + character, 'utf8') > mostBytes;
+      Buffer.byteLength(cutName + character, 'utf8') > maxBytes;
 
     if (isOverLimit) {
       break;
@@ -43,7 +43,7 @@ function cutToByteLength(fileName: string, mostBytes: number): string {
  * The last part of the suggested name, with hidden and unsafe characters taken out and cut to a safe length.
  * Returns null when nothing usable is left.
  */
-export function pickSafeFileName(suggestedFileName: string): string | null {
+export function createSafeFileName(suggestedFileName: string): string | null {
   const nameParts = suggestedFileName.split(FOLDER_SEPARATOR_PATTERN);
   const lastNamePart = nameParts.at(-1) ?? '';
   const trimmedName = lastNamePart
@@ -61,11 +61,11 @@ export function pickSafeFileName(suggestedFileName: string): string | null {
 
   const { name: nameStem, ext: extension } = path.parse(cleanedName);
   let safeName = cleanedName;
-  const isTooLong = Buffer.byteLength(safeName, 'utf8') > MOST_FILE_NAME_BYTES;
+  const isTooLong = Buffer.byteLength(safeName, 'utf8') > MAX_FILE_NAME_BYTES;
 
   if (isTooLong) {
     const stemBytes =
-      MOST_FILE_NAME_BYTES - Buffer.byteLength(extension, 'utf8');
+      MAX_FILE_NAME_BYTES - Buffer.byteLength(extension, 'utf8');
     safeName = cutToByteLength(nameStem, stemBytes) + extension;
   }
 
@@ -108,7 +108,8 @@ export async function saveDownloadedFile(
   fileBytes: Uint8Array,
 ): Promise<string> {
   const fileName =
-    pickSafeFileName(suggestedFileName) ?? pickSafeFileName(fallbackFileName);
+    createSafeFileName(suggestedFileName) ??
+    createSafeFileName(fallbackFileName);
   const isFileNameMissing = fileName == null;
 
   if (isFileNameMissing) {
@@ -117,7 +118,7 @@ export async function saveDownloadedFile(
 
   await mkdir(downloadFolder, { recursive: true, mode: 0o700 });
 
-  for (let copyNumber = 0; copyNumber <= MOST_NAME_SUFFIXES; copyNumber += 1) {
+  for (let copyNumber = 0; copyNumber <= MAX_NAME_SUFFIXES; copyNumber += 1) {
     const filePath = path.join(
       downloadFolder,
       createNumberedFileName(fileName, copyNumber),
@@ -149,6 +150,6 @@ export async function saveDownloadedFile(
   }
 
   throw new Error(
-    `${fileName} and its numbered copies up to (${MOST_NAME_SUFFIXES}) already exist in the download folder`,
+    `${fileName} and its numbered copies up to (${MAX_NAME_SUFFIXES}) already exist in the download folder`,
   );
 }

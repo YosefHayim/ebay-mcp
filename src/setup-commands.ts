@@ -6,9 +6,9 @@ import process from 'node:process';
 import { createInterface } from 'node:readline/promises';
 import { object, prettifyError, string } from 'zod';
 
-import { createSignInUrl } from './ebay/ebay-access-token.js';
-import type { EbayClient } from './ebay/ebay-client.js';
-import { cleanEbayErrorMessage } from './ebay/ebay-error-message.js';
+import { createSignInUrl } from './ebay/access-token.js';
+import type { EbayClient } from './ebay/client.js';
+import { cleanEbayErrorMessage } from './ebay/error-message.js';
 import {
   type EbayCredentials,
   readDownloadFolder,
@@ -99,7 +99,7 @@ function openInBrowser(address: URL): void {
   browser.unref();
 }
 
-function pickFailureReason(error: unknown): string {
+function readFailureReason(error: unknown): string {
   const isError = error instanceof Error;
 
   if (isError) {
@@ -114,7 +114,7 @@ function pickFailureReason(error: unknown): string {
  * Throws unless the address carries the same state this sign-in sent, so a code from
  * someone else's sign-in link cannot be pasted in to tie this server to their account.
  */
-export function pickSignInCode(
+export function readSignInCode(
   signedInAddress: string,
   signInState: string,
 ): string {
@@ -204,7 +204,7 @@ export async function signInSeller(
   openInBrowser(signInUrl);
 
   const signedInAddress = await askForSignedInAddress();
-  const authorizationCode = pickSignInCode(signedInAddress, signInState);
+  const authorizationCode = readSignInCode(signedInAddress, signInState);
 
   const refreshToken = await client.exchangeAuthorizationCode(
     authorizationCode,
@@ -242,7 +242,7 @@ export async function checkSetup(
   } catch (error) {
     isHealthy = false;
     console.log('fail  app keys were refused');
-    console.error(pickFailureReason(error));
+    console.error(readFailureReason(error));
   }
 
   const hasRefreshToken = credentials.refreshToken != null;
@@ -258,7 +258,7 @@ export async function checkSetup(
     } catch (error) {
       isHealthy = false;
       console.log('fail  seller sign-in was refused; run ebay-mcp login');
-      console.error(pickFailureReason(error));
+      console.error(readFailureReason(error));
     }
   } else {
     console.log('skip  no seller sign-in yet; run ebay-mcp login');

@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { EbayClient } from './ebay/ebay-client.js';
+import { EbayClient } from './ebay/client.js';
 import type { EbayCredentials } from './environment.js';
 import {
   checkSetup,
   pickBrowserOpener,
-  pickSignInCode,
+  readSignInCode,
 } from './setup-commands.js';
 
 const SIGN_IN_STATE = 'state-from-this-sign-in';
@@ -123,11 +123,11 @@ describe('checkSetup', () => {
   });
 });
 
-describe('pickSignInCode', () => {
+describe('readSignInCode', () => {
   test('returns the code when the state matches this sign-in', () => {
     const signedInAddress = `https://example.com/accepted?state=${SIGN_IN_STATE}&code=v%5E1.1&expires_in=299`;
 
-    expect(pickSignInCode(`  ${signedInAddress}\n`, SIGN_IN_STATE)).toBe(
+    expect(readSignInCode(`  ${signedInAddress}\n`, SIGN_IN_STATE)).toBe(
       'v^1.1',
     );
   });
@@ -138,7 +138,7 @@ describe('pickSignInCode', () => {
     ['an empty state', 'https://example.com/accepted?state=&code=abc'],
   ])('refuses an address with %s', (_caseName, signedInAddress) => {
     function pickForeignCode(): void {
-      pickSignInCode(signedInAddress, SIGN_IN_STATE);
+      readSignInCode(signedInAddress, SIGN_IN_STATE);
     }
 
     expect(pickForeignCode).toThrow(
@@ -148,7 +148,7 @@ describe('pickSignInCode', () => {
 
   test('refuses an address with the right state but no code', () => {
     function pickMissingCode(): void {
-      pickSignInCode(
+      readSignInCode(
         `https://example.com/accepted?state=${SIGN_IN_STATE}`,
         SIGN_IN_STATE,
       );

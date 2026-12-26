@@ -1,7 +1,7 @@
 /** Makes text eBay sent safe to print in a terminal or show to a model. */
 
 /** The longest eBay error message kept, counted in characters. */
-const MOST_ERROR_CHARACTERS = 4000;
+const MAX_ERROR_CHARACTERS = 4000;
 
 // Matches control characters except tab and line feed (C0, DEL, C1), zero-width marks,
 // the Arabic letter mark, line and paragraph separators, bidirectional controls,
@@ -16,12 +16,12 @@ const HIDDEN_CHARACTER_PATTERN =
 export function cleanEbayErrorMessage(errorMessage: string): string {
   const visibleMessage = errorMessage.replaceAll(HIDDEN_CHARACTER_PATTERN, '');
   const visibleCharacters = Array.from(visibleMessage);
-  const isTooLong = visibleCharacters.length > MOST_ERROR_CHARACTERS;
+  const isTooLong = visibleCharacters.length > MAX_ERROR_CHARACTERS;
 
   if (!isTooLong) {
     return visibleMessage;
   }
 
-  const keptCharacters = visibleCharacters.slice(0, MOST_ERROR_CHARACTERS);
+  const keptCharacters = visibleCharacters.slice(0, MAX_ERROR_CHARACTERS);
   return `${keptCharacters.join('')}… (cut)`;
 }
