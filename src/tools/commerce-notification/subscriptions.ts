@@ -48,7 +48,9 @@ export function registerSubscriptionTools(
       inputSchema: object({
         createSubscriptionRequest: looseObject({})
           .optional()
-          .describe('eBay CreateSubscriptionRequest.'),
+          .describe(
+            'eBay CreateSubscriptionRequest, such as {"topicId": "<ID from ebay_get_topics>", "destinationId": "<destination ID>", "status": "ENABLED", "payload": {"format": "JSON", "deliveryProtocol": "HTTPS", "schemaVersion": "1.0"}}.',
+          ),
       }),
     },
     async function createSubscription({ createSubscriptionRequest }) {
@@ -77,7 +79,9 @@ export function registerSubscriptionTools(
           ),
         createSubscriptionFilterRequest: looseObject({})
           .optional()
-          .describe('eBay CreateSubscriptionFilterRequest.'),
+          .describe(
+            'eBay CreateSubscriptionFilterRequest. Required: filterSchema, a JSON Schema (2020-12 or later) for the notification payload. Such as {"filterSchema": {"type": "object", "properties": {"<payload field>": {"const": "<value>"}}}}.',
+          ),
       }),
     },
     async function createSubscriptionFilter({
@@ -138,7 +142,9 @@ export function registerSubscriptionTools(
           ),
         updateSubscriptionRequest: looseObject({})
           .optional()
-          .describe('eBay UpdateSubscriptionRequest.'),
+          .describe(
+            'eBay UpdateSubscriptionRequest, such as {"destinationId": "<destination ID>", "status": "DISABLED", "payload": {"format": "JSON", "deliveryProtocol": "HTTPS", "schemaVersion": "1.0"}}.',
+          ),
       }),
     },
     async function updateSubscription({

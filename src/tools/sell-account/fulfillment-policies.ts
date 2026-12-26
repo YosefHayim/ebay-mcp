@@ -4,6 +4,9 @@ import type { EbayClient } from '../../ebay/client.js';
 import { createToolReply } from '../tool-reply.js';
 import { ACCOUNT_API_PATH } from './request-parts.js';
 
+const FULFILLMENT_POLICY_DESCRIPTION =
+  'eBay FulfillmentPolicyRequest. An update replaces the whole policy. Such as {"name": "Ground", "marketplaceId": "EBAY_US", "categoryTypes": [{"name": "ALL_EXCLUDING_MOTORS_VEHICLES"}], "handlingTime": {"value": 1, "unit": "DAY"}, "shippingOptions": [{"optionType": "DOMESTIC", "costType": "FLAT_RATE", "shippingServices": [{"shippingServiceCode": "USPSPriority", "freeShipping": true}]}]}.';
+
 export function registerFulfillmentPolicyTools(
   server: McpServer,
   client: EbayClient,
@@ -17,7 +20,7 @@ export function registerFulfillmentPolicyTools(
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         fulfillmentPolicyRequest: looseObject({}).describe(
-          'eBay FulfillmentPolicyRequest.',
+          FULFILLMENT_POLICY_DESCRIPTION,
         ),
       }),
     },
@@ -75,7 +78,7 @@ export function registerFulfillmentPolicyTools(
             'This path parameter specifies the ID of the fulfillment policy you want to update.',
           ),
         fulfillmentPolicyRequest: looseObject({}).describe(
-          'eBay FulfillmentPolicyRequest.',
+          FULFILLMENT_POLICY_DESCRIPTION,
         ),
       }),
     },

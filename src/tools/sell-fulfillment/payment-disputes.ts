@@ -148,7 +148,9 @@ export function registerPaymentDisputeTools(
           ),
         contestPaymentDisputeRequest: looseObject({})
           .optional()
-          .describe('eBay ContestPaymentDisputeRequest.'),
+          .describe(
+            'eBay ContestPaymentDisputeRequest. Required: revision (from the dispute), and returnAddress if the reason is SIGNIFICANTLY_NOT_AS_DESCRIBED. Such as {"revision": 1}.',
+          ),
       }),
     },
     async function contestPaymentDispute({
@@ -181,7 +183,9 @@ export function registerPaymentDisputeTools(
           ),
         acceptPaymentDisputeRequest: looseObject({})
           .optional()
-          .describe('eBay AcceptPaymentDisputeRequest.'),
+          .describe(
+            'eBay AcceptPaymentDisputeRequest. Required: revision (from the dispute). Such as {"revision": 1}.',
+          ),
       }),
     },
     async function acceptPaymentDispute({
@@ -214,7 +218,9 @@ export function registerPaymentDisputeTools(
           ),
         addEvidencePaymentDisputeRequest: looseObject({})
           .optional()
-          .describe('eBay AddEvidencePaymentDisputeRequest.'),
+          .describe(
+            'eBay AddEvidencePaymentDisputeRequest. Required: files. Such as {"evidenceType": "PROOF_OF_DELIVERY", "files": [{"fileId": "<id>"}], "lineItems": [{"itemId": "<id>", "lineItemId": "<id>"}]}.',
+          ),
       }),
     },
     async function addEvidence({
@@ -247,7 +253,9 @@ export function registerPaymentDisputeTools(
           ),
         updateEvidencePaymentDisputeRequest: looseObject({})
           .optional()
-          .describe('eBay UpdateEvidencePaymentDisputeRequest.'),
+          .describe(
+            'eBay UpdateEvidencePaymentDisputeRequest. Required: files, lineItems. Such as {"evidenceId": "<id>", "evidenceType": "PROOF_OF_DELIVERY", "files": [{"fileId": "<id>"}], "lineItems": [{"itemId": "<id>", "lineItemId": "<id>"}]}.',
+          ),
       }),
     },
     async function updateEvidence({

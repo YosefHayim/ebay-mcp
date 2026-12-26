@@ -49,7 +49,7 @@ function registerImageTools(server: McpServer, client: EbayClient): void {
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         createImageFromUrlRequest: looseObject({}).describe(
-          'eBay CreateImageFromUrlRequest.',
+          'eBay CreateImageFromUrlRequest. Required: imageUrl (HTTPS). Such as {"imageUrl": "https://example.com/photo.jpg"}.',
         ),
       }),
     },
@@ -132,7 +132,9 @@ function registerVideoTools(server: McpServer, client: EbayClient): void {
       inputSchema: object({
         createVideoRequest: looseObject({})
           .optional()
-          .describe('eBay CreateVideoRequest.'),
+          .describe(
+            'eBay CreateVideoRequest. Required: title, size (bytes), classification. Such as {"title": "Product demo", "size": 1048576, "classification": ["ITEM"]}.',
+          ),
       }),
     },
     async function createVideo({ createVideoRequest }) {
@@ -215,7 +217,9 @@ function registerDocumentTools(server: McpServer, client: EbayClient): void {
       inputSchema: object({
         createDocumentRequest: looseObject({})
           .optional()
-          .describe('eBay CreateDocumentRequest.'),
+          .describe(
+            'eBay CreateDocumentRequest. Required: documentType, languages. Such as {"documentType": "USER_GUIDE_OR_MANUAL", "languages": ["ENGLISH"]}.',
+          ),
       }),
     },
     async function createDocument({ createDocumentRequest }) {
@@ -239,7 +243,9 @@ function registerDocumentTools(server: McpServer, client: EbayClient): void {
       inputSchema: object({
         createDocumentFromUrlRequest: looseObject({})
           .optional()
-          .describe('eBay CreateDocumentFromUrlRequest.'),
+          .describe(
+            'eBay CreateDocumentFromUrlRequest. Required: documentUrl, documentType, languages. Such as {"documentUrl": "https://example.com/manual.pdf", "documentType": "USER_GUIDE_OR_MANUAL", "languages": ["ENGLISH"]}.',
+          ),
       }),
     },
     async function createDocumentFromUrl({ createDocumentFromUrlRequest }) {

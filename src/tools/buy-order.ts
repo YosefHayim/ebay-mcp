@@ -6,6 +6,8 @@ import { createToolReply } from './tool-reply.js';
 import { BUY_GUEST_ORDER_SCOPE } from '../ebay/oauth-scopes.js';
 
 const ORDER_API_PATH = '/buy/order/v2';
+const COUPON_REQUEST_DESCRIPTION =
+  'eBay CouponRequest. Required: redemptionCode. Such as {"redemptionCode": "SAVE10"}.';
 
 export function registerBuyOrderTools(
   server: McpServer,
@@ -21,7 +23,9 @@ export function registerBuyOrderTools(
       inputSchema: object({
         createGuestCheckoutSessionRequestV2: looseObject({})
           .optional()
-          .describe('eBay CreateGuestCheckoutSessionRequestV2.'),
+          .describe(
+            'eBay CreateGuestCheckoutSessionRequestV2, such as {"contactEmail": "jane@example.com", "lineItemInputs": [{"itemId": "v1|<item number>|0", "quantity": 1}], "shippingAddress": {"recipient": {"firstName": "Jane", "lastName": "Doe"}, "addressLine1": "123 Example Street", "city": "Austin", "stateOrProvince": "TX", "postalCode": "78701", "country": "US"}}.',
+          ),
       }),
     },
     async function initiateGuestCheckoutSession({
@@ -83,7 +87,7 @@ export function registerBuyOrderTools(
           ),
         couponRequest: looseObject({})
           .optional()
-          .describe('eBay CouponRequest.'),
+          .describe(COUPON_REQUEST_DESCRIPTION),
       }),
     },
     async function applyGuestCoupon({ checkoutSessionId, couponRequest }) {
@@ -115,7 +119,7 @@ export function registerBuyOrderTools(
           ),
         couponRequest: looseObject({})
           .optional()
-          .describe('eBay CouponRequest.'),
+          .describe(COUPON_REQUEST_DESCRIPTION),
       }),
     },
     async function removeGuestCoupon({ checkoutSessionId, couponRequest }) {
@@ -147,7 +151,9 @@ export function registerBuyOrderTools(
           ),
         updateQuantity: looseObject({})
           .optional()
-          .describe('eBay UpdateQuantity.'),
+          .describe(
+            'eBay UpdateQuantity, such as {"lineItemId": "<line item ID>", "quantity": 2}.',
+          ),
       }),
     },
     async function updateGuestQuantity({ checkoutSessionId, updateQuantity }) {
@@ -179,7 +185,9 @@ export function registerBuyOrderTools(
           ),
         shippingAddress: looseObject({})
           .optional()
-          .describe('eBay ShippingAddressImpl.'),
+          .describe(
+            'eBay ShippingAddressImpl, such as {"recipient": {"firstName": "Jane", "lastName": "Doe"}, "addressLine1": "123 Example Street", "city": "Austin", "stateOrProvince": "TX", "postalCode": "78701", "country": "US"}.',
+          ),
       }),
     },
     async function updateGuestShippingAddress({
@@ -214,7 +222,9 @@ export function registerBuyOrderTools(
           ),
         updateShippingOption: looseObject({})
           .optional()
-          .describe('eBay UpdateShippingOption.'),
+          .describe(
+            'eBay UpdateShippingOption, such as {"lineItemId": "<line item ID>", "shippingOptionId": "<shipping option ID>"}.',
+          ),
       }),
     },
     async function updateGuestShippingOption({

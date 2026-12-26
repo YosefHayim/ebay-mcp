@@ -41,7 +41,7 @@ function registerShipmentTools(server: McpServer, client: EbayClient): void {
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         createShipmentFromQuoteRequest: looseObject({}).describe(
-          'eBay CreateShipmentFromQuoteRequest.',
+          'eBay CreateShipmentFromQuoteRequest, such as {"shippingQuoteId": "<quote ID>", "rateId": "<rate ID from that quote>"}.',
         ),
       }),
     },
@@ -124,7 +124,7 @@ function registerShippingQuoteTools(
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         shippingQuoteRequest: looseObject({}).describe(
-          'eBay ShippingQuoteRequest.',
+          'eBay ShippingQuoteRequest, such as {"orders": [{"channel": "EBAY", "orderId": "<order ID>"}], "packageSpecification": {"weight": {"unit": "POUND", "value": "2"}, "dimensions": {"unit": "INCH", "length": "10", "width": "8", "height": "4"}}, "shipFrom": {"fullName": "Jane Doe", "primaryPhone": {"phoneNumber": "5550100"}, "contactAddress": {"addressLine1": "123 Example Street", "city": "Austin", "stateOrProvince": "TX", "postalCode": "78701", "countryCode": "US"}}}. Add shipTo in the same shape as shipFrom.',
         ),
       }),
     },

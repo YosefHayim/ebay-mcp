@@ -72,7 +72,9 @@ export function registerTaskTools(server: McpServer, client: EbayClient): void {
         'This method creates an upload task or a download task without filter criteria.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
-        createTaskRequest: looseObject({}).describe('eBay CreateTaskRequest.'),
+        createTaskRequest: looseObject({}).describe(
+          'eBay CreateTaskRequest. Required: feedType, schemaVersion. Such as {"feedType": "LMS_ORDER_ACK", "schemaVersion": "<version of the file format>"}.',
+        ),
       }),
     },
     async function createTask({ createTaskRequest }) {

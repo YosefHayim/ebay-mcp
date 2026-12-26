@@ -43,7 +43,9 @@ export function registerBundleTools(
       inputSchema: object({
         createBundleRequest: looseObject({})
           .optional()
-          .describe('eBay CreateBundleRequest.'),
+          .describe(
+            'eBay CreateBundleRequest. Required: bundle with consignPreferenceId, trackingNumbers. Such as {"bundle": {"consignPreferenceId": "<ID>", "trackingNumbers": ["<tracking number>"]}}.',
+          ),
       }),
     },
     async function createBundle({ createBundleRequest }) {

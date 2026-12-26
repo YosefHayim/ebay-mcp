@@ -17,7 +17,7 @@ export function registerListingTools(
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         bulkMigrateListingRequest: looseObject({}).describe(
-          'eBay BulkMigrateListing.',
+          'eBay BulkMigrateListing, such as {"requests": [{"listingId": "110123456789"}]}.',
         ),
       }),
     },
@@ -84,7 +84,9 @@ export function registerListingTools(
           .describe(
             'This path parameter specifies the seller-defined SKU value of the item/variation for which multiple fulfillment center locations will be mapped.',
           ),
-        locationMapping: looseObject({}).describe('eBay LocationMapping.'),
+        locationMapping: looseObject({}).describe(
+          'eBay LocationMapping. Replaces all mappings of the SKU. Such as {"locations": [{"merchantLocationKey": "warehouse-1"}]}.',
+        ),
       }),
     },
     async function createOrReplaceSkuLocationMapping({

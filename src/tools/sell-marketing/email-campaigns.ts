@@ -58,7 +58,7 @@ export function registerEmailCampaignTools(
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         createEmailCampaignRequest: looseObject({}).describe(
-          'eBay CreateEmailCampaignRequest.',
+          'eBay CreateEmailCampaignRequest. Required: emailCampaignType, audienceCodes (from ebay_get_audiences), itemSelectMode, subject, personalizedMessage; some types need more. Such as {"emailCampaignType": "WELCOME", "audienceCodes": ["<code>"], "itemSelectMode": "AUTO", "subject": "Welcome", "personalizedMessage": "Thanks for subscribing"}.',
         ),
       }),
     },
@@ -116,7 +116,7 @@ export function registerEmailCampaignTools(
             'This path parameter specifies the unique eBay assigned identifier for the email campaign being updated.',
           ),
         updateCampaignRequest: looseObject({}).describe(
-          'eBay UpdateCampaignRequest.',
+          'eBay UpdateCampaignRequest. Required: audienceCodes (send all of them). emailCampaignType cannot change. Such as {"audienceCodes": ["<code>"], "subject": "New arrivals"}.',
         ),
       }),
     },

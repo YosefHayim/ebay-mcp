@@ -16,7 +16,9 @@ export function registerSalesTaxTools(
         'This method creates or updates multiple sales-tax table entries.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
-        bulkSalesTaxInput: looseObject({}).describe('eBay BulkSalesTaxInput.'),
+        bulkSalesTaxInput: looseObject({}).describe(
+          'eBay BulkSalesTaxInput, such as {"salesTaxInputList": [{"countryCode": "US", "salesTaxJurisdictionId": "GU", "salesTaxPercentage": "4", "shippingAndHandlingTaxed": false}]}.',
+        ),
       }),
     },
     async function bulkCreateOrReplaceSalesTax({ bulkSalesTaxInput }) {
@@ -82,7 +84,9 @@ export function registerSalesTaxTools(
           .describe(
             'This path parameter specifies the ID of the tax jurisdiction for the table entry to be created.',
           ),
-        salesTaxBase: looseObject({}).describe('eBay SalesTaxBase.'),
+        salesTaxBase: looseObject({}).describe(
+          'eBay SalesTaxBase, such as {"salesTaxPercentage": "4", "shippingAndHandlingTaxed": false}.',
+        ),
       }),
     },
     async function createOrReplaceSalesTax({

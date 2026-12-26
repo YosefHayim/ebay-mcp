@@ -16,7 +16,9 @@ export function registerInventoryItemTools(
         'This call can be used to create and/or update up to 25 new inventory item records.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
-        bulkInventoryItem: looseObject({}).describe('eBay BulkInventoryItem.'),
+        bulkInventoryItem: looseObject({}).describe(
+          'eBay BulkInventoryItem. Required per item: sku. Each item is replaced whole, so send every field to keep. Such as {"requests": [{"sku": "SHOE-1", "locale": "en_US", "condition": "NEW", "availability": {"shipToLocationAvailability": {"quantity": 5}}}]}.',
+        ),
       }),
     },
     async function bulkCreateOrReplaceInventoryItem({ bulkInventoryItem }) {
@@ -39,7 +41,7 @@ export function registerInventoryItemTools(
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         bulkGetInventoryItemRequest: looseObject({}).describe(
-          'eBay BulkGetInventoryItem.',
+          'eBay BulkGetInventoryItem, such as {"requests": [{"sku": "SHOE-1"}]}.',
         ),
       }),
     },
@@ -62,7 +64,9 @@ export function registerInventoryItemTools(
         'This call is used by the seller to update the total ship-to-home quantity of one inventory item, and/or to update the price and/or quantity of one or more offers associated with one inventory item.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
-        bulkPriceQuantity: looseObject({}).describe('eBay BulkPriceQuantity.'),
+        bulkPriceQuantity: looseObject({}).describe(
+          'eBay BulkPriceQuantity. Needs offerId to change an offer, sku to change total quantity. Such as {"requests": [{"offers": [{"offerId": "123", "price": {"currency": "USD", "value": "19.99"}}]}]}.',
+        ),
       }),
     },
     async function bulkUpdatePriceQuantity({ bulkPriceQuantity }) {
@@ -118,7 +122,9 @@ export function registerInventoryItemTools(
           .describe(
             'This path parameter specifies the seller-defined SKU value for the inventory item being created or updated.',
           ),
-        inventoryItem: looseObject({}).describe('eBay InventoryItem.'),
+        inventoryItem: looseObject({}).describe(
+          'eBay InventoryItem. Replaces the whole item, so send every field to keep. Publishing needs availability, condition and product.title. Such as {"product": {"title": "Red shoes"}, "condition": "NEW", "availability": {"shipToLocationAvailability": {"quantity": 5}}}.',
+        ),
       }),
     },
     async function createOrReplaceInventoryItem({ sku, inventoryItem }) {
@@ -235,7 +241,9 @@ export function registerProductCompatibilityTools(
           .describe(
             'This path parameter specifies the SKU (stock keeping unit) of the inventory item associated with the compatibility list being created.',
           ),
-        compatibility: looseObject({}).describe('eBay Compatibility.'),
+        compatibility: looseObject({}).describe(
+          'eBay Compatibility. Replaces the whole list. Make, model and year are typically required. Such as {"compatibleProducts": [{"compatibilityProperties": [{"name": "make", "value": "Toyota"}, {"name": "model", "value": "Camry"}, {"name": "year", "value": "2018"}]}]}.',
+        ),
       }),
     },
     async function createOrReplaceProductCompatibility({ sku, compatibility }) {

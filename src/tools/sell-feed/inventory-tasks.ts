@@ -74,7 +74,7 @@ export function registerInventoryTaskTools(
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         createInventoryTaskRequest: looseObject({}).describe(
-          'eBay CreateInventoryTaskRequest.',
+          'eBay CreateInventoryTaskRequest. Required: feedType. Such as {"feedType": "LMS_ACTIVE_INVENTORY_REPORT", "schemaVersion": "1.0"}.',
         ),
       }),
     },

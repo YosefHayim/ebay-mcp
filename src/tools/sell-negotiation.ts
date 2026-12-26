@@ -51,7 +51,9 @@ export function registerSellNegotiationTools(
       inputSchema: object({
         createOffersRequest: looseObject({})
           .optional()
-          .describe('eBay CreateOffersRequest.'),
+          .describe(
+            'eBay CreateOffersRequest. Required: offeredItems with exactly one item: listingId plus price or discountPercentage (5 or more). Such as {"offeredItems": [{"listingId": "<listing ID>", "discountPercentage": "10", "quantity": 1}], "allowCounterOffer": false}.',
+          ),
       }),
     },
     async function sendOfferToInterestedBuyers({ createOffersRequest }) {
