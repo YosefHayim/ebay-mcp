@@ -2,10 +2,14 @@
 import { array, looseObject, record, string, unknown } from 'zod';
 
 import { cleanEbayErrorMessage } from './error-message.js';
+import { requireEbayReplyShape } from './reply-shape.js';
 
 export const GRAPHQL_PATH = '/graphql';
 
-const graphqlReplyShape = looseObject({
+/** The part of a query or mutation that asks eBay for the code and message of a refusal. */
+export const BUSINESS_ERROR = '... on BusinessError { errorCode errorMessage }';
+
+const graphqlReplySchema = looseObject({
   data: record(string(), unknown()).nullish(),
   errors: array(looseObject({ message: string() })).nullish(),
 });
@@ -29,8 +33,10 @@ export function readGraphqlReply(
   operationName: string,
   replyDocument: unknown,
 ): GraphqlReply {
-  const { data: answersByOperation, errors } =
-    graphqlReplyShape.parse(replyDocument);
+  const { data: answersByOperation, errors } = requireEbayReplyShape(
+    graphqlReplySchema,
+    replyDocument,
+  );
   const answer = answersByOperation?.[operationName];
 
   if (answer == null) {

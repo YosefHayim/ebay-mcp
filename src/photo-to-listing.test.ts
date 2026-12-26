@@ -297,6 +297,22 @@ describe('photo to listing', () => {
     expect(checkAnswer.content[0]?.text).toContain('Insufficient permissions');
   });
 
+  test('an unexpected answer to a listing check is explained in plain words', async () => {
+    stubEbayListingReplies([{ data: { createListing: {} } }]);
+    const sendMcpRequest = await connectSeller();
+
+    const checkAnswer = await callTool(
+      sendMcpRequest,
+      'ebay_check_new_listing',
+      { listing: WATCH_LISTING },
+    );
+
+    expect(checkAnswer.isError).toBe(true);
+    expect(checkAnswer.content[0]?.text).toBe(
+      '✖ Invalid input: expected string, received undefined\n  → at __typename',
+    );
+  });
+
   test('the photo command names the photo and asks before publishing', async () => {
     const sendMcpRequest = await connectSeller();
 

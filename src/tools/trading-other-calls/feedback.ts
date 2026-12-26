@@ -10,12 +10,7 @@ import {
 
 import type { EbayClient } from '../../ebay/client.js';
 import { createToolReply } from '../tool-reply.js';
-
-const pageNumberField = number()
-  .int()
-  .min(1)
-  .default(1)
-  .describe('Page to return, starting at 1.');
+import { pageNumberField } from '../trading-page-number.js';
 
 const entriesPerPageField = number()
   .int()

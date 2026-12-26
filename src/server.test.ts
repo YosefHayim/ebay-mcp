@@ -60,6 +60,23 @@ describe('eBay MCP server', () => {
     vi.unstubAllEnvs();
   });
 
+  test('asks eBay for both the code and the message of a refused offer', async () => {
+    const calls = stubEbayFetch({ data: { makeOffer: {} } });
+    const connection = await connectToEbayServer(EVERY_TOOL);
+
+    await connection.sendMcpRequest('tools/call', {
+      name: 'ebay_make_offer',
+      arguments: { itemId: '110', price: '40.00', currency: 'USD' },
+    });
+
+    const offerCall = calls.at(-1);
+    const sentText = await offerCall?.text();
+
+    expect(sentText).toContain(
+      '... on BusinessError { errorCode errorMessage }',
+    );
+  });
+
   test('lists ping and the 457 default eBay tools once each', async () => {
     const connection = await connectToEbayServer();
 
