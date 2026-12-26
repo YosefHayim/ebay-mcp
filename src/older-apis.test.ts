@@ -70,8 +70,8 @@ function readSentFields(
   return callFields;
 }
 
-describe('older eBay APIs', () => {
-  afterEach(() => {
+describe('older eBay APIs', function describeOlderApis() {
+  afterEach(function restoreGlobalsAfterOlderApiCall() {
     vi.unstubAllGlobals();
   });
 
@@ -80,12 +80,12 @@ describe('older eBay APIs', () => {
     ...TRADING_MESSAGE_CALLS,
     ...TRADING_ACCOUNT_CALLS,
     ...TRADING_OPTIONAL_FIELD_CALLS,
-  ])('$toolName sends $callName with every field it was given', async ({
+  ])('$toolName sends $callName with every field it was given', async function sendsEveryGivenTradingField({
     toolName,
     toolArguments,
     callName,
     sentFields,
-  }) => {
+  }) {
     const calls = stubEbayFetch({});
     const connection = await connectToEbayServer(EVERY_TOOL);
 
@@ -100,7 +100,7 @@ describe('older eBay APIs', () => {
     expect(readSentFields(requestXml, callName)).toEqual(sentFields);
   });
 
-  test('uploads a picture with the sign-in the picture service accepts', async () => {
+  test('uploads a picture with the sign-in the picture service accepts', async function uploadsPictureWithAcceptedSignIn() {
     const calls = stubEbayFetch({});
     const connection = await connectToEbayServer(EVERY_TOOL);
 
@@ -116,12 +116,12 @@ describe('older eBay APIs', () => {
   test.each([
     ...POST_ORDER_CALLS,
     ...POST_ORDER_RETURN_CALLS,
-  ])('$toolName sends $sentCall with the sign-in Post-Order accepts', async ({
+  ])('$toolName sends $sentCall with the sign-in Post-Order accepts', async function sendsPostOrderCallWithAcceptedSignIn({
     toolName,
     toolArguments,
     sentCall,
     sentDocument,
-  }) => {
+  }) {
     const calls = stubEbayFetch({});
     const connection = await connectToEbayServer(EVERY_TOOL);
 
@@ -146,12 +146,12 @@ describe('older eBay APIs', () => {
 
   test.each(
     MERCHANDISING_CALLS,
-  )('$toolName sends the app key instead of a seller sign-in', async ({
+  )('$toolName sends the app key instead of a seller sign-in', async function sendsAppKeyToMerchandising({
     toolName,
     toolArguments,
     sentCall,
     sentDocument,
-  }) => {
+  }) {
     const calls = stubEbayFetch({});
     const connection = await connectToEbayServer(EVERY_TOOL);
 
@@ -174,7 +174,7 @@ describe('older eBay APIs', () => {
     expect(await merchandisingCall?.json()).toEqual(sentDocument);
   });
 
-  test('returns the items Merchandising found', async () => {
+  test('returns the items Merchandising found', async function returnsMerchandisingItems() {
     stubEbayFetch({
       getSimilarItemsResponse: {
         ack: 'Success',
@@ -196,7 +196,7 @@ describe('older eBay APIs', () => {
     ['EBAY_GB', 'EBAY-GB'],
     ['EBAY_CA', 'EBAY-ENCA'],
     ['EBAY_BE', 'EBAY-FRBE'],
-  ])('asks Merchandising for %s as the site %s', (marketplaceId, siteName) => {
+  ])('asks Merchandising for %s as the site %s', function asksMerchandisingForSite(marketplaceId, siteName) {
     const merchandisingHeaders = createMerchandisingHeaders('getVersion', {
       marketplaceId,
       clientId: 'client-id',
@@ -207,7 +207,7 @@ describe('older eBay APIs', () => {
     });
   });
 
-  test("shows eBay's reason when Merchandising refuses the whole request", async () => {
+  test("shows eBay's reason when Merchandising refuses the whole request", async function showsRefusedMerchandisingRequest() {
     stubEbayFetch({
       errorMessage: [{ error: [{ message: 'App key is not valid.' }] }],
     });
@@ -222,7 +222,7 @@ describe('older eBay APIs', () => {
     expect(JSON.stringify(callReply)).toContain('App key is not valid.');
   });
 
-  test("shows eBay's reason when Merchandising refuses a call", async () => {
+  test("shows eBay's reason when Merchandising refuses a call", async function showsRefusedMerchandisingCall() {
     stubEbayFetch({
       getSimilarItemsResponse: {
         ack: 'Failure',
@@ -243,7 +243,7 @@ describe('older eBay APIs', () => {
   test.each([
     'ebay_revoke_token',
     'ebay_get_token_status',
-  ])("%s never sends the seller's own sign-in, so it can't revoke it", async (toolName) => {
+  ])("%s never sends the seller's own sign-in, so it can't revoke it", async function neverSendsSellerSignIn(toolName) {
     const calls = stubEbayFetch({});
     const connection = await connectToEbayServer(EVERY_TOOL);
 
@@ -259,7 +259,7 @@ describe('older eBay APIs', () => {
     expect(await tradingCall?.text()).toContain('older-token');
   });
 
-  test('older-apis turns on the older APIs, but no bidding and no token tools', () => {
+  test('older-apis turns on the older APIs, but no bidding and no token tools', function turnsOnOlderApisWithoutBidding() {
     const familyNames = pickToolFamilies(['older-apis']).map(
       function pickFamilyName(family) {
         return family.familyName;
@@ -273,7 +273,7 @@ describe('older eBay APIs', () => {
     ]);
   });
 
-  test('shows only tools that read in read-only mode', async () => {
+  test('shows only tools that read in read-only mode', async function showsOnlyReadingOlderTools() {
     const connection = await connectToEbayServer({
       ...OLDER_TOOLS,
       isReadOnly: true,
@@ -294,7 +294,7 @@ describe('older eBay APIs', () => {
     expect(changingTools).toEqual([]);
   });
 
-  test('tries every argument of every older tool', async () => {
+  test('tries every argument of every older tool', async function triesEveryOlderToolArgument() {
     const connection = await connectToEbayServer(OLDER_TOOLS);
     const callExamples = [
       ...TRADING_LISTING_CALLS,

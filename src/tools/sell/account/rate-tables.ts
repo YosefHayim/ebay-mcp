@@ -2,7 +2,7 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import { object, string } from 'zod';
 import type { EbayClient } from '../../../ebay/client.js';
 import { createToolReply } from '../../tool-reply.js';
-import { ACCOUNT_API_PATH } from './request-parts.js';
+import { ACCOUNT_API_PATH } from './api-path.js';
 
 export function registerRateTableTools(
   server: McpServer,

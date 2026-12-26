@@ -1,7 +1,5 @@
 import { string } from 'zod';
 
-export const NOTIFICATION_API_PATH = '/commerce/notification/v1';
-
 export const continuationTokenField = string()
   .optional()
   .describe(

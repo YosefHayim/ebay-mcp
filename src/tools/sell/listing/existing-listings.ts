@@ -4,11 +4,11 @@ import { array, enum as choice, int, looseObject, object, string } from 'zod';
 import type { EbayClient } from '../../../ebay/client.js';
 import { createToolReply } from '../../tool-reply.js';
 import {
-  createIdempotencyKey,
   FEES_AND_WARNINGS,
   VIOLATIONS_AND_WARNINGS,
   WARNINGS,
-} from './request-parts.js';
+} from './answer-fields.js';
+import { createIdempotencyKey } from './idempotency-key.js';
 
 /** @see https://developer.ebay.com/develop/api/sell/listing#sell-listing-mutation-bulkupdateinventory */
 const MAX_ITEMS_PER_INVENTORY_UPDATE = 4;

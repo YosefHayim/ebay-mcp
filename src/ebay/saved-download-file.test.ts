@@ -17,7 +17,7 @@ import {
   saveDownloadedFile,
 } from './saved-download-file.js';
 
-describe('createSafeFileName', () => {
+describe('createSafeFileName', function describeSafeFileName() {
   test.each([
     ['../../x.tsv', 'x.tsv'],
     ['..\\..\\x.tsv', 'x.tsv'],
@@ -32,7 +32,7 @@ describe('createSafeFileName', () => {
     ['COM.tsv', 'COM.tsv'],
     ['COM10.tsv', 'COM10.tsv'],
     ['COMA.tsv', 'COMA.tsv'],
-  ])('turns %j into %j', (suggestedFileName, safeFileName) => {
+  ])('turns %j into %j', function turnsNameIntoSafeName(suggestedFileName, safeFileName) {
     expect(createSafeFileName(suggestedFileName)).toBe(safeFileName);
   });
 
@@ -43,30 +43,30 @@ describe('createSafeFileName', () => {
     ['.'],
     ['folder/'],
     ['\u202E'],
-  ])('finds no usable name in %j', (suggestedFileName) => {
+  ])('finds no usable name in %j', function findsNoUsableName(suggestedFileName) {
     expect(createSafeFileName(suggestedFileName)).toBeNull();
   });
 
-  test('cuts a long name and keeps its extension', () => {
+  test('cuts a long name and keeps its extension', function cutsLongNameKeepingExtension() {
     const safeFileName = createSafeFileName(`${'a'.repeat(300)}.tsv`);
 
     expect(safeFileName).toBe(`${'a'.repeat(196)}.tsv`);
   });
 });
 
-describe('saveDownloadedFile', () => {
+describe('saveDownloadedFile', function describeSavingDownload() {
   let downloadFolder = '';
 
-  beforeEach(async () => {
+  beforeEach(async function createDownloadFolder() {
     const testFolder = await mkdtemp(path.join(os.tmpdir(), 'ebay-download-'));
     downloadFolder = path.join(testFolder, 'downloads');
   });
 
-  afterEach(async () => {
+  afterEach(async function removeDownloadFolder() {
     await rm(path.dirname(downloadFolder), { recursive: true, force: true });
   });
 
-  test('saves under the fallback name when the suggested one is unusable', async () => {
+  test('saves under the fallback name when the suggested one is unusable', async function savesUnderFallbackName() {
     const savedPath = await saveDownloadedFile({
       downloadFolder,
       suggestedFileName: '..',
@@ -79,7 +79,7 @@ describe('saveDownloadedFile', () => {
     expect((await stat(savedPath)).mode & 0o777).toBe(0o600);
   });
 
-  test('adds a number instead of replacing a file that is already there', async () => {
+  test('adds a number instead of replacing a file that is already there', async function numbersDuplicateFileName() {
     await mkdir(downloadFolder, { recursive: true });
     const takenPath = path.join(downloadFolder, 'report.tsv');
     await writeFile(takenPath, 'old');
@@ -96,7 +96,7 @@ describe('saveDownloadedFile', () => {
     expect(await readFile(savedPath, 'utf8')).toBe('new');
   });
 
-  test('never writes through a link at the name', async () => {
+  test('never writes through a link at the name', async function neverWritesThroughLink() {
     await mkdir(downloadFolder, { recursive: true });
     const outsidePath = path.join(path.dirname(downloadFolder), 'outside.txt');
     await writeFile(outsidePath, 'keep');
@@ -114,7 +114,7 @@ describe('saveDownloadedFile', () => {
     expect((await lstat(savedPath)).isSymbolicLink()).toBe(false);
   });
 
-  test('fails when the name and all its numbered copies are taken', async () => {
+  test('fails when the name and all its numbered copies are taken', async function failsWhenAllNamesTaken() {
     await mkdir(downloadFolder, { recursive: true });
 
     const takenNames = ['report.tsv'];

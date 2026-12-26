@@ -2,8 +2,8 @@ import { describe, expect, test } from 'vitest';
 
 import { readMerchandisingReply } from './merchandising-call.js';
 
-describe('readMerchandisingReply', () => {
-  test('explains in plain words that the reply is not a set of fields', () => {
+describe('readMerchandisingReply', function describeMerchandisingReply() {
+  test('explains in plain words that the reply is not a set of fields', function explainsReplyWithoutFields() {
     function readTextReply() {
       readMerchandisingReply('getMostWatchedItems', 'Service unavailable');
     }
@@ -13,7 +13,7 @@ describe('readMerchandisingReply', () => {
     );
   });
 
-  test('explains in plain words that eBay did not say whether the call worked', () => {
+  test('explains in plain words that eBay did not say whether the call worked', function explainsReplyWithoutCallStatus() {
     function readReplyWithoutOutcome() {
       readMerchandisingReply('getMostWatchedItems', {
         getMostWatchedItemsResponse: {},

@@ -20,10 +20,10 @@ const signedInCredentials: EbayCredentials = {
   buyerLocation: null,
 };
 
-describe('checkSetup', () => {
+describe('checkSetup', function describeCheckSetup() {
   let printedLines: string[] = [];
 
-  beforeEach(() => {
+  beforeEach(function capturePrintedLines() {
     printedLines = [];
 
     function keepPrintedLine(printedLine: string): void {
@@ -37,7 +37,7 @@ describe('checkSetup', () => {
     vi.stubEnv('EBAY_DOWNLOAD_FOLDER', '');
   });
 
-  afterEach(() => {
+  afterEach(function restoreMocksAfterSetupCheck() {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
@@ -56,7 +56,7 @@ describe('checkSetup', () => {
     });
   }
 
-  test('passes when eBay accepts the app keys and the seller', async () => {
+  test('passes when eBay accepts the app keys and the seller', async function passesWithAcceptedKeysAndSeller() {
     stubEbayRefusing(null);
 
     const isHealthy = await checkSetup(
@@ -76,7 +76,7 @@ describe('checkSetup', () => {
     ]);
   });
 
-  test('fails when eBay refuses the app keys', async () => {
+  test('fails when eBay refuses the app keys', async function failsOnRefusedAppKeys() {
     stubEbayRefusing('/v1_beta/rate_limit/');
 
     const isHealthy = await checkSetup(
@@ -90,7 +90,7 @@ describe('checkSetup', () => {
     expect(printedLines).toContain('ok    seller sign-in works');
   });
 
-  test('fails when eBay refuses the seller', async () => {
+  test('fails when eBay refuses the seller', async function failsOnRefusedSeller() {
     stubEbayRefusing('/user_rate_limit/');
 
     const isHealthy = await checkSetup(
@@ -106,7 +106,7 @@ describe('checkSetup', () => {
     );
   });
 
-  test('passes without a seller sign-in, and says it is missing', async () => {
+  test('passes without a seller sign-in, and says it is missing', async function passesWithoutSellerSignIn() {
     stubEbayRefusing(null);
     const credentials = { ...signedInCredentials, refreshToken: null };
 
@@ -123,8 +123,8 @@ describe('checkSetup', () => {
   });
 });
 
-describe('readSignInCode', () => {
-  test('returns the code when the state matches this sign-in', () => {
+describe('readSignInCode', function describeReadSignInCode() {
+  test('returns the code when the state matches this sign-in', function returnsCodeForMatchingState() {
     const signedInAddress = `https://example.com/accepted?state=${SIGN_IN_STATE}&code=v%5E1.1&expires_in=299`;
 
     expect(readSignInCode(`  ${signedInAddress}\n`, SIGN_IN_STATE)).toBe(
@@ -136,7 +136,7 @@ describe('readSignInCode', () => {
     ['no state', 'https://example.com/accepted?code=abc'],
     ['another state', 'https://example.com/accepted?state=other&code=abc'],
     ['an empty state', 'https://example.com/accepted?state=&code=abc'],
-  ])('refuses an address with %s', (_caseName, signedInAddress) => {
+  ])('refuses an address with %s', function refusesBadSignInAddress(_caseName, signedInAddress) {
     function pickForeignCode(): void {
       readSignInCode(signedInAddress, SIGN_IN_STATE);
     }
@@ -146,7 +146,7 @@ describe('readSignInCode', () => {
     );
   });
 
-  test('refuses an address with the right state but no code', () => {
+  test('refuses an address with the right state but no code', function refusesAddressWithoutCode() {
     function pickMissingCode(): void {
       readSignInCode(
         `https://example.com/accepted?state=${SIGN_IN_STATE}`,
@@ -158,30 +158,30 @@ describe('readSignInCode', () => {
   });
 });
 
-describe('pickBrowserOpener', () => {
+describe('pickBrowserOpener', function describeBrowserOpener() {
   const signInUrl = new URL(
     'https://auth.ebay.com/oauth2/authorize?client_id=a&scope=b c&state=s',
   );
 
-  test('hands the address to rundll32 on Windows, not to cmd', () => {
+  test('hands the address to rundll32 on Windows, not to cmd', function usesRundllOnWindows() {
     expect(pickBrowserOpener(signInUrl, 'win32', 'C:\\Windows')).toEqual({
       program: 'C:\\Windows\\System32\\rundll32.exe',
       programArguments: ['url.dll,FileProtocolHandler', signInUrl.href],
     });
   });
 
-  test('opens nothing on Windows when the Windows folder is unknown', () => {
+  test('opens nothing on Windows when the Windows folder is unknown', function opensNothingWithoutWindowsFolder() {
     expect(pickBrowserOpener(signInUrl, 'win32', null)).toBeNull();
   });
 
-  test('uses open on macOS and xdg-open elsewhere', () => {
+  test('uses open on macOS and xdg-open elsewhere', function usesOpenOrXdgOpen() {
     expect(pickBrowserOpener(signInUrl, 'darwin', null)?.program).toBe('open');
     expect(pickBrowserOpener(signInUrl, 'linux', null)?.program).toBe(
       'xdg-open',
     );
   });
 
-  test('opens only https addresses', () => {
+  test('opens only https addresses', function opensOnlyHttpsAddresses() {
     const fileUrl = new URL('file:///etc/passwd');
 
     expect(pickBrowserOpener(fileUrl, 'darwin', null)).toBeNull();

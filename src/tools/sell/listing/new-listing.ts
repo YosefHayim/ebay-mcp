@@ -4,11 +4,8 @@ import { looseObject, object, string } from 'zod';
 import type { EbayClient } from '../../../ebay/client.js';
 import { requireEbayReplyShape } from '../../../ebay/reply-shape.js';
 import { createToolReply } from '../../tool-reply.js';
-import {
-  createIdempotencyKey,
-  FEES_AND_WARNINGS,
-  VIOLATIONS_AND_WARNINGS,
-} from './request-parts.js';
+import { FEES_AND_WARNINGS, VIOLATIONS_AND_WARNINGS } from './answer-fields.js';
+import { createIdempotencyKey } from './idempotency-key.js';
 
 const CREATE_LISTING_MUTATION = `
 mutation CreateListing($input: CreateListingInput!) {
@@ -28,7 +25,7 @@ mutation CreateListing($input: CreateListingInput!) {
   }
 }`;
 
-const LISTING_RULES =
+const CREATE_LISTING_FORMAT =
   'eBay CreateListingInput, without idempotencyKey and options, which the server sets. Example: {"marketplace": "EBAY_US", "product": {"title": "...", "description": "...", "imageUrls": ["https://..."], "categories": {"primaryCategoryId": "31387"}, "itemCondition": {"conditionId": "3000"}, "aspects": [{"name": "Brand", "values": ["Seiko"]}]}, "listingTerms": {"listingFormat": "FIXED_PRICE", "lifecycleTerms": {"listingDurationInDays": "GTC"}, "itemLocation": {"country": "US", "postalCode": "19406"}, "mappingReferenceId": "...", "paymentTerms": {"businessPolicyId": "..."}, "returnTerms": {"businessPolicyId": "..."}, "fulfillmentTerms": {"shippingTerms": {"businessPolicy": {"businessPolicyId": "..."}}}}, "listingItems": {"items": [{"itemTerms": {"availability": {"quantityAvailable": 1}, "pricingTerms": {"fixedPrice": "49.99"}}}]}}. mappingReferenceId comes from ebay_get_listing_previews; leave it out when there is none.';
 
 const createListingAnswerSchema = looseObject({ __typename: string() });
@@ -53,7 +50,7 @@ export function registerNewListingTools(
         'Asks eBay to check a new listing and its fees without listing it. When eBay accepts it, the reply has a publishKey for ebay_publish_checked_listing. Each check cancels the publishKey before it, so publish one item before checking the next. When eBay refuses it, the reply lists the violations to fix.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
-        listing: looseObject({}).describe(LISTING_RULES),
+        listing: looseObject({}).describe(CREATE_LISTING_FORMAT),
       }),
     },
     async function checkNewListing({ listing }) {

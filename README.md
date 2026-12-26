@@ -210,7 +210,7 @@ The family name is the API's path in `src/tools` with a hyphen, so `src/tools/se
 
 `EBAY_READ_ONLY=true` keeps only tools that read. The server then cannot change your eBay account. Use it when you try production for the first time.
 
-Every read tool is marked `readOnlyHint`. Every call that changes eBay is marked `destructiveHint`, so your client can ask before it runs one.
+Every read tool is marked `readOnlyHint`. Every call that changes your eBay account is marked `destructiveHint`, so your client can ask before it runs one. The guest checkout calls that only prepare a purchase, and `ebay_start_listing_previews`, are not marked, because they buy and list nothing.
 
 ### Uploads and downloads
 

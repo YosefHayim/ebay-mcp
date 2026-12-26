@@ -6,8 +6,8 @@ import {
   readTradingReply,
 } from './trading-call.js';
 
-describe('createTradingRequestXml', () => {
-  test('wraps the fields in the call request with escaped text and attributes', () => {
+describe('createTradingRequestXml', function describeTradingRequestXml() {
+  test('wraps the fields in the call request with escaped text and attributes', function wrapsAndEscapesTradingFields() {
     const requestXml = createTradingRequestXml('AddFixedPriceItem', {
       Item: {
         Title: 'Mugs <2> & "cups"',
@@ -31,7 +31,7 @@ describe('createTradingRequestXml', () => {
   });
 });
 
-describe('createTradingRequestXml field checks', () => {
+describe('createTradingRequestXml field checks', function describeTradingFieldChecks() {
   test.each([
     ['a<b'],
     ['?x'],
@@ -44,7 +44,7 @@ describe('createTradingRequestXml field checks', () => {
     ['-a'],
     ['.a'],
     ['é'],
-  ])('rejects the field name %j, even inside a list', (fieldName) => {
+  ])('rejects the field name %j, even inside a list', function rejectsInvalidFieldName(fieldName) {
     function createWithBadName(): void {
       createTradingRequestXml('GetItem', {
         Item: [{ ItemID: '1' }, { [fieldName]: 'x' }],
@@ -56,7 +56,7 @@ describe('createTradingRequestXml field checks', () => {
     );
   });
 
-  test('rejects a call name that is not a plain element name', () => {
+  test('rejects a call name that is not a plain element name', function rejectsInvalidCallName() {
     function createWithBadCallName(): void {
       createTradingRequestXml('GetItem><Evil', {});
     }
@@ -69,7 +69,7 @@ describe('createTradingRequestXml field checks', () => {
   test.each([
     ['USD&x'],
     ['<x'],
-  ])('rejects the attribute value %j', (currencyId) => {
+  ])('rejects the attribute value %j', function rejectsInvalidAttributeValue(currencyId) {
     function createWithBadAttribute(): void {
       createTradingRequestXml('AddItem', {
         Item: { StartPrice: { '#text': '1', '@_currencyID': currencyId } },
@@ -81,7 +81,7 @@ describe('createTradingRequestXml field checks', () => {
     );
   });
 
-  test('escapes closing tags inside a text value', () => {
+  test('escapes closing tags inside a text value', function escapesClosingTags() {
     const requestXml = createTradingRequestXml('GetItem', {
       ItemID: '</ItemID><Evil/>',
     });
@@ -92,8 +92,8 @@ describe('createTradingRequestXml field checks', () => {
   });
 });
 
-describe('createTradingHeaders', () => {
-  test('names the call and the site number', () => {
+describe('createTradingHeaders', function describeTradingHeaders() {
+  test('names the call and the site number', function namesCallAndSiteNumber() {
     const tradingHeaders = createTradingHeaders('GetItem', 'EBAY_GB');
 
     expect(tradingHeaders).toMatchObject({
@@ -103,7 +103,7 @@ describe('createTradingHeaders', () => {
     });
   });
 
-  test('rejects a marketplace the Trading API has no site for', () => {
+  test('rejects a marketplace the Trading API has no site for', function rejectsMarketplaceWithoutTradingSite() {
     function createHeadersForUnknownSite(): void {
       createTradingHeaders('GetItem', 'EBAY_XX');
     }
@@ -114,8 +114,8 @@ describe('createTradingHeaders', () => {
   });
 });
 
-describe('readTradingReply', () => {
-  test('returns the reply fields and keeps IDs as text', () => {
+describe('readTradingReply', function describeTradingReply() {
+  test('returns the reply fields and keeps IDs as text', function keepsReplyIdsAsText() {
     const replyXml =
       '<?xml version="1.0" encoding="UTF-8"?>' +
       '<GetItemResponse xmlns="urn:ebay:apis:eBLBaseComponents">' +
@@ -130,7 +130,7 @@ describe('readTradingReply', () => {
     });
   });
 
-  test('returns the whole reply when only some items of a bulk call failed', () => {
+  test('returns the whole reply when only some items of a bulk call failed', function returnsReplyWithSomeFailedItems() {
     const replyXml =
       '<EndItemsResponse xmlns="urn:ebay:apis:eBLBaseComponents"><Ack>PartialFailure</Ack>' +
       '<EndItemResponseContainer><CorrelationID>1</CorrelationID></EndItemResponseContainer>' +
@@ -143,7 +143,7 @@ describe('readTradingReply', () => {
     expect(JSON.stringify(replyFields)).toContain('Auction ended.');
   });
 
-  test("says why each item failed when all of a bulk call's items failed", () => {
+  test("says why each item failed when all of a bulk call's items failed", function explainsWhenAllBulkItemsFail() {
     const replyXml =
       '<EndItemsResponse xmlns="urn:ebay:apis:eBLBaseComponents"><Ack>Failure</Ack>' +
       '<Errors><LongMessage>Errors in Input Data.</LongMessage><ErrorCode>400</ErrorCode></Errors>' +
@@ -160,7 +160,7 @@ describe('readTradingReply', () => {
     );
   });
 
-  test('throws every eBay error message when the call failed', () => {
+  test('throws every eBay error message when the call failed', function throwsEveryEbayErrorMessage() {
     const replyXml =
       '<EndItemResponse xmlns="urn:ebay:apis:eBLBaseComponents"><Ack>Failure</Ack>' +
       '<Errors><ShortMessage>Short one.</ShortMessage><LongMessage>Auction ended.</LongMessage><ErrorCode>1047</ErrorCode></Errors>' +
@@ -176,7 +176,7 @@ describe('readTradingReply', () => {
     );
   });
 
-  test('removes hidden characters from eBay error messages', () => {
+  test('removes hidden characters from eBay error messages', function removesHiddenCharactersFromErrors() {
     const replyXml =
       '<EndItemResponse xmlns="urn:ebay:apis:eBLBaseComponents"><Ack>Failure</Ack>' +
       '<Errors><LongMessage>Auction\u001B[8m ended\u202E.</LongMessage><ErrorCode>10\u200B47</ErrorCode></Errors>' +
@@ -191,7 +191,7 @@ describe('readTradingReply', () => {
     );
   });
 
-  test('throws when the reply is not for the call that was sent', () => {
+  test('throws when the reply is not for the call that was sent', function throwsOnReplyForOtherCall() {
     function pickOtherReply(): void {
       readTradingReply('GetItem', '<html>Service unavailable</html>');
     }

@@ -9,7 +9,9 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { registerThirdPartyClient } from './client-registration.js';
 
-vi.mock('node:https', () => ({ request: vi.fn() }));
+vi.mock('node:https', function mockHttpsModule() {
+  return { request: vi.fn() };
+});
 
 const clientSettings = {
   client_name: 'Test bank',
@@ -39,12 +41,12 @@ function stubEbayAnswer(statusCode: number, replyText: string): string[] {
   return sentTexts;
 }
 
-describe('app registration for a financial provider', () => {
+describe('app registration for a financial provider', function describeAppRegistration() {
   let certificateFolder: string;
   let certificatePath: string;
   let privateKeyPath: string;
 
-  beforeEach(async () => {
+  beforeEach(async function createCertificateFolder() {
     certificateFolder = await mkdtemp(path.join(tmpdir(), 'ebay-register-'));
     certificatePath = path.join(certificateFolder, 'certificate.txt');
     privateKeyPath = path.join(certificateFolder, 'private.txt');
@@ -52,11 +54,11 @@ describe('app registration for a financial provider', () => {
     await writeFile(privateKeyPath, 'made-up private part');
   });
 
-  afterEach(async () => {
+  afterEach(async function removeCertificateFolder() {
     await rm(certificateFolder, { recursive: true, force: true });
   });
 
-  test("signs in with the provider's own certificate and returns the new app", async () => {
+  test("signs in with the provider's own certificate and returns the new app", async function registersAppWithProviderCertificate() {
     const sentTexts = stubEbayAnswer(201, '{"client_id":"new-app"}');
 
     const newApp = await registerThirdPartyClient('sandbox', {
@@ -79,7 +81,7 @@ describe('app registration for a financial provider', () => {
     expect(newApp).toEqual({ client_id: 'new-app' });
   });
 
-  test("shows eBay's reason when it refuses the registration", async () => {
+  test("shows eBay's reason when it refuses the registration", async function showsRefusedRegistrationReason() {
     stubEbayAnswer(400, '{"error":"invalid_redirect_uri"}');
 
     const registration = registerThirdPartyClient('sandbox', {

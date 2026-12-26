@@ -2,7 +2,7 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import { looseObject, object } from 'zod';
 import type { EbayClient } from '../../../ebay/client.js';
 import { createToolReply } from '../../tool-reply.js';
-import { METADATA_API_PATH } from './request-parts.js';
+import { METADATA_API_PATH } from './api-path.js';
 
 export function registerCompatibilitiesTools(
   server: McpServer,

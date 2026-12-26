@@ -2,8 +2,8 @@ import { describe, expect, test } from 'vitest';
 
 import { readGraphqlReply } from './graphql-reply.js';
 
-describe('readGraphqlReply', () => {
-  test('explains in plain words what is wrong with an unexpected reply', () => {
+describe('readGraphqlReply', function describeGraphqlReply() {
+  test('explains in plain words what is wrong with an unexpected reply', function explainsUnexpectedGraphqlReply() {
     function readUnexpectedReply() {
       readGraphqlReply('createListing', { errors: 'Service unavailable' });
     }

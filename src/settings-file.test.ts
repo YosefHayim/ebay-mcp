@@ -35,20 +35,20 @@ function pickFileMode(fileMode: number): number {
   return fileMode & 0o777;
 }
 
-describe('settings file location', () => {
+describe('settings file location', function describeSettingsFileLocation() {
   let workFolder = '';
 
-  beforeEach(async () => {
+  beforeEach(async function createSettingsLocationFolder() {
     workFolder = await mkdtemp(path.join(tmpdir(), 'ebay-mcp-'));
   });
 
-  afterEach(async () => {
+  afterEach(async function removeSettingsLocationFolder() {
     vi.unstubAllEnvs();
     vi.restoreAllMocks();
     await rm(workFolder, { recursive: true, force: true });
   });
 
-  test('uses ~/.ebay-mcp/.env when no file is chosen', () => {
+  test('uses ~/.ebay-mcp/.env when no file is chosen', function usesDefaultSettingsPath() {
     vi.stubEnv('HOME', workFolder);
     vi.stubEnv('EBAY_MCP_SETTINGS_FILE', undefined);
 
@@ -57,14 +57,14 @@ describe('settings file location', () => {
     );
   });
 
-  test('uses the full path in EBAY_MCP_SETTINGS_FILE', () => {
+  test('uses the full path in EBAY_MCP_SETTINGS_FILE', function usesChosenSettingsPath() {
     const chosenPath = path.join(workFolder, 'ebay.env');
     vi.stubEnv('EBAY_MCP_SETTINGS_FILE', chosenPath);
 
     expect(findSettingsFilePath()).toBe(chosenPath);
   });
 
-  test('rejects a relative or ~ path in EBAY_MCP_SETTINGS_FILE', () => {
+  test('rejects a relative or ~ path in EBAY_MCP_SETTINGS_FILE', function rejectsRelativeSettingsPath() {
     vi.stubEnv('EBAY_MCP_SETTINGS_FILE', '~/ebay.env');
 
     function pickRelativeSettingsFile(): void {
@@ -76,7 +76,7 @@ describe('settings file location', () => {
     );
   });
 
-  test('loads the chosen file', async () => {
+  test('loads the chosen file', async function loadsChosenFile() {
     const chosenPath = path.join(workFolder, 'ebay.env');
     await writeFile(chosenPath, 'EBAY_RU_NAME=chosen-ru-name\n');
     vi.stubEnv('EBAY_MCP_SETTINGS_FILE', chosenPath);
@@ -87,7 +87,7 @@ describe('settings file location', () => {
     expect(readRuName()).toBe('chosen-ru-name');
   });
 
-  test('allows a missing default file', () => {
+  test('allows a missing default file', function allowsMissingDefaultFile() {
     vi.stubEnv('EBAY_MCP_SETTINGS_FILE', undefined);
 
     function loadMissingDefaultFile(): void {
@@ -97,7 +97,7 @@ describe('settings file location', () => {
     expect(loadMissingDefaultFile).not.toThrow();
   });
 
-  test('rejects a chosen file that does not exist', () => {
+  test('rejects a chosen file that does not exist', function rejectsMissingChosenFile() {
     const chosenPath = path.join(workFolder, 'missing.env');
     vi.stubEnv('EBAY_MCP_SETTINGS_FILE', chosenPath);
 
@@ -110,7 +110,7 @@ describe('settings file location', () => {
     );
   });
 
-  test('says on stderr that a .env in the start folder is not read', async () => {
+  test('says on stderr that a .env in the start folder is not read', async function warnsAboutUnreadStartFolderFile() {
     await writeFile(path.join(workFolder, '.env'), 'EBAY_RU_NAME=planted\n');
     vi.spyOn(process, 'cwd').mockReturnValue(workFolder);
     const stderrSpy = vi.spyOn(console, 'error').mockReturnValue();
@@ -124,7 +124,7 @@ describe('settings file location', () => {
     );
   });
 
-  test('stays quiet when the start folder .env is the settings file', async () => {
+  test('stays quiet when the start folder .env is the settings file', async function staysQuietForStartFolderSettings() {
     const settingsPath = path.join(workFolder, '.env');
     await writeFile(settingsPath, 'EBAY_RU_NAME=chosen\n');
     vi.spyOn(process, 'cwd').mockReturnValue(workFolder);
@@ -136,21 +136,21 @@ describe('settings file location', () => {
   });
 });
 
-describe('saveSettings', () => {
+describe('saveSettings', function describeSaveSettings() {
   let workFolder = '';
   let settingsPath = '';
 
-  beforeEach(async () => {
+  beforeEach(async function createSaveWorkFolder() {
     workFolder = await mkdtemp(path.join(tmpdir(), 'ebay-mcp-'));
     settingsPath = path.join(workFolder, 'test.settings');
   });
 
-  afterEach(async () => {
+  afterEach(async function removeSaveWorkFolder() {
     vi.unstubAllEnvs();
     await rm(workFolder, { recursive: true, force: true });
   });
 
-  test('narrows an existing settings file to the owner only', async () => {
+  test('narrows an existing settings file to the owner only', async function narrowsExistingFileToOwner() {
     await writeFile(settingsPath, 'EBAY_CLIENT_ID=client-id\n', {
       mode: 0o644,
     });
@@ -162,7 +162,7 @@ describe('saveSettings', () => {
     expect(pickFileMode(settingsFileStats.mode)).toBe(0o600);
   });
 
-  test('locks the default settings folder to the owner', async () => {
+  test('locks the default settings folder to the owner', async function locksSettingsFolderToOwner() {
     vi.stubEnv('HOME', workFolder);
     const settingsFolder = path.join(workFolder, '.ebay-mcp');
     await mkdir(settingsFolder, { mode: 0o755 });
@@ -178,7 +178,7 @@ describe('saveSettings', () => {
     expect(pickFileMode(settingsFileStats.mode)).toBe(0o600);
   });
 
-  test('keeps the old file whole and leaves no stray file when the save fails', async () => {
+  test('keeps the old file whole and leaves no stray file when the save fails', async function keepsOldFileWhenSaveFails() {
     await writeFile(settingsPath, 'EBAY_CLIENT_ID=client-id\n', {
       mode: 0o600,
     });
@@ -204,7 +204,7 @@ describe('saveSettings', () => {
     expect(readCredentials().refreshToken).toBe('old-token');
   });
 
-  test('leaves only the settings file after a save', async () => {
+  test('leaves only the settings file after a save', async function leavesOnlySettingsFile() {
     saveSettings(settingsPath, { EBAY_USER_REFRESH_TOKEN: 'refresh-token' });
 
     expect(await readdir(workFolder)).toEqual(['test.settings']);
@@ -213,7 +213,7 @@ describe('saveSettings', () => {
     );
   });
 
-  test('refuses to save through a symbolic link', async () => {
+  test('refuses to save through a symbolic link', async function refusesSymbolicLinkSave() {
     const linkedPath = path.join(workFolder, 'elsewhere.settings');
     await writeFile(linkedPath, '');
     await symlink(linkedPath, settingsPath);
@@ -228,7 +228,7 @@ describe('saveSettings', () => {
     expect(await readFile(linkedPath, 'utf8')).toBe('');
   });
 
-  test('replaces a saved line, adds a new one, and keeps the rest', async () => {
+  test('replaces a saved line, adds a new one, and keeps the rest', async function replacesAndAddsSettingLines() {
     stubKeys();
     vi.stubEnv('EBAY_USER_REFRESH_TOKEN', undefined);
     vi.stubEnv('EBAY_SIGNING_KEY_JWE', undefined);
@@ -248,7 +248,7 @@ describe('saveSettings', () => {
     expect(readCredentials().refreshToken).toBe('v^1.1#i^1#r^1');
   });
 
-  test('saves a token that Node reads back whole', () => {
+  test('saves a token that Node reads back whole', function savesTokenReadBackWhole() {
     stubKeys();
     saveSettings(settingsPath, { EBAY_USER_REFRESH_TOKEN: 'v^1.1#i^1#r^1' });
     vi.stubEnv('EBAY_USER_REFRESH_TOKEN', undefined);
@@ -257,7 +257,7 @@ describe('saveSettings', () => {
     expect(readCredentials().refreshToken).toBe('v^1.1#i^1#r^1');
   });
 
-  test('rejects a secret with a quote', () => {
+  test('rejects a secret with a quote', function rejectsSecretWithQuote() {
     function save(): void {
       saveSettings(settingsPath, { EBAY_SIGNING_KEY_JWE: 'a"b' });
     }
