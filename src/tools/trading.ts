@@ -11,6 +11,7 @@ import {
 
 import type { EbayClient } from '../ebay/client.js';
 import { createToolReply } from './tool-reply.js';
+import { pageNumberField } from './trading-page-number.js';
 
 /** The Trading ListingType for an auction. */
 const AUCTION_LISTING_TYPE = 'Chinese';
@@ -23,12 +24,6 @@ const listingFormatField = union([literal('FIXED_PRICE'), literal('AUCTION')])
 
 const LISTING_RULES =
   'Trading API Item fields with their eBay XML names, such as Title, Description, PrimaryCategory, StartPrice, Quantity, ConditionID, Country, Currency, Location, PostalCode, DispatchTimeMax, ListingDuration, PictureDetails, ItemSpecifics, ShippingDetails, ReturnPolicy, or SellerProfiles. Write an attribute with "@_", as in StartPrice: {"#text": "9.99", "@_currencyID": "USD"}, and repeat an element with an array. FIXED_PRICE: StartPrice is the price and ListingDuration is GTC; ReservePrice and BuyItNowPrice are not allowed. AUCTION: StartPrice is the opening bid, ListingDuration is Days_1, Days_3, Days_5, Days_7, or Days_10 (never GTC), Quantity is 1, ReservePrice is optional, and BuyItNowPrice must be at least 30% above StartPrice.';
-
-const pageNumberField = number()
-  .int()
-  .min(1)
-  .default(1)
-  .describe('Page to return, starting at 1.');
 
 const entriesPerPageField = number()
   .int()

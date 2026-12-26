@@ -2,9 +2,8 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import { array, object, string } from 'zod';
 
 import type { EbayClient } from '../ebay/client.js';
+import { BUSINESS_ERROR } from '../ebay/graphql-reply.js';
 import { createToolReply } from './tool-reply.js';
-
-const BUSINESS_ERROR = '... on BusinessError { errorCode errorMessage }';
 
 const WATCH_LIST_SIZE = 'watchListCount watchListMaximum';
 

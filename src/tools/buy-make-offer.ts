@@ -2,9 +2,8 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import { int, object, string } from 'zod';
 
 import type { EbayClient } from '../ebay/client.js';
+import { BUSINESS_ERROR } from '../ebay/graphql-reply.js';
 import { createToolReply } from './tool-reply.js';
-
-const BUSINESS_ERROR = '... on BusinessError { errorCode errorMessage }';
 
 const MAKE_OFFER_MUTATION = `
 mutation MakeOffer($input: MakeOfferInput!) {

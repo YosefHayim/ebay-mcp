@@ -4,11 +4,12 @@ import { randomBytes, timingSafeEqual } from 'node:crypto';
 import path from 'node:path';
 import process from 'node:process';
 import { createInterface } from 'node:readline/promises';
-import { object, prettifyError, string } from 'zod';
+import { object, string } from 'zod';
 
 import { createSignInUrl } from './ebay/access-token.js';
 import type { EbayClient } from './ebay/client.js';
 import { cleanEbayErrorMessage } from './ebay/error-message.js';
+import { requireEbayReplyShape } from './ebay/reply-shape.js';
 import {
   type EbayCredentials,
   readDownloadFolder,
@@ -155,15 +156,11 @@ async function saveNewSigningKey(
     host: 'apiz',
     document: { signingKeyCipher: 'ED25519' },
   });
-  const checkedKey = createdSigningKeySchema.safeParse(createdKey);
-
-  if (!checkedKey.success) {
-    throw new Error(prettifyError(checkedKey.error));
-  }
+  const signingKey = requireEbayReplyShape(createdSigningKeySchema, createdKey);
 
   saveSettings(settingsFilePath, {
-    EBAY_SIGNING_KEY_JWE: checkedKey.data.jwe,
-    EBAY_SIGNING_PRIVATE_KEY: checkedKey.data.privateKey,
+    EBAY_SIGNING_KEY_JWE: signingKey.jwe,
+    EBAY_SIGNING_PRIVATE_KEY: signingKey.privateKey,
   });
   console.log(`Saved a new signing key to ${settingsFilePath}.`);
 }

@@ -2,13 +2,14 @@
 import { looseObject, record, string, unknown } from 'zod';
 
 import { cleanEbayErrorMessage } from './error-message.js';
+import { requireEbayReplyShape } from './reply-shape.js';
 
 export const MERCHANDISING_PATH = '/MerchandisingService';
 /** The Merchandising API version this server's requests are written for. */
 const MERCHANDISING_VERSION = '1.1.0';
 
-const replyDocumentShape = record(string(), unknown());
-const callReplyShape = looseObject({
+const replyDocumentSchema = record(string(), unknown());
+const callReplySchema = looseObject({
   ack: string(),
   errorMessage: unknown().optional(),
 });
@@ -57,7 +58,10 @@ export function readMerchandisingReply(
   callName: string,
   replyDocument: unknown,
 ): Record<string, unknown> {
-  const repliesByName = replyDocumentShape.parse(replyDocument);
+  const repliesByName = requireEbayReplyShape(
+    replyDocumentSchema,
+    replyDocument,
+  );
   const namedReply = repliesByName[`${callName}Response`];
 
   // eBay answers without the call's own reply when it refuses the whole request, such as for a wrong app key.
@@ -69,7 +73,7 @@ export function readMerchandisingReply(
     );
   }
 
-  const callReply = callReplyShape.parse(namedReply);
+  const callReply = requireEbayReplyShape(callReplySchema, namedReply);
 
   if (callReply.ack == 'Failure') {
     const errorDetails = JSON.stringify(callReply.errorMessage ?? callReply);
