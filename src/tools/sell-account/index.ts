@@ -1,11 +1,9 @@
 import type { McpServer } from '@modelcontextprotocol/server';
 import type { EbayClient } from '../../ebay/client.js';
 import { registerCustomPolicyTools } from './custom-policies.js';
-import {
-  registerFulfillmentPolicyTools,
-  registerRateTableTools,
-} from './fulfillment-policies.js';
+import { registerFulfillmentPolicyTools } from './fulfillment-policies.js';
 import { registerPaymentPolicyTools } from './payment-policies.js';
+import { registerRateTableTools } from './rate-tables.js';
 import { registerReturnPolicyTools } from './return-policies.js';
 import { registerSalesTaxTools } from './sales-tax.js';
 import {

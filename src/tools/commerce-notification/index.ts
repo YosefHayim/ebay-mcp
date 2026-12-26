@@ -4,7 +4,7 @@ import {
   registerConfigTools,
   registerDestinationTools,
   registerPublicKeyTools,
-} from './destinations.js';
+} from './delivery-setup.js';
 import { registerSubscriptionTools } from './subscriptions.js';
 import { registerTopicTools } from './topics.js';
 

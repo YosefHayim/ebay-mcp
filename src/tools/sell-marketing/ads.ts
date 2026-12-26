@@ -138,7 +138,7 @@ export function registerAdTools(server: McpServer, client: EbayClient): void {
     'ebay_bulk_update_ads_bid_by_inventory_reference',
     {
       description:
-        "Changes the bid percentage of several ads in a campaign, found by the seller's inventory reference IDs.",
+        "Changes the bid percentage of several ads in a campaign, found by the seller's inventory reference IDs. Only for Cost Per Sale campaigns, not Cost Per Click.",
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         campaignId: string()
@@ -170,7 +170,7 @@ export function registerAdTools(server: McpServer, client: EbayClient): void {
     'ebay_bulk_update_ads_bid_by_listing_id',
     {
       description:
-        'Changes the bid percentage of several ads in a campaign, found by their eBay listing IDs.',
+        'Changes the bid percentage of several ads in a campaign, found by their eBay listing IDs. Only for Cost Per Sale campaigns, not Cost Per Click.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         campaignId: string()
