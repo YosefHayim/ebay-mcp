@@ -120,6 +120,322 @@ export const SELLER_ACTIONS: SellerAction[] = [
     operationName: 'declineOffer',
     sentInput: { itemId: '110', offerId: '60', message: 'Too low' },
   },
+  {
+    toolName: 'ebay_approve_return',
+    toolArguments: { returnId: '50', approvalNote: 'Please send it back' },
+    operationName: 'approveReturn',
+    sentInput: { returnId: '50', approvalNote: 'Please send it back' },
+  },
+  {
+    toolName: 'ebay_decline_return',
+    toolArguments: { returnId: '50', declinationNote: 'Final sale' },
+    operationName: 'declineReturn',
+    sentInput: { returnId: '50', declinationNote: 'Final sale' },
+  },
+  {
+    toolName: 'ebay_attach_return_shipment_label',
+    toolArguments: {
+      returnId: '50',
+      returnShipmentLabels: [
+        { documentId: 'label-1', shippingCarrier: { carrierCode: 'UPS' } },
+      ],
+    },
+    operationName: 'attachReturnShipmentLabel',
+    sentInput: {
+      returnId: '50',
+      returnShipmentLabels: [
+        { documentId: 'label-1', shippingCarrier: { carrierCode: 'UPS' } },
+      ],
+    },
+  },
+  {
+    toolName: 'ebay_record_return_label_sent_offline',
+    toolArguments: {
+      returnId: '50',
+      offlineReturnLabelChannel: 'RETURN_LABEL_IN_THE_BOX',
+      trackings: [
+        { trackingNumber: '1Z9', shippingCarrier: { carrierCode: 'UPS' } },
+      ],
+    },
+    operationName: 'recordReturnLabelSentOffline',
+    sentInput: {
+      returnId: '50',
+      offlineReturnLabelChannel: 'RETURN_LABEL_IN_THE_BOX',
+      trackings: [
+        { trackingNumber: '1Z9', shippingCarrier: { carrierCode: 'UPS' } },
+      ],
+    },
+  },
+  {
+    toolName: 'ebay_provide_rma_number',
+    toolArguments: {
+      returnId: '50',
+      rmaNumber: 'RMA7',
+      rmaRequirementWaived: false,
+    },
+    operationName: 'provideRmaNumber',
+    sentInput: {
+      returnId: '50',
+      rmaNumber: 'RMA7',
+      rmaRequirementWaived: false,
+    },
+  },
+  {
+    toolName: 'ebay_record_return_received',
+    toolArguments: { returnId: '50' },
+    operationName: 'recordReturnReceived',
+    sentInput: { returnId: '50' },
+  },
+  {
+    toolName: 'ebay_process_return_refund',
+    toolArguments: {
+      returnId: '50',
+      returnLineItemRefundWithholdings: [
+        {
+          returnLineItemId: '51',
+          withholdPercentageOnItemPrice: 20,
+          withholdReturnRefundReason: ['RETURNED_IN_USED_CONDITION'],
+          withholdShippingCostFromRefund: false,
+        },
+      ],
+    },
+    operationName: 'processReturnRefund',
+    sentInput: {
+      returnId: '50',
+      returnLineItemRefundWithholdings: [
+        {
+          returnLineItemId: '51',
+          withholdPercentageOnItemPrice: 20,
+          withholdReturnRefundReason: ['RETURNED_IN_USED_CONDITION'],
+          withholdShippingCostFromRefund: false,
+        },
+      ],
+    },
+  },
+  {
+    toolName: 'ebay_propose_keep_item_with_partial_refund',
+    toolArguments: {
+      returnId: '50',
+      keepItemPartialRefundTerms: [
+        {
+          returnLineItemId: '51',
+          itemPriceRefundPercentage: 30,
+          itemShippingPriceWaived: false,
+        },
+      ],
+    },
+    operationName: 'proposeKeepItemWithPartialRefund',
+    sentInput: {
+      returnId: '50',
+      keepItemPartialRefundTerms: [
+        {
+          returnLineItemId: '51',
+          itemPriceRefundPercentage: 30,
+          itemShippingPriceWaived: false,
+        },
+      ],
+    },
+  },
+  {
+    toolName: 'ebay_send_return_message',
+    toolArguments: { returnId: '50', message: 'We are looking into it' },
+    operationName: 'sendReturnMessage',
+    sentInput: { returnId: '50', message: 'We are looking into it' },
+  },
+  {
+    toolName: 'ebay_submit_return_referral',
+    toolArguments: { returnId: '50', referralReasonCode: 'EMPTY_BOX' },
+    operationName: 'submitReturnReferral',
+    sentInput: { returnId: '50', referralReasonCode: 'EMPTY_BOX' },
+  },
+  {
+    toolName: 'ebay_update_seller_rma_preference',
+    toolArguments: {
+      listingMarketplace: 'EBAY_US',
+      preferenceStatus: 'ENABLED',
+    },
+    operationName: 'updateSellerRmaPreference',
+    sentInput: {
+      listingMarketplace: 'EBAY_US',
+      rmaPreference: { preferenceStatus: 'ENABLED' },
+    },
+  },
+  {
+    toolName: 'ebay_process_order_inquiry_refund',
+    toolArguments: { inquiryId: '70' },
+    operationName: 'processOrderInquiryRefund',
+    sentInput: { inquiryId: '70' },
+  },
+  {
+    toolName: 'ebay_provide_shipment_info_for_item_not_received_inquiry',
+    toolArguments: {
+      inquiryId: '70',
+      trackings: [
+        { trackingNumber: '1Z9', shippingCarrier: { carrierCode: 'UPS' } },
+      ],
+    },
+    operationName: 'provideShipmentInfoForItemNotReceivedInquiry',
+    sentInput: {
+      inquiryId: '70',
+      trackings: [
+        { trackingNumber: '1Z9', shippingCarrier: { carrierCode: 'UPS' } },
+      ],
+    },
+  },
+  {
+    toolName: 'ebay_send_order_inquiry_message',
+    toolArguments: { inquiryId: '70', message: 'It is on its way' },
+    operationName: 'sendOrderInquiryMessage',
+    sentInput: { inquiryId: '70', message: 'It is on its way' },
+  },
+  {
+    toolName: 'ebay_submit_order_inquiry_referral',
+    toolArguments: { inquiryId: '70', referralReasonCode: 'NO_AGREEMENT' },
+    operationName: 'submitOrderInquiryReferral',
+    sentInput: { inquiryId: '70', referralReasonCode: 'NO_AGREEMENT' },
+  },
+  {
+    toolName: 'ebay_approve_contract_cancellation',
+    toolArguments: { cancellationId: '80', relistAllItems: true },
+    operationName: 'approveContractCancellation',
+    sentInput: { cancellationId: '80', relistAllItems: true },
+  },
+  {
+    toolName: 'ebay_decline_contract_cancellation',
+    toolArguments: {
+      cancellationId: '80',
+      fulfillmentDetails: {
+        shippedAt: '2026-12-20T10:00:00Z',
+        shipmentTrackingDetails: [
+          { shipmentTrackingNumber: '1Z9', shippingCarrierCode: 'UPS' },
+        ],
+      },
+    },
+    operationName: 'declineContractCancellation',
+    sentInput: {
+      cancellationId: '80',
+      fulfillmentDetails: {
+        shippedAt: '2026-12-20T10:00:00Z',
+        shipmentTrackingDetails: [
+          { shipmentTrackingNumber: '1Z9', shippingCarrierCode: 'UPS' },
+        ],
+      },
+    },
+  },
+  {
+    toolName: 'ebay_create_order_cancellation',
+    toolArguments: {
+      orderId: '12-1',
+      contractCancellationReason: 'OUT_OF_STOCK',
+      relistAllItems: false,
+    },
+    operationName: 'createOrderCancellation',
+    sentInput: {
+      orderId: '12-1',
+      contractCancellationReason: 'OUT_OF_STOCK',
+      relistAllItems: false,
+    },
+  },
+  {
+    toolName: 'ebay_create_item_commitment_cancellation',
+    toolArguments: {
+      itemCommitmentId: '05-1',
+      contractCancellationReason: 'UNPAID_CONTRACT',
+      relistItem: true,
+    },
+    operationName: 'createItemCommitmentCancellation',
+    sentInput: {
+      itemCommitmentId: '05-1',
+      contractCancellationReason: 'UNPAID_CONTRACT',
+      relistItem: true,
+    },
+  },
+  {
+    toolName: 'ebay_create_purchase_quote_cancellation',
+    toolArguments: {
+      purchaseQuoteId: '18-1',
+      contractCancellationReason: 'BUYER_REQUESTED',
+      relistAllItems: true,
+    },
+    operationName: 'createPurchaseQuoteCancellation',
+    sentInput: {
+      purchaseQuoteId: '18-1',
+      contractCancellationReason: 'BUYER_REQUESTED',
+      relistAllItems: true,
+    },
+  },
+  {
+    toolName: 'ebay_mark_orders_paid',
+    toolArguments: { orderIds: ['12-1', '12-2'] },
+    operationName: 'markOrdersPaid',
+    sentInput: { orderIds: ['12-1', '12-2'] },
+  },
+  {
+    toolName: 'ebay_mark_item_commitments_paid',
+    toolArguments: { itemCommitmentIds: ['05-1'] },
+    operationName: 'markItemCommitmentsPaid',
+    sentInput: { itemCommitmentIds: ['05-1'] },
+  },
+  {
+    toolName: 'ebay_create_purchase_quote',
+    toolArguments: {
+      lineItems: [{ itemCommitmentId: '05-1' }, { itemCommitmentId: '05-2' }],
+      logisticsOptions: {
+        shipping: [
+          {
+            shippingServiceCode: 'USPSParcel',
+            cost: { value: '12.99', currency: 'USD' },
+          },
+        ],
+      },
+      messageToBuyer: 'One invoice for both',
+    },
+    operationName: 'createPurchaseQuote',
+    sentInput: {
+      lineItems: [{ itemCommitmentId: '05-1' }, { itemCommitmentId: '05-2' }],
+      logisticsOptions: {
+        shipping: [
+          {
+            shippingServiceCode: 'USPSParcel',
+            cost: { value: '12.99', currency: 'USD' },
+          },
+        ],
+      },
+      messageToBuyer: 'One invoice for both',
+    },
+  },
+  {
+    toolName: 'ebay_bulk_update_purchase_quotes',
+    toolArguments: {
+      updates: [
+        {
+          purchaseQuoteId: '18-1',
+          total: { shippingDiscount: { value: '3.00', currency: 'USD' } },
+        },
+      ],
+    },
+    operationName: 'bulkUpdatePurchaseQuotes',
+    sentInput: {
+      updates: [
+        {
+          purchaseQuoteId: '18-1',
+          total: { shippingDiscount: { value: '3.00', currency: 'USD' } },
+        },
+      ],
+    },
+  },
+  {
+    toolName: 'ebay_create_or_replace_user_note',
+    toolArguments: { itemId: '110', userNote: 'Pack with care' },
+    operationName: 'createOrReplaceUserNote',
+    sentInput: { itemId: '110', userNote: 'Pack with care' },
+  },
+  {
+    toolName: 'ebay_delete_user_note',
+    toolArguments: { itemId: '110', orderLineItemId: '90' },
+    operationName: 'deleteUserNote',
+    sentInput: { itemId: '110', orderLineItemId: '90' },
+  },
 ];
 
 /** Lists what a GraphQL document asks eBay to do, such as "mutation endListing". */

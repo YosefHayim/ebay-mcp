@@ -8,6 +8,13 @@ import { registerSellInventoryTools } from './sell-inventory/index.js';
 import { registerSellInventoryMappingTools } from './sell-inventory-mapping.js';
 import { registerSellListingTools } from './sell-listing/index.js';
 import { registerSellOfferTools } from './sell-offer.js';
+import { registerSellReturnTools } from './sell-return.js';
+import { registerSellInquiryTools } from './sell-inquiry.js';
+import { registerSellCancellationTools } from './sell-cancellation.js';
+import { registerSellOrderTools } from './sell-order.js';
+import { registerSellPurchaseQuoteTools } from './sell-purchase-quote.js';
+import { registerSellLeadsTools } from './sell-leads.js';
+import { registerCommerceUserNoteTools } from './commerce-user-note.js';
 import { registerSellFeedTools } from './sell-feed/index.js';
 import { registerCommerceMediaTools } from './commerce-media.js';
 import { registerSellStoresTools } from './sell-stores.js';
@@ -66,6 +73,22 @@ const TOOL_FAMILIES: ToolFamily[] = [
   },
   { familyName: 'sell-listing', registerTools: registerSellListingTools },
   { familyName: 'sell-offer', registerTools: registerSellOfferTools },
+  { familyName: 'sell-return', registerTools: registerSellReturnTools },
+  { familyName: 'sell-inquiry', registerTools: registerSellInquiryTools },
+  {
+    familyName: 'sell-cancellation',
+    registerTools: registerSellCancellationTools,
+  },
+  { familyName: 'sell-order', registerTools: registerSellOrderTools },
+  {
+    familyName: 'sell-purchase-quote',
+    registerTools: registerSellPurchaseQuoteTools,
+  },
+  { familyName: 'sell-leads', registerTools: registerSellLeadsTools },
+  {
+    familyName: 'commerce-user-note',
+    registerTools: registerCommerceUserNoteTools,
+  },
   { familyName: 'sell-feed', registerTools: registerSellFeedTools },
   { familyName: 'commerce-media', registerTools: registerCommerceMediaTools },
   { familyName: 'sell-stores', registerTools: registerSellStoresTools },

@@ -27,7 +27,7 @@ export function isEbayScope(scope: string): boolean {
   return scopeName != '' && hasOnlyCharacters(scopeName, SCOPE_NAME_CHARACTERS);
 }
 
-// Application token scopes for Limited Release Buy APIs. eBay grants each one to an app only after approval,
+// Application token scopes for Limited Release APIs. eBay grants each one to an app only after approval,
 // so each gets its own token: a refused scope then fails only its own tools.
 export const BUY_ITEM_BULK_SCOPE =
   'https://api.ebay.com/oauth/api_scope/buy.item.bulk';
@@ -40,6 +40,8 @@ export const BUY_MARKETPLACE_INSIGHTS_SCOPE =
   'https://api.ebay.com/oauth/api_scope/buy.marketplace.insights';
 export const BUY_GUEST_ORDER_SCOPE =
   'https://api.ebay.com/oauth/api_scope/buy.guest.order';
+export const SELL_LEADS_SCOPE =
+  'https://api.ebay.com/oauth/api_scope/sell.leads';
 
 /**
  * The scopes `ebay-mcp login` asks the seller to grant, unless EBAY_OAUTH_SCOPES lists others.

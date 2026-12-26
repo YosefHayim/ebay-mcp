@@ -177,7 +177,7 @@ describe('eBay MCP server', () => {
     vi.unstubAllEnvs();
   });
 
-  test('lists ping and the 407 default eBay tools once each', async () => {
+  test('lists ping and the 435 default eBay tools once each', async () => {
     const connection = await connectToEbayServer();
 
     const listReply = await connection.sendMcpRequest('tools/list', {});
@@ -187,8 +187,8 @@ describe('eBay MCP server', () => {
     const toolNames = tools.map(function pickToolName(tool) {
       return tool.name;
     });
-    expect(toolNames).toHaveLength(408);
-    expect(new Set(toolNames).size).toBe(408);
+    expect(toolNames).toHaveLength(436);
+    expect(new Set(toolNames).size).toBe(436);
     expect(toolNames).toContain('ebay_catalog_search');
     expect(toolNames).toContain('ebay_get_item_feed');
     // Buying and bidding load only when EBAY_MCP_TOOLS names them.
@@ -608,6 +608,101 @@ describe('eBay MCP server', () => {
     expect(await listingCall?.json()).toMatchObject({
       variables: { input: { options: { operationMode: 'VALIDATE' } } },
     });
+  });
+
+  test.each([
+    {
+      refusal: 'to keep the whole item price in a refund',
+      toolName: 'ebay_process_return_refund',
+      toolArguments: {
+        returnId: '50',
+        returnLineItemRefundWithholdings: [
+          {
+            returnLineItemId: '51',
+            withholdPercentageOnItemPrice: 100,
+            withholdReturnRefundReason: ['RETURNED_IN_USED_CONDITION'],
+            withholdShippingCostFromRefund: false,
+          },
+        ],
+      },
+    },
+    {
+      refusal: 'to offer the whole item price as a partial refund',
+      toolName: 'ebay_propose_keep_item_with_partial_refund',
+      toolArguments: {
+        returnId: '50',
+        keepItemPartialRefundTerms: [
+          {
+            returnLineItemId: '51',
+            itemPriceRefundPercentage: 100,
+            itemShippingPriceWaived: false,
+          },
+        ],
+      },
+    },
+    {
+      refusal: 'a combined invoice for one sale',
+      toolName: 'ebay_create_purchase_quote',
+      toolArguments: {
+        lineItems: [{ itemCommitmentId: '05-1' }],
+        logisticsOptions: {},
+      },
+    },
+    {
+      refusal: 'to cut a combined invoice down to one sale',
+      toolName: 'ebay_bulk_update_purchase_quotes',
+      toolArguments: {
+        updates: [
+          {
+            purchaseQuoteId: '18-1',
+            lineItems: [{ itemCommitmentId: '05-1' }],
+          },
+        ],
+      },
+    },
+    {
+      refusal: 'to mark more than 100 orders as paid at once',
+      toolName: 'ebay_mark_orders_paid',
+      toolArguments: { orderIds: new Array(101).fill('12-1') },
+    },
+    {
+      refusal: 'a private note over 255 characters',
+      toolName: 'ebay_create_or_replace_user_note',
+      toolArguments: { itemId: '110', userNote: 'x'.repeat(256) },
+    },
+  ])('refuses $refusal before calling eBay', async ({
+    toolName,
+    toolArguments,
+  }) => {
+    const calls = stubEbayFetch({});
+    const connection = await connectToEbayServer();
+
+    const reply = await connection.sendMcpRequest('tools/call', {
+      name: toolName,
+      arguments: toolArguments,
+    });
+
+    expect(reply).toMatchObject({ result: { isError: true } });
+    expect(calls).toEqual([]);
+  });
+
+  test('reads the leads of one classified ad with the leads permission', async () => {
+    const calls = stubEbayFetch({ classifiedLeads: [] });
+    const connection = await connectToEbayServer();
+
+    await connection.sendMcpRequest('tools/call', {
+      name: 'ebay_get_classified_leads_by_item_id',
+      arguments: { itemId: '110', status: 'Unanswered' },
+    });
+
+    const [tokenCall, leadsCall] = calls;
+    const tokenFields = new URLSearchParams(await tokenCall?.text());
+    expect(tokenFields.get('scope')).toBe(
+      'https://api.ebay.com/oauth/api_scope/sell.leads',
+    );
+    expect(leadsCall?.url).toBe(
+      'https://api.sandbox.ebay.com/sell/leads/v1/classified_lead/110?status=Unanswered',
+    );
   });
 
   test('tells the seller which price changes eBay refused and why', async () => {
@@ -1031,7 +1126,7 @@ describe('eBay MCP server', () => {
 
     const toolNames = await listToolNames(connection);
 
-    expect(toolNames).toHaveLength(418);
+    expect(toolNames).toHaveLength(446);
     expect(toolNames).toContain('ebay_place_proxy_bid');
     expect(toolNames).toContain('ebay_initiate_guest_checkout_session');
   });
