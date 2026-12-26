@@ -2,13 +2,14 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import { int, object, string } from 'zod';
 
 import type { EbayClient } from '../ebay/client.js';
+import { BUSINESS_ERROR } from '../ebay/graphql-reply.js';
 import { createToolReply } from './tool-reply.js';
 
 const OFFER =
   'offer { offerId status offerPrice { original { value currency } } quantity expiresAt message }';
 
 const OFFER_ERRORS = `
-    ... on BusinessError { errorCode errorMessage }
+    ${BUSINESS_ERROR}
     ... on OfferBusinessRulesViolated { violations { ruleDescription } }
     ... on ReferenceArgumentsNotFound { argumentNames }`;
 

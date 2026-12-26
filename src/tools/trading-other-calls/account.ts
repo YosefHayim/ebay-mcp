@@ -10,6 +10,7 @@ import {
 
 import type { EbayClient } from '../../ebay/client.js';
 import { createToolReply } from '../tool-reply.js';
+import { pageNumberField } from '../trading-page-number.js';
 
 export function registerTradingAccountTools(
   server: McpServer,
@@ -44,11 +45,7 @@ export function registerTradingAccountTools(
           .describe(
             'Only entries of this item; all other filters are then ignored.',
           ),
-        pageNumber: number()
-          .int()
-          .min(1)
-          .default(1)
-          .describe('Page to return, starting at 1.'),
+        pageNumber: pageNumberField,
         entriesPerPage: number()
           .int()
           .min(1)

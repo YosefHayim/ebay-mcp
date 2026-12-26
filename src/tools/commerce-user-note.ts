@@ -2,10 +2,11 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import { object, string } from 'zod';
 
 import type { EbayClient } from '../ebay/client.js';
+import { BUSINESS_ERROR } from '../ebay/graphql-reply.js';
 import { createToolReply } from './tool-reply.js';
 
 const NOTE_ERRORS = `
-    ... on BusinessError { errorCode errorMessage }
+    ${BUSINESS_ERROR}
     ... on ReferenceArgumentsNotFound { argumentNames }`;
 
 const SAVE_USER_NOTE_MUTATION = `
