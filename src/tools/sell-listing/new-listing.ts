@@ -2,6 +2,7 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import { looseObject, object, string } from 'zod';
 
 import type { EbayClient } from '../../ebay/client.js';
+import { requireEbayReplyShape } from '../../ebay/reply-shape.js';
 import { createToolReply } from '../tool-reply.js';
 import {
   createIdempotencyKey,
@@ -30,7 +31,7 @@ mutation CreateListing($input: CreateListingInput!) {
 const LISTING_RULES =
   'eBay CreateListingInput, without idempotencyKey and options, which the server sets. Example: {"marketplace": "EBAY_US", "product": {"title": "...", "description": "...", "imageUrls": ["https://..."], "categories": {"primaryCategoryId": "31387"}, "itemCondition": {"conditionId": "3000"}, "aspects": [{"name": "Brand", "values": ["Seiko"]}]}, "listingTerms": {"listingFormat": "FIXED_PRICE", "lifecycleTerms": {"listingDurationInDays": "GTC"}, "itemLocation": {"country": "US", "postalCode": "19406"}, "mappingReferenceId": "...", "paymentTerms": {"businessPolicyId": "..."}, "returnTerms": {"businessPolicyId": "..."}, "fulfillmentTerms": {"shippingTerms": {"businessPolicy": {"businessPolicyId": "..."}}}}, "listingItems": {"items": [{"itemTerms": {"availability": {"quantityAvailable": 1}, "pricingTerms": {"fixedPrice": "49.99"}}}]}}. mappingReferenceId comes from ebay_get_listing_previews; leave it out when there is none.';
 
-const createListingAnswerShape = looseObject({ __typename: string() });
+const createListingAnswerSchema = looseObject({ __typename: string() });
 
 interface AcceptedCheck {
   publishKey: string;
@@ -67,7 +68,10 @@ export function registerNewListingTools(
           options: { operationMode: 'VALIDATE' },
         },
       });
-      const { __typename: outcome } = createListingAnswerShape.parse(answer);
+      const { __typename: outcome } = requireEbayReplyShape(
+        createListingAnswerSchema,
+        answer,
+      );
 
       if (outcome != 'CreateListingValidationSuccess') {
         const refusedCheck = { answer, errors };

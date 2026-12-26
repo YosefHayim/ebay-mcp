@@ -60,6 +60,23 @@ describe('eBay MCP server', () => {
     vi.unstubAllEnvs();
   });
 
+  test('asks eBay for both the code and the message of a refused offer', async () => {
+    const calls = stubEbayFetch({ data: { makeOffer: {} } });
+    const connection = await connectToEbayServer(EVERY_TOOL);
+
+    await connection.sendMcpRequest('tools/call', {
+      name: 'ebay_make_offer',
+      arguments: { itemId: '110', price: '40.00', currency: 'USD' },
+    });
+
+    const offerCall = calls.at(-1);
+    const sentText = await offerCall?.text();
+
+    expect(sentText).toContain(
+      '... on BusinessError { errorCode errorMessage }',
+    );
+  });
+
   test('lists ping and the 457 default eBay tools once each', async () => {
     const connection = await connectToEbayServer();
 
@@ -334,6 +351,210 @@ describe('eBay MCP server', () => {
     expect(await tradingCall?.text()).toContain(
       '<ItemID>110</ItemID><EndingReason>NotAvailable</EndingReason>',
     );
+  });
+
+  const MUG = { Title: 'Old mug' };
+  const MUG_ITEM = '<Item><Title>Old mug</Title></Item>';
+  const AUCTION_MUG_ITEM =
+    '<Item><Title>Old mug</Title><ListingType>Chinese</ListingType></Item>';
+  const CHANGED_MUG_ITEM =
+    '<Item><Title>Old mug</Title><ItemID>110</ItemID></Item>';
+  const ENDED_ITEM =
+    '<ItemID>110</ItemID><EndingReason>NotAvailable</EndingReason>';
+
+  test.each([
+    {
+      toolName: 'ebay_verify_listing',
+      toolArguments: { listing: MUG },
+      callName: 'VerifyAddFixedPriceItem',
+      sentXml: MUG_ITEM,
+    },
+    {
+      toolName: 'ebay_verify_listing',
+      toolArguments: { format: 'AUCTION', listing: MUG },
+      callName: 'VerifyAddItem',
+      sentXml: AUCTION_MUG_ITEM,
+    },
+    {
+      toolName: 'ebay_create_listing',
+      toolArguments: { listing: MUG },
+      callName: 'AddFixedPriceItem',
+      sentXml: MUG_ITEM,
+    },
+    {
+      toolName: 'ebay_create_listing',
+      toolArguments: { format: 'FIXED_PRICE', listing: MUG },
+      callName: 'AddFixedPriceItem',
+      sentXml: MUG_ITEM,
+    },
+    {
+      toolName: 'ebay_create_listing',
+      toolArguments: { format: 'AUCTION', listing: MUG },
+      callName: 'AddItem',
+      sentXml: AUCTION_MUG_ITEM,
+    },
+    {
+      toolName: 'ebay_revise_listing',
+      toolArguments: { itemId: '110', listing: MUG },
+      callName: 'ReviseFixedPriceItem',
+      sentXml: CHANGED_MUG_ITEM,
+    },
+    {
+      toolName: 'ebay_revise_listing',
+      toolArguments: { format: 'AUCTION', itemId: '110', listing: MUG },
+      callName: 'ReviseItem',
+      sentXml: CHANGED_MUG_ITEM,
+    },
+    {
+      toolName: 'ebay_end_listing',
+      toolArguments: { itemId: '110' },
+      callName: 'EndFixedPriceItem',
+      sentXml: ENDED_ITEM,
+    },
+    {
+      toolName: 'ebay_end_listing',
+      toolArguments: { format: 'AUCTION', itemId: '110' },
+      callName: 'EndItem',
+      sentXml: ENDED_ITEM,
+    },
+    {
+      toolName: 'ebay_relist_item',
+      toolArguments: { itemId: '110', listing: MUG },
+      callName: 'RelistFixedPriceItem',
+      sentXml: CHANGED_MUG_ITEM,
+    },
+    {
+      toolName: 'ebay_relist_item',
+      toolArguments: { format: 'AUCTION', itemId: '110', listing: MUG },
+      callName: 'RelistItem',
+      sentXml: CHANGED_MUG_ITEM,
+    },
+  ])('$toolName calls $callName for the chosen listing format', async function sendsChosenFormat({
+    toolName,
+    toolArguments,
+    callName,
+    sentXml,
+  }) {
+    const calls = stubTradingFetch(
+      `<${callName}Response xmlns="urn:ebay:apis:eBLBaseComponents"><Ack>Success</Ack></${callName}Response>`,
+    );
+    const connection = await connectToEbayServer();
+
+    await connection.sendMcpRequest('tools/call', {
+      name: toolName,
+      arguments: toolArguments,
+    });
+
+    const [, tradingCall] = calls;
+    expect(tradingCall?.headers.get('X-EBAY-API-CALL-NAME')).toBe(callName);
+    expect(await tradingCall?.text()).toContain(sentXml);
+  });
+
+  test.each([
+    { toolName: 'ebay_verify_listing', callName: 'VerifyAddItem' },
+    { toolName: 'ebay_create_listing', callName: 'AddItem' },
+  ])('$toolName keeps an auction an auction when the listing names another type', async function keepsAuction({
+    toolName,
+    callName,
+  }) {
+    const calls = stubTradingFetch(
+      `<${callName}Response xmlns="urn:ebay:apis:eBLBaseComponents"><Ack>Success</Ack></${callName}Response>`,
+    );
+    const connection = await connectToEbayServer();
+
+    await connection.sendMcpRequest('tools/call', {
+      name: toolName,
+      arguments: {
+        format: 'AUCTION',
+        listing: { ListingType: 'FixedPriceItem' },
+      },
+    });
+
+    const [, tradingCall] = calls;
+    expect(await tradingCall?.text()).toContain(
+      '<Item><ListingType>Chinese</ListingType></Item>',
+    );
+  });
+
+  test.each([
+    {
+      toolName: 'ebay_revise_listing',
+      format: 'FIXED_PRICE',
+      callName: 'ReviseFixedPriceItem',
+    },
+    {
+      toolName: 'ebay_revise_listing',
+      format: 'AUCTION',
+      callName: 'ReviseItem',
+    },
+    {
+      toolName: 'ebay_relist_item',
+      format: 'FIXED_PRICE',
+      callName: 'RelistFixedPriceItem',
+    },
+    {
+      toolName: 'ebay_relist_item',
+      format: 'AUCTION',
+      callName: 'RelistItem',
+    },
+  ])('$toolName changes the chosen $format item, not one named inside the listing', async function changesChosenItem({
+    toolName,
+    format,
+    callName,
+  }) {
+    const calls = stubTradingFetch(
+      `<${callName}Response xmlns="urn:ebay:apis:eBLBaseComponents"><Ack>Success</Ack></${callName}Response>`,
+    );
+    const connection = await connectToEbayServer();
+
+    await connection.sendMcpRequest('tools/call', {
+      name: toolName,
+      arguments: { format, itemId: '110', listing: { ItemID: '999' } },
+    });
+
+    const [, tradingCall] = calls;
+    expect(await tradingCall?.text()).toContain(
+      '<Item><ItemID>110</ItemID></Item>',
+    );
+  });
+
+  test('sends the counter offer price with its currency', async () => {
+    const calls = stubTradingFetch(
+      '<RespondToBestOfferResponse xmlns="urn:ebay:apis:eBLBaseComponents"><Ack>Success</Ack></RespondToBestOfferResponse>',
+    );
+    const connection = await connectToEbayServer();
+
+    await connection.sendMcpRequest('tools/call', {
+      name: 'ebay_respond_to_best_offer',
+      arguments: {
+        itemId: '110',
+        bestOfferIds: ['330'],
+        decision: 'Counter',
+        counterOfferPrice: { amount: '17.50', currency: 'USD' },
+      },
+    });
+
+    const [, tradingCall] = calls;
+    expect(await tradingCall?.text()).toContain(
+      '<CounterOfferPrice currencyID="USD">17.50</CounterOfferPrice>',
+    );
+  });
+
+  test('sends no counter offer price when none is given', async () => {
+    const calls = stubTradingFetch(
+      '<RespondToBestOfferResponse xmlns="urn:ebay:apis:eBLBaseComponents"><Ack>Success</Ack></RespondToBestOfferResponse>',
+    );
+    const connection = await connectToEbayServer();
+
+    await connection.sendMcpRequest('tools/call', {
+      name: 'ebay_respond_to_best_offer',
+      arguments: { itemId: '110', bestOfferIds: ['330'], decision: 'Decline' },
+    });
+
+    const [, tradingCall] = calls;
+    const requestXml = await tradingCall?.text();
+    expect(requestXml).toContain('<Action>Decline</Action>');
+    expect(requestXml).not.toContain('CounterOfferPrice');
   });
 
   test('returns eBay Trading errors as a tool error', async () => {

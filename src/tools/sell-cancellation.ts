@@ -2,11 +2,10 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import { array, boolean, enum as choice, object, string } from 'zod';
 
 import type { EbayClient } from '../ebay/client.js';
+import { BUSINESS_ERROR } from '../ebay/graphql-reply.js';
 import { createToolReply } from './tool-reply.js';
 
 const CANCELLATION = '{ cancellationId status { code displayText } }';
-
-const BUSINESS_ERROR = '... on BusinessError { errorCode errorMessage }';
 
 const ACTION_NOT_PERMITTED =
   '... on ContractCancellationActionNotPermittedError { availableActions { code displayText } }';

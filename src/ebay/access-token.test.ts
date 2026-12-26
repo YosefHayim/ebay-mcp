@@ -1,7 +1,11 @@
 import { describe, expect, test } from 'vitest';
 
 import type { EbayCredentials } from '../environment.js';
-import { createSignInUrl } from './access-token.js';
+import {
+  createSavedToken,
+  createSignInUrl,
+  readRefreshToken,
+} from './access-token.js';
 import { PRODUCTION_SCOPES } from './oauth-scopes.js';
 
 const credentials: EbayCredentials = {
@@ -13,6 +17,30 @@ const credentials: EbayCredentials = {
   contentLanguage: 'en-US',
   buyerLocation: null,
 };
+
+describe('an incomplete token reply', () => {
+  test('says that eBay did not return an access token', () => {
+    function saveEmptyReply() {
+      createSavedToken({}, 0);
+    }
+
+    expect(saveEmptyReply).toThrow(
+      new Error(
+        '✖ eBay did not return an access token\n  → at access_token\n✖ eBay did not return expires_in\n  → at expires_in',
+      ),
+    );
+  });
+
+  test('says that eBay did not return a refresh token', () => {
+    function readEmptyReply() {
+      readRefreshToken({});
+    }
+
+    expect(readEmptyReply).toThrow(
+      new Error('✖ eBay did not return a refresh token\n  → at refresh_token'),
+    );
+  });
+});
 
 describe('createSignInUrl', () => {
   test('asks for the default scopes when none are chosen', () => {

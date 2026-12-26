@@ -3,8 +3,7 @@ import { enum as choice, object, string } from 'zod';
 
 import type { EbayClient } from '../../ebay/client.js';
 import { createToolReply } from '../tool-reply.js';
-
-const POST_ORDER_API_PATH = '/post-order/v2';
+import { POST_ORDER_API_PATH } from './api-path.js';
 
 const RETURN_ID_DESCRIPTION = 'The id of the return.';
 

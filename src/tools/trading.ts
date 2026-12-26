@@ -11,6 +11,8 @@ import {
 
 import type { EbayClient } from '../ebay/client.js';
 import { createToolReply } from './tool-reply.js';
+import { pageNumberField } from './trading-page-number.js';
+import { createPriceElement, priceSchema } from './trading-price.js';
 
 /** The Trading ListingType for an auction. */
 const AUCTION_LISTING_TYPE = 'Chinese';
@@ -23,12 +25,6 @@ const listingFormatField = union([literal('FIXED_PRICE'), literal('AUCTION')])
 
 const LISTING_RULES =
   'Trading API Item fields with their eBay XML names, such as Title, Description, PrimaryCategory, StartPrice, Quantity, ConditionID, Country, Currency, Location, PostalCode, DispatchTimeMax, ListingDuration, PictureDetails, ItemSpecifics, ShippingDetails, ReturnPolicy, or SellerProfiles. Write an attribute with "@_", as in StartPrice: {"#text": "9.99", "@_currencyID": "USD"}, and repeat an element with an array. FIXED_PRICE: StartPrice is the price and ListingDuration is GTC; ReservePrice and BuyItNowPrice are not allowed. AUCTION: StartPrice is the opening bid, ListingDuration is Days_1, Days_3, Days_5, Days_7, or Days_10 (never GTC), Quantity is 1, ReservePrice is optional, and BuyItNowPrice must be at least 30% above StartPrice.';
-
-const pageNumberField = number()
-  .int()
-  .min(1)
-  .default(1)
-  .describe('Page to return, starting at 1.');
 
 const entriesPerPageField = number()
   .int()
@@ -248,10 +244,7 @@ export function registerTradingTools(
           .max(250)
           .optional()
           .describe('A short note to the buyer.'),
-        counterOfferPrice: object({
-          amount: string().describe('The price, such as 19.99.'),
-          currency: string().describe('The currency code, such as USD.'),
-        })
+        counterOfferPrice: priceSchema
           .optional()
           .describe('The counter price. Counter needs it.'),
         counterOfferQuantity: number()
@@ -269,15 +262,7 @@ export function registerTradingTools(
       counterOfferPrice,
       counterOfferQuantity,
     }) {
-      let counterPriceElement: Record<string, string> | undefined;
-      const hasCounterOfferPrice = counterOfferPrice != null;
-
-      if (hasCounterOfferPrice) {
-        counterPriceElement = {
-          '#text': counterOfferPrice.amount,
-          '@_currencyID': counterOfferPrice.currency,
-        };
-      }
+      const counterPriceElement = createPriceElement(counterOfferPrice);
 
       const tradingReply = await client.sendTradingCall('RespondToBestOffer', {
         ItemID: itemId,
@@ -304,19 +289,18 @@ export function registerTradingTools(
       }),
     },
     async function verifyListing({ format, listing }) {
-      let callName = 'VerifyAddFixedPriceItem';
-      let listingFields: Record<string, unknown> = listing;
-      const isAuction = format == 'AUCTION';
-
-      if (isAuction) {
-        callName = 'VerifyAddItem';
-        listingFields = { ...listing, ListingType: AUCTION_LISTING_TYPE };
+      if (format == 'AUCTION') {
+        const auctionReply = await client.sendTradingCall('VerifyAddItem', {
+          Item: { ...listing, ListingType: AUCTION_LISTING_TYPE },
+        });
+        return createToolReply(auctionReply);
       }
 
-      const tradingReply = await client.sendTradingCall(callName, {
-        Item: listingFields,
-      });
-      return createToolReply(tradingReply);
+      const fixedPriceReply = await client.sendTradingCall(
+        'VerifyAddFixedPriceItem',
+        { Item: listing },
+      );
+      return createToolReply(fixedPriceReply);
     },
   );
 
@@ -333,19 +317,18 @@ export function registerTradingTools(
       }),
     },
     async function createListing({ format, listing }) {
-      let callName = 'AddFixedPriceItem';
-      let listingFields: Record<string, unknown> = listing;
-      const isAuction = format == 'AUCTION';
-
-      if (isAuction) {
-        callName = 'AddItem';
-        listingFields = { ...listing, ListingType: AUCTION_LISTING_TYPE };
+      if (format == 'AUCTION') {
+        const auctionReply = await client.sendTradingCall('AddItem', {
+          Item: { ...listing, ListingType: AUCTION_LISTING_TYPE },
+        });
+        return createToolReply(auctionReply);
       }
 
-      const tradingReply = await client.sendTradingCall(callName, {
-        Item: listingFields,
-      });
-      return createToolReply(tradingReply);
+      const fixedPriceReply = await client.sendTradingCall(
+        'AddFixedPriceItem',
+        { Item: listing },
+      );
+      return createToolReply(fixedPriceReply);
     },
   );
 
@@ -365,17 +348,20 @@ export function registerTradingTools(
       }),
     },
     async function reviseListing({ format, itemId, listing }) {
-      let callName = 'ReviseFixedPriceItem';
-      const isAuction = format == 'AUCTION';
+      const changedItem = { ...listing, ItemID: itemId };
 
-      if (isAuction) {
-        callName = 'ReviseItem';
+      if (format == 'AUCTION') {
+        const auctionReply = await client.sendTradingCall('ReviseItem', {
+          Item: changedItem,
+        });
+        return createToolReply(auctionReply);
       }
 
-      const tradingReply = await client.sendTradingCall(callName, {
-        Item: { ...listing, ItemID: itemId },
-      });
-      return createToolReply(tradingReply);
+      const fixedPriceReply = await client.sendTradingCall(
+        'ReviseFixedPriceItem',
+        { Item: changedItem },
+      );
+      return createToolReply(fixedPriceReply);
     },
   );
 
@@ -403,18 +389,21 @@ export function registerTradingTools(
       }),
     },
     async function endListing({ format, itemId, endingReason }) {
-      let callName = 'EndFixedPriceItem';
-      const isAuction = format == 'AUCTION';
+      const endingFields = { ItemID: itemId, EndingReason: endingReason };
 
-      if (isAuction) {
-        callName = 'EndItem';
+      if (format == 'AUCTION') {
+        const auctionReply = await client.sendTradingCall(
+          'EndItem',
+          endingFields,
+        );
+        return createToolReply(auctionReply);
       }
 
-      const tradingReply = await client.sendTradingCall(callName, {
-        ItemID: itemId,
-        EndingReason: endingReason,
-      });
-      return createToolReply(tradingReply);
+      const fixedPriceReply = await client.sendTradingCall(
+        'EndFixedPriceItem',
+        endingFields,
+      );
+      return createToolReply(fixedPriceReply);
     },
   );
 
@@ -434,17 +423,20 @@ export function registerTradingTools(
       }),
     },
     async function relistItem({ format, itemId, listing }) {
-      let callName = 'RelistFixedPriceItem';
-      const isAuction = format == 'AUCTION';
+      const relistedItem = { ...listing, ItemID: itemId };
 
-      if (isAuction) {
-        callName = 'RelistItem';
+      if (format == 'AUCTION') {
+        const auctionReply = await client.sendTradingCall('RelistItem', {
+          Item: relistedItem,
+        });
+        return createToolReply(auctionReply);
       }
 
-      const tradingReply = await client.sendTradingCall(callName, {
-        Item: { ...listing, ItemID: itemId },
-      });
-      return createToolReply(tradingReply);
+      const fixedPriceReply = await client.sendTradingCall(
+        'RelistFixedPriceItem',
+        { Item: relistedItem },
+      );
+      return createToolReply(fixedPriceReply);
     },
   );
 }

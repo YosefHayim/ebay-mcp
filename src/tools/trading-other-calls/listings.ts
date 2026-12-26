@@ -11,6 +11,7 @@ import {
 
 import type { EbayClient } from '../../ebay/client.js';
 import { createToolReply } from '../tool-reply.js';
+import { createPriceElement, priceSchema } from '../trading-price.js';
 
 const ITEM_RULES =
   'Trading API Item fields with their eBay XML names, such as Title, Description, PrimaryCategory, StartPrice, Quantity, ConditionID, Country, Currency, ListingDuration, and SellerProfiles. Write an attribute with "@_", as in StartPrice: {"#text": "9.99", "@_currencyID": "USD"}.';
@@ -20,11 +21,6 @@ const BULK_RESULT_RULE =
 
 const itemIdDescription = 'The eBay item ID.';
 
-const amountSchema = object({
-  amount: string().describe('The price, such as 19.99.'),
-  currency: string().describe('The currency code, such as USD.'),
-});
-
 const secondChanceFields = {
   itemId: string().describe('The item ID of the ended auction.'),
   recipientBidderUserId: string().describe(
@@ -33,7 +29,7 @@ const secondChanceFields = {
   duration: choice(['Days_1', 'Days_3', 'Days_5', 'Days_7']).describe(
     'How long the bidder has to buy.',
   ),
-  buyItNowPrice: amountSchema
+  buyItNowPrice: priceSchema
     .optional()
     .describe(
       'Only for eBay Motors and some high-price categories when the reserve price was not met.',
@@ -93,14 +89,7 @@ export function registerTradingListingTools(
       buyItNowPrice,
       sellerMessage,
     }) {
-      let buyItNowElement: Record<string, string> | undefined;
-
-      if (buyItNowPrice != null) {
-        buyItNowElement = {
-          '#text': buyItNowPrice.amount,
-          '@_currencyID': buyItNowPrice.currency,
-        };
-      }
+      const buyItNowElement = createPriceElement(buyItNowPrice);
 
       const tradingReply = await client.sendTradingCall('AddSecondChanceItem', {
         ItemID: itemId,
@@ -129,14 +118,7 @@ export function registerTradingListingTools(
       buyItNowPrice,
       sellerMessage,
     }) {
-      let buyItNowElement: Record<string, string> | undefined;
-
-      if (buyItNowPrice != null) {
-        buyItNowElement = {
-          '#text': buyItNowPrice.amount,
-          '@_currencyID': buyItNowPrice.currency,
-        };
-      }
+      const buyItNowElement = createPriceElement(buyItNowPrice);
 
       const tradingReply = await client.sendTradingCall(
         'VerifyAddSecondChanceItem',
@@ -263,7 +245,7 @@ export function registerTradingListingTools(
               .describe(
                 "The seller's SKU. A variation needs both itemId and sku.",
               ),
-            startPrice: amountSchema.optional().describe('The new price.'),
+            startPrice: priceSchema.optional().describe('The new price.'),
             quantity: int()
               .min(0)
               .optional()
@@ -279,14 +261,7 @@ export function registerTradingListingTools(
     },
     async function reviseInventoryStatus({ changes }) {
       const inventoryStatuses = changes.map(function toInventoryStatus(change) {
-        let startPriceElement: Record<string, string> | undefined;
-
-        if (change.startPrice != null) {
-          startPriceElement = {
-            '#text': change.startPrice.amount,
-            '@_currencyID': change.startPrice.currency,
-          };
-        }
+        const startPriceElement = createPriceElement(change.startPrice);
 
         return {
           ItemID: change.itemId,
