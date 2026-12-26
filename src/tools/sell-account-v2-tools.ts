@@ -74,7 +74,7 @@ function registerPayoutSettingsTools(
     'ebay_get_payout_settings',
     {
       description:
-        'Important! Split-payout functionality is only available to mainland China sellers, who can split payouts between their Payoneer account and bank account.',
+        "Returns the seller's two payout accounts, with the ID, type, status and payout percentage of each. Splitting payouts is only for mainland China sellers.",
       annotations: { readOnlyHint: true },
       inputSchema: object({}),
     },
@@ -95,7 +95,7 @@ function registerPayoutSettingsTools(
     'ebay_update_payout_percentage',
     {
       description:
-        'Important! Split-payout functionality is only available to mainland China sellers, who can split payouts between their Payoneer account and bank account.',
+        'Sets how payouts are split between a bank account and a Payoneer account. The percentages must add up to 100. Get the instrumentId of each from ebay_get_payout_settings. Only for mainland China sellers.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         updatePayoutPercentageRequest: looseObject({})

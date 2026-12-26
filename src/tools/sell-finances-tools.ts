@@ -116,7 +116,8 @@ function registerPayoutTools(server: McpServer, client: EbayClient): void {
   server.registerTool(
     'ebay_get_payout',
     {
-      description: 'Important!',
+      description:
+        'Returns the details of one payout to the seller by its payout ID, which ebay_get_payouts lists.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         payoutId: string()
@@ -143,7 +144,8 @@ function registerPayoutTools(server: McpServer, client: EbayClient): void {
   server.registerTool(
     'ebay_get_payouts',
     {
-      description: 'Important!',
+      description:
+        "Lists the seller's payouts, filtered by date range or payout state. Use ebay_get_payout_summary for totals only.",
       annotations: { readOnlyHint: true },
       inputSchema: object({
         filter: string()
@@ -184,7 +186,8 @@ function registerPayoutTools(server: McpServer, client: EbayClient): void {
   server.registerTool(
     'ebay_get_payout_summary',
     {
-      description: 'Important!',
+      description:
+        "Returns totals for the seller's payouts: how many payouts, how many transactions in them, and their total value.",
       annotations: { readOnlyHint: true },
       inputSchema: object({
         filter: string()
@@ -217,7 +220,8 @@ function registerSellerFundsSummaryTools(
   server.registerTool(
     'ebay_get_seller_funds_summary',
     {
-      description: 'Important!',
+      description:
+        "Returns the seller's money that has not been paid out yet: available, processing and on hold, with the total of all three.",
       annotations: { readOnlyHint: true },
       inputSchema: object({}),
     },
@@ -240,7 +244,8 @@ function registerTransactionTools(server: McpServer, client: EbayClient): void {
   server.registerTool(
     'ebay_get_transactions',
     {
-      description: 'Important!',
+      description:
+        "Lists the seller's money transactions, such as sales and refunds, filtered for example by type and date. Use ebay_get_transaction_summary for totals only.",
       annotations: { readOnlyHint: true },
       inputSchema: object({
         filter: string()
@@ -283,7 +288,8 @@ function registerTransactionTools(server: McpServer, client: EbayClient): void {
   server.registerTool(
     'ebay_get_transaction_summary',
     {
-      description: 'Important!',
+      description:
+        "Returns totals for the seller's money transactions, including the number and amount of payments on hold.",
       annotations: { readOnlyHint: true },
       inputSchema: object({
         filter: string()
@@ -313,7 +319,8 @@ function registerTransferTools(server: McpServer, client: EbayClient): void {
   server.registerTool(
     'ebay_get_transfer',
     {
-      description: 'Important!',
+      description:
+        'Returns one TRANSFER transaction: money the seller paid to eBay to cover a charge, such as a buyer refund eBay paid first.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         transferId: string()
@@ -345,7 +352,8 @@ function registerBillingActivityTools(
   server.registerTool(
     'ebay_get_billing_activities',
     {
-      description: 'Important!',
+      description:
+        "Lists the seller's billing activities, filtered by date range, activity ID, listing ID or order ID.",
       annotations: { readOnlyHint: true },
       inputSchema: object({
         filter: string()

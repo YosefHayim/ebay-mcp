@@ -1066,7 +1066,8 @@ function registerKycTools(server: McpServer, client: EbayClient): void {
   server.registerTool(
     'ebay_get_kyc',
     {
-      description: '.',
+      description:
+        'Returns the identity checks a seller still had to pass to join eBay managed payments. Every seller has joined by now, so eBay should return nothing.',
       annotations: { readOnlyHint: true },
       inputSchema: object({}),
     },

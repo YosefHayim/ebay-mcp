@@ -157,7 +157,7 @@ function registerAdTools(server: McpServer, client: EbayClient): void {
     'ebay_bulk_update_ads_bid_by_inventory_reference',
     {
       description:
-        'This method works with listings created with either the Trading API or the Inventory API.',
+        "Changes the bid percentage of several ads in a campaign, found by the seller's inventory reference IDs. Only for Cost Per Sale campaigns, not Cost Per Click.",
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         campaignId: string()
@@ -191,7 +191,7 @@ function registerAdTools(server: McpServer, client: EbayClient): void {
     'ebay_bulk_update_ads_bid_by_listing_id',
     {
       description:
-        'This method works with listings created with either the Trading API or the Inventory API.',
+        'Changes the bid percentage of several ads in a campaign, found by their eBay listing IDs. Only for Cost Per Sale campaigns, not Cost Per Click.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         campaignId: string()
@@ -225,7 +225,7 @@ function registerAdTools(server: McpServer, client: EbayClient): void {
     'ebay_bulk_update_ads_status',
     {
       description:
-        'This method works with listings created with either the Trading API or the Inventory API.',
+        'Changes the status of several ads in a campaign at once. Only for select partners approved for the priority strategy program.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         campaignId: string()
