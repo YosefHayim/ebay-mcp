@@ -11,6 +11,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import { EbayClient } from './ebay/client.js';
 import type { EbayCredentials } from './environment.js';
 import { createEbayMcpServer, type ToolSelection } from './server.js';
+import { listOperations, SELLER_ACTIONS } from './testing/seller-actions.js';
 import { pickToolFamilies } from './tools/tool-families.js';
 
 const credentials: EbayCredentials = {
@@ -176,7 +177,7 @@ describe('eBay MCP server', () => {
     vi.unstubAllEnvs();
   });
 
-  test('lists ping and the 399 default eBay tools once each', async () => {
+  test('lists ping and the 407 default eBay tools once each', async () => {
     const connection = await connectToEbayServer();
 
     const listReply = await connection.sendMcpRequest('tools/list', {});
@@ -186,8 +187,8 @@ describe('eBay MCP server', () => {
     const toolNames = tools.map(function pickToolName(tool) {
       return tool.name;
     });
-    expect(toolNames).toHaveLength(400);
-    expect(new Set(toolNames).size).toBe(400);
+    expect(toolNames).toHaveLength(408);
+    expect(new Set(toolNames).size).toBe(408);
     expect(toolNames).toContain('ebay_catalog_search');
     expect(toolNames).toContain('ebay_get_item_feed');
     // Buying and bidding load only when EBAY_MCP_TOOLS names them.
@@ -501,6 +502,89 @@ describe('eBay MCP server', () => {
     });
 
     expect(JSON.stringify(reply)).toContain('This tool only reads');
+    expect(calls).toEqual([]);
+  });
+
+  test.each(
+    SELLER_ACTIONS,
+  )('$toolName sends eBay exactly what the seller asked for', async ({
+    toolName,
+    toolArguments,
+    operationName,
+    sentInput,
+  }) => {
+    const calls = stubEbayFetch({
+      data: { [operationName]: { __typename: 'Accepted' } },
+    });
+    const connection = await connectToEbayServer();
+
+    const reply = await connection.sendMcpRequest('tools/call', {
+      name: toolName,
+      arguments: toolArguments,
+    });
+
+    const [, actionCall] = calls;
+    const { query, variables } = (await actionCall?.json()) as {
+      query: string;
+      variables: { input: unknown };
+    };
+    expect(variables.input).toEqual(sentInput);
+    expect(listOperations(query)).toEqual([`mutation ${operationName}`]);
+    expect(JSON.stringify(reply)).toContain('Accepted');
+  });
+
+  test('hides every seller action in read-only mode', async () => {
+    const connection = await connectToEbayServer({
+      toolFamilies: pickToolFamilies(null),
+      isReadOnly: true,
+    });
+
+    const toolNames = await listToolNames(connection);
+
+    for (const { toolName } of SELLER_ACTIONS) {
+      expect(toolNames).not.toContain(toolName);
+    }
+
+    expect(toolNames).toContain('ebay_run_graphql_query');
+  });
+
+  test('only checks a listing change when asked to, even when the changes say to do it', async () => {
+    const calls = stubEbayFetch({
+      data: { updateListing: { __typename: 'UpdateListingValidationSuccess' } },
+    });
+    const connection = await connectToEbayServer();
+
+    await connection.sendMcpRequest('tools/call', {
+      name: 'ebay_update_listing',
+      arguments: {
+        listingId: '110',
+        marketplace: 'EBAY_US',
+        changes: { options: { operationMode: 'EXECUTE' } },
+        operationMode: 'VALIDATE',
+      },
+    });
+
+    const [, updateCall] = calls;
+    expect(await updateCall?.json()).toMatchObject({
+      variables: { input: { options: { operationMode: 'VALIDATE' } } },
+    });
+  });
+
+  test('refuses a price change for more than 4 items before calling eBay', async () => {
+    const calls = stubEbayFetch({});
+    const connection = await connectToEbayServer();
+    const fiveUpdates = ['1', '2', '3', '4', '5'].map(
+      function createUpdate(listingId) {
+        return { listingId, fixedPrice: '9.99' };
+      },
+    );
+
+    const reply = await connection.sendMcpRequest('tools/call', {
+      name: 'ebay_bulk_update_inventory',
+      arguments: { inventoryUpdates: fiveUpdates },
+    });
+
+    expect(reply).toMatchObject({ result: { isError: true } });
     expect(calls).toEqual([]);
   });
 
@@ -888,7 +972,7 @@ describe('eBay MCP server', () => {
 
     const toolNames = await listToolNames(connection);
 
-    expect(toolNames).toHaveLength(410);
+    expect(toolNames).toHaveLength(418);
     expect(toolNames).toContain('ebay_place_proxy_bid');
     expect(toolNames).toContain('ebay_initiate_guest_checkout_session');
   });

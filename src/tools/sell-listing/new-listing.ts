@@ -1,14 +1,13 @@
-import { randomUUID } from 'node:crypto';
-
 import type { McpServer } from '@modelcontextprotocol/server';
 import { looseObject, object, string } from 'zod';
 
-import type { EbayClient } from '../ebay/client.js';
-import { createToolReply } from './tool-reply.js';
-
-const FEES_AND_WARNINGS = `
-      listingFees { listingFeeType feeAmount { value currency } promotionalDiscount { value currency } }
-      warnings { warningCode warningMessage }`;
+import type { EbayClient } from '../../ebay/client.js';
+import { createToolReply } from '../tool-reply.js';
+import {
+  createIdempotencyKey,
+  FEES_AND_WARNINGS,
+  VIOLATIONS_AND_WARNINGS,
+} from './request-parts.js';
 
 const CREATE_LISTING_MUTATION = `
 mutation CreateListing($input: CreateListingInput!) {
@@ -23,10 +22,7 @@ mutation CreateListing($input: CreateListingInput!) {
       ${FEES_AND_WARNINGS}
     }
     ... on CreateListingValidationError {
-      errorCode
-      errorMessage
-      violations { violationCode violationDescription inputPath additionalInformation { name value } }
-      warnings { warningCode warningMessage }
+      ${VIOLATIONS_AND_WARNINGS}
     }
   }
 }`;
@@ -41,12 +37,7 @@ interface AcceptedCheck {
   listing: Record<string, unknown>;
 }
 
-/** eBay wants 32 hexadecimal characters, which is a UUID without its dashes. */
-function createIdempotencyKey(): string {
-  return randomUUID().replaceAll('-', '');
-}
-
-export function registerSellListingTools(
+export function registerNewListingTools(
   server: McpServer,
   client: EbayClient,
 ): void {
