@@ -11,7 +11,7 @@ function registerActualCostsTools(server: McpServer, client: EbayClient): void {
     'ebay_get_actual_costs',
     {
       description:
-        'Important! This method is only available for Greater-China based sellers with an active eDIS account.',
+        'Returns the actual weight and cost of eDIS packages, found by tracking numbers or by a date range, not both. Only for Greater China sellers with an active eDIS account.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         trackingNumbers: string()
@@ -62,7 +62,7 @@ function registerAddressPreferenceTools(
     'ebay_get_address_preferences',
     {
       description:
-        'Important! This method is only available for Greater-China based sellers with an active eDIS account.',
+        "Lists the ship-from and return addresses saved in the seller's eDIS account. Only for Greater China sellers with an active eDIS account.",
       annotations: { readOnlyHint: true },
       inputSchema: object({}),
     },
@@ -83,7 +83,7 @@ function registerAddressPreferenceTools(
     'ebay_create_address_preference',
     {
       description:
-        'Important! This method is only available for Greater-China based sellers with an active eDIS account.',
+        'Saves a ship-from or return address in the eDIS account and returns its addressId, which ebay_create_package uses. Only for Greater China sellers with an active eDIS account.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         createAddressPreferenceRequest: looseObject({})
@@ -111,7 +111,7 @@ function registerAgentsTools(server: McpServer, client: EbayClient): void {
     'ebay_get_agents',
     {
       description:
-        'Important! This method is only available for Greater-China based sellers with an active eDIS account.',
+        "Lists the EU Authorized Representative agents in the seller's eDIS account, with their contact details, eBay IDs and the countries they support. Only for Greater China sellers with an active eDIS account.",
       annotations: { readOnlyHint: true },
       inputSchema: object({
         limit: string()
@@ -149,7 +149,7 @@ function registerBatteryQualificationsTools(
     'ebay_get_battery_qualifications',
     {
       description:
-        'Important! This method is only available for Greater-China based sellers with an active eDIS account.',
+        'Lists the battery qualifications in the eDIS account, with the type, qualification ID, name and expiration date of each. Only for Greater China sellers with an active eDIS account.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         limit: string()
@@ -184,7 +184,7 @@ function registerBundleTools(server: McpServer, client: EbayClient): void {
     'ebay_cancel_bundle',
     {
       description:
-        'Important! This method is only available for Greater-China based sellers with an active eDIS account.',
+        'Cancels one eDIS bundle of packages. A bundle that is being processed cannot be canceled. Only for Greater China sellers with an active eDIS account.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         bundleId: string()
@@ -211,7 +211,7 @@ function registerBundleTools(server: McpServer, client: EbayClient): void {
     'ebay_create_bundle',
     {
       description:
-        'Important! This method is only available for Greater-China based sellers with an active eDIS account.',
+        'Groups several eDIS packages into one bundle, from their tracking numbers and a consign address, and returns its bundleId. Keep the bundleId: eBay has no call that looks it up later. Only for Greater China sellers with an active eDIS account.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         createBundleRequest: looseObject({})
@@ -237,7 +237,7 @@ function registerBundleTools(server: McpServer, client: EbayClient): void {
     'ebay_get_bundle',
     {
       description:
-        'Important! This method is only available for Greater-China based sellers with an active eDIS account.',
+        'Returns one eDIS bundle by its bundleId, such as its consign preference ID and the tracking numbers of its packages. Only for Greater China sellers with an active eDIS account.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         bundleId: string()
@@ -264,7 +264,7 @@ function registerBundleTools(server: McpServer, client: EbayClient): void {
     'ebay_get_bundle_label',
     {
       description:
-        'Important! This method is only available for Greater-China based sellers with an active eDIS account.',
+        'Returns the label of one eDIS bundle as base64 text that can be converted to a PDF. Only for Greater China sellers with an active eDIS account.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         bundleId: string()
@@ -293,7 +293,7 @@ function registerComplaintTools(server: McpServer, client: EbayClient): void {
     'ebay_create_complaint',
     {
       description:
-        'Important! This method is only available for Greater-China based sellers with an active eDIS account.',
+        'Files a complaint about an eDIS shipment, for a late pickup or an item lost in transit. Only for Greater China sellers with an active eDIS account.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         addComplaintRequest: looseObject({})
@@ -324,7 +324,7 @@ function registerConsignPreferenceTools(
     'ebay_get_consign_preferences',
     {
       description:
-        'Important! This method is only available for Greater-China based sellers with an active eDIS account.',
+        "Lists the pickup, drop-off and forward deployment consign addresses in the seller's eDIS account. Only for Greater China sellers with an active eDIS account.",
       annotations: { readOnlyHint: true },
       inputSchema: object({}),
     },
@@ -345,7 +345,7 @@ function registerConsignPreferenceTools(
     'ebay_create_consign_preference',
     {
       description:
-        'Important! This method is only available for Greater-China based sellers with an active eDIS account.',
+        'Saves a consign address in the eDIS account, such as a pickup or drop-off address, and returns its addressId, which ebay_create_package uses. Only for Greater China sellers with an active eDIS account.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         createConsignPreferenceRequest: looseObject({})
@@ -376,7 +376,7 @@ function registerDropoffSitesTools(
     'ebay_get_dropoff_sites',
     {
       description:
-        'Important! This method is only available for Greater-China based sellers with an active eDIS account.',
+        "Lists the drop-off sites of the seller's eDIS account, a page at a time. Only for Greater China sellers with an active eDIS account.",
       annotations: { readOnlyHint: true },
       inputSchema: object({
         limit: string()
@@ -414,7 +414,7 @@ function registerHandoverSheetTools(
     'ebay_get_handover_sheet',
     {
       description:
-        'Important! This method is only available for Greater-China based sellers with an active eDIS account.',
+        'Returns one handover sheet, as base64 text, for the eDIS packages in a pickup request, to confirm with the pickup contact. Only for Greater China sellers with an active eDIS account.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         trackingNumbers: string().describe(
@@ -442,7 +442,7 @@ function registerLabelsTools(server: McpServer, client: EbayClient): void {
     'ebay_get_labels',
     {
       description:
-        'Important! This method is only available for Greater-China based sellers with an active eDIS account.',
+        'Returns the shipping label of each eDIS tracking number as base64 text that can be converted to a PDF. Only for Greater China sellers with an active eDIS account.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         pageSize: string()
@@ -484,7 +484,7 @@ function registerPackageTools(server: McpServer, client: EbayClient): void {
     'ebay_bulk_cancel_packages',
     {
       description:
-        'Important! This method is only available for Greater-China based sellers with an active eDIS account.',
+        'Cancels several eDIS packages and their tracking numbers. A package that is being processed cannot be canceled. Only for Greater China sellers with an active eDIS account.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         cancelPackagesRequest: looseObject({})
@@ -510,7 +510,7 @@ function registerPackageTools(server: McpServer, client: EbayClient): void {
     'ebay_bulk_confirm_packages',
     {
       description:
-        'Important! This method is only available for Greater-China based sellers with an active eDIS account.',
+        "Confirms the shipping orders of several eDIS packages. This holds the estimated cost in the seller's wallet and sends the pickup request. Only for Greater China sellers with an active eDIS account.",
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         confirmPackagesRequest: looseObject({})
@@ -536,7 +536,7 @@ function registerPackageTools(server: McpServer, client: EbayClient): void {
     'ebay_bulk_delete_packages',
     {
       description:
-        'Important! This method is only available for Greater-China based sellers with an active eDIS account.',
+        'Deletes several eDIS packages. Cancel them first with ebay_bulk_cancel_packages or ebay_cancel_package. Only for Greater China sellers with an active eDIS account.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         deletePackagesRequest: looseObject({})
@@ -562,7 +562,7 @@ function registerPackageTools(server: McpServer, client: EbayClient): void {
     'ebay_cancel_package',
     {
       description:
-        'Important! This method is only available for Greater-China based sellers with an active eDIS account.',
+        'Cancels one eDIS package and its tracking number. A package that is being processed cannot be canceled. Only for Greater China sellers with an active eDIS account.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         packageId: string()
@@ -589,7 +589,7 @@ function registerPackageTools(server: McpServer, client: EbayClient): void {
     'ebay_clone_package',
     {
       description:
-        'Important! This method is only available for Greater-China based sellers with an active eDIS account.',
+        'Copies an eDIS package to send it again, with the details it was created with. Only for Greater China sellers with an active eDIS account.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         packageId: string()
@@ -616,7 +616,7 @@ function registerPackageTools(server: McpServer, client: EbayClient): void {
     'ebay_confirm_package',
     {
       description:
-        'Important! This method is only available for Greater-China based sellers with an active eDIS account.',
+        "Confirms the shipping order of one eDIS package. This holds the estimated cost in the seller's wallet and sends the pickup request. Only for Greater China sellers with an active eDIS account.",
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         packageId: string()
@@ -643,7 +643,7 @@ function registerPackageTools(server: McpServer, client: EbayClient): void {
     'ebay_create_package',
     {
       description:
-        'Important! This method is only available for Greater-China based sellers with an active eDIS account.',
+        'Creates an eDIS package for an order, from its size, weight, addresses and items, and returns its packageId and tracking number. Keep the packageId. Only for Greater China sellers with an active eDIS account.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         addPackageRequest: looseObject({})
@@ -669,7 +669,7 @@ function registerPackageTools(server: McpServer, client: EbayClient): void {
     'ebay_get_package',
     {
       description:
-        'Important! This method is only available for Greater-China based sellers with an active eDIS account.',
+        'Returns one eDIS package by its packageId, with its size, weight, addresses and items. Only for Greater China sellers with an active eDIS account.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         packageId: string()
@@ -696,7 +696,7 @@ function registerPackageTools(server: McpServer, client: EbayClient): void {
     'ebay_delete_package',
     {
       description:
-        'Important! This method is only available for Greater-China based sellers with an active eDIS account.',
+        'Deletes one eDIS package. Cancel it first with ebay_cancel_package. Only for Greater China sellers with an active eDIS account.',
       annotations: {
         readOnlyHint: false,
         destructiveHint: true,
@@ -727,7 +727,7 @@ function registerPackageTools(server: McpServer, client: EbayClient): void {
     'ebay_get_packages_by_line_item_id',
     {
       description:
-        'Important! This method is only available for Greater-China based sellers with an active eDIS account.',
+        'Finds the eDIS packages of one order line item. Use ebay_get_package for the full details of a package. Only for Greater China sellers with an active eDIS account.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         orderLineItemId: string()
@@ -756,7 +756,7 @@ function registerServicesTools(server: McpServer, client: EbayClient): void {
     'ebay_get_services',
     {
       description:
-        'Important! This method is only available for Greater-China based sellers with an active eDIS account.',
+        'Lists the shipping services eDIS offers, with the name, description and directions of each. Only for Greater China sellers with an active eDIS account.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         limit: string()
@@ -791,7 +791,7 @@ function registerTrackingTools(server: McpServer, client: EbayClient): void {
     'ebay_get_tracking',
     {
       description:
-        'Important! This method is only available for Greater-China based sellers with an active eDIS account.',
+        'Returns the tracking events of one eDIS package, with the description, location, time and status of each. Only for Greater China sellers with an active eDIS account.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         trackingNumber: string().describe(

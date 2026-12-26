@@ -14,7 +14,7 @@ function registerVeroReasonCodeTools(
     'ebay_get_vero_reason_code',
     {
       description:
-        'Important! You must be a member of the Verified Rights Owner (VeRO) Program to use this call.',
+        'Returns one VeRO reason code, with its description and marketplace. Only for members of the Verified Rights Owner (VeRO) Program.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         veroReasonCodeId: string()
@@ -41,7 +41,7 @@ function registerVeroReasonCodeTools(
     'ebay_get_vero_reason_codes',
     {
       description:
-        'Important! You must be a member of the Verified Rights Owner (VeRO) Program to use this call.',
+        'Lists the VeRO reason codes, the kinds of infringement a report can claim, for ebay_create_vero_report. Only for members of the Verified Rights Owner (VeRO) Program.',
       annotations: { readOnlyHint: true },
       inputSchema: object({}),
     },
@@ -64,7 +64,7 @@ function registerVeroReportTools(server: McpServer, client: EbayClient): void {
     'ebay_create_vero_report',
     {
       description:
-        'Important! You must be a member of the Verified Rights Owner (VeRO) Program to use this call.',
+        'Reports up to 150 listings to eBay for infringing your copyright, trademark or other intellectual property. Each needs an item ID and a VeRO reason code. Only for members of the Verified Rights Owner (VeRO) Program.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         veroReportItemsRequest: looseObject({})
@@ -90,7 +90,7 @@ function registerVeroReportTools(server: McpServer, client: EbayClient): void {
     'ebay_get_vero_report',
     {
       description:
-        'Important! You must be a member of the Verified Rights Owner (VeRO) Program to use this call.',
+        'Returns the status of one infringement report you sent to eBay. Only for members of the Verified Rights Owner (VeRO) Program.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         includeItemDetails: string()
@@ -128,7 +128,7 @@ function registerVeroReportItemsTools(
     'ebay_get_vero_report_items',
     {
       description:
-        'Important! You must be a member of the Verified Rights Owner (VeRO) Program to use this call.',
+        'Lists the status of the items you reported, by default from the last two years, or filtered by item ID or date range. Only for members of the Verified Rights Owner (VeRO) Program.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         filter: string()

@@ -205,6 +205,36 @@ describe('eBay MCP server', () => {
     expect(toolNames).not.toContain('ebay_register_client');
   });
 
+  test('describes every tool in its own words, so the AI can tell them apart', async () => {
+    const connection = await connectToEbayServer(EVERY_TOOL_WITH_BUYING);
+
+    const listReply = await connection.sendMcpRequest('tools/list', {});
+
+    const { tools } = (
+      listReply as {
+        result: { tools: { name: string; description: string }[] };
+      }
+    ).result;
+    const toolsWithSharedDescription = tools.filter(
+      function isDescriptionShared(tool) {
+        return tools.some(function hasSameDescription(otherTool) {
+          return (
+            otherTool.name != tool.name &&
+            otherTool.description == tool.description
+          );
+        });
+      },
+    );
+    const toolsWithoutRealDescription = tools.filter(
+      function isDescriptionTooShort(tool) {
+        return tool.description.split(' ').length < 4;
+      },
+    );
+
+    expect(toolsWithSharedDescription).toEqual([]);
+    expect(toolsWithoutRealDescription).toEqual([]);
+  });
+
   test('lists only the tools of the chosen families', async () => {
     const connection = await connectToEbayServer({
       toolFamilies: pickToolFamilies(['sell-inventory']),
