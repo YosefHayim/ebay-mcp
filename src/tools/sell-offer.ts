@@ -60,7 +60,7 @@ export function registerSellOfferTools(
   server: McpServer,
   client: EbayClient,
 ): void {
-  /** @see https://developer.ebay.com/develop/api/sell/offer#sell-offer-mutation-acceptoffer */
+  /** @see https://developer.ebay.com/develop/api/sell/sell_offer#sell-sell_offer-mutation-acceptoffer */
   server.registerTool(
     'ebay_accept_offer',
     {
@@ -80,7 +80,7 @@ export function registerSellOfferTools(
     },
   );
 
-  /** @see https://developer.ebay.com/develop/api/sell/offer#sell-offer-mutation-counteroffer */
+  /** @see https://developer.ebay.com/develop/api/sell/sell_offer#sell-sell_offer-mutation-counteroffer */
   server.registerTool(
     'ebay_counter_offer',
     {
@@ -125,7 +125,7 @@ export function registerSellOfferTools(
     },
   );
 
-  /** @see https://developer.ebay.com/develop/api/sell/offer#sell-offer-mutation-declineoffer */
+  /** @see https://developer.ebay.com/develop/api/sell/sell_offer#sell-sell_offer-mutation-declineoffer */
   server.registerTool(
     'ebay_decline_offer',
     {

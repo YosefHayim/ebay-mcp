@@ -131,7 +131,7 @@ Every change has its own tool, so your client can ask before it runs:
 - **Listings** (`sell-listing`): update, relist and end a listing, change price and quantity for up to 4 items, and send a Second Chance Offer. `operationMode: VALIDATE` checks a change without making it, wherever eBay allows that. The older Trading tools stay for sign-ins without the `sell.listing` scope.
 - **Offers** (`sell-offer`): accept, counter or decline a buyer's offer.
 
-Each GraphQL API needs its own permission in your sign-in, such as `sell.listing`, `sell.offer` or `sell.return.read`. When eBay answers "Insufficient permissions", add the scope to `EBAY_OAUTH_SCOPES` and run `login` again.
+Each GraphQL API needs its own permission in your sign-in, such as `sell.listing`, `sell.offer` or `sell.return.read`. When eBay answers "Insufficient permissions", set `EBAY_OAUTH_SCOPES` to every scope your app has on the Developer Portal, including the missing one, and run `login` again.
 
 ### Buy tools
 
