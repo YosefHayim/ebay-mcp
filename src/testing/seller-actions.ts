@@ -436,6 +436,236 @@ export const SELLER_ACTIONS: SellerAction[] = [
     operationName: 'deleteUserNote',
     sentInput: { itemId: '110', orderLineItemId: '90' },
   },
+  {
+    toolName: 'ebay_add_to_watch_list',
+    toolArguments: { itemsToAdd: [{ itemId: '110' }] },
+    operationName: 'addToWatchList',
+    sentInput: { itemsToAdd: [{ itemId: '110' }] },
+  },
+  {
+    toolName: 'ebay_remove_from_watch_list',
+    toolArguments: { itemsToRemove: [{ itemId: '110' }] },
+    operationName: 'removeFromWatchList',
+    sentInput: { itemsToRemove: [{ itemId: '110' }] },
+  },
+  {
+    toolName: 'ebay_remove_all_from_watch_list',
+    toolArguments: {},
+    operationName: 'removeAllFromWatchList',
+    sentInput: {},
+  },
+  {
+    toolName: 'ebay_append_seller_return_response_rule',
+    toolArguments: {
+      listingMarketplace: 'EBAY_US',
+      name: 'cheap-returns',
+      conditionSet: {
+        operator: 'AND',
+        ruleConditions: [
+          { refundRangeCondition: { maxAmountInListingCurrency: '20.00' } },
+        ],
+      },
+      responseStrategy: 'APPROVE_KEEP_THE_ITEM',
+    },
+    operationName: 'appendSellerReturnResponseRule',
+    sentInput: {
+      listingMarketplace: 'EBAY_US',
+      name: 'cheap-returns',
+      conditionSet: {
+        operator: 'AND',
+        ruleConditions: [
+          { refundRangeCondition: { maxAmountInListingCurrency: '20.00' } },
+        ],
+      },
+      responseStrategy: 'APPROVE_KEEP_THE_ITEM',
+    },
+  },
+  {
+    toolName: 'ebay_append_seller_return_to_address_rule',
+    toolArguments: {
+      listingMarketplace: 'EBAY_US',
+      name: 'defects-to-repair',
+      conditionSet: {
+        operator: 'AND',
+        ruleConditions: [
+          { returnReasonCondition: { returnReasons: ['DEFECTIVE'] } },
+        ],
+      },
+      addressRoute: {
+        returnToAddressRoutingStrategy: 'RETURN_TO_SPECIFIC_ADDRESS',
+        addressId: 'address-1',
+      },
+    },
+    operationName: 'appendSellerReturnToAddressRule',
+    sentInput: {
+      listingMarketplace: 'EBAY_US',
+      name: 'defects-to-repair',
+      conditionSet: {
+        operator: 'AND',
+        ruleConditions: [
+          { returnReasonCondition: { returnReasons: ['DEFECTIVE'] } },
+        ],
+      },
+      addressRoute: {
+        returnToAddressRoutingStrategy: 'RETURN_TO_SPECIFIC_ADDRESS',
+        addressId: 'address-1',
+      },
+    },
+  },
+  {
+    toolName: 'ebay_delete_seller_return_rule',
+    toolArguments: { ruleId: '40' },
+    operationName: 'deleteSellerReturnRule',
+    sentInput: { ruleId: '40' },
+  },
+  {
+    toolName: 'ebay_update_seller_return_response_rule_condition',
+    toolArguments: {
+      ruleId: '40',
+      name: 'cheap-returns',
+      conditionSet: {
+        operator: 'AND',
+        ruleConditions: [{ categoryCondition: { categoryIds: ['31387'] } }],
+      },
+    },
+    operationName: 'updateSellerReturnResponseRuleCondition',
+    sentInput: {
+      ruleId: '40',
+      name: 'cheap-returns',
+      conditionSet: {
+        operator: 'AND',
+        ruleConditions: [{ categoryCondition: { categoryIds: ['31387'] } }],
+      },
+    },
+  },
+  {
+    toolName: 'ebay_update_seller_return_response_rules_priorities',
+    toolArguments: {
+      listingMarketplace: 'EBAY_US',
+      prioritizedRuleIds: ['41', '40'],
+    },
+    operationName: 'updateSellerReturnResponseRulesPriorities',
+    sentInput: {
+      listingMarketplace: 'EBAY_US',
+      prioritizedRuleIds: ['41', '40'],
+    },
+  },
+  {
+    toolName: 'ebay_update_seller_return_rule_status',
+    toolArguments: { ruleId: '40', status: 'DISABLED' },
+    operationName: 'updateSellerReturnRuleStatus',
+    sentInput: { ruleId: '40', status: 'DISABLED' },
+  },
+  {
+    toolName: 'ebay_update_seller_return_to_address_rule_condition',
+    toolArguments: {
+      ruleId: '42',
+      conditionSet: {
+        operator: 'AND',
+        ruleConditions: [{ categoryCondition: { categoryIds: ['31387'] } }],
+      },
+      addressRoute: {
+        returnToAddressRoutingStrategy: 'RETURN_TO_ORIGINAL_SHIP_FROM_ADDRESS',
+      },
+    },
+    operationName: 'updateSellerReturnToAddressRuleCondition',
+    sentInput: {
+      ruleId: '42',
+      conditionSet: {
+        operator: 'AND',
+        ruleConditions: [{ categoryCondition: { categoryIds: ['31387'] } }],
+      },
+      addressRoute: {
+        returnToAddressRoutingStrategy: 'RETURN_TO_ORIGINAL_SHIP_FROM_ADDRESS',
+      },
+    },
+  },
+  {
+    toolName: 'ebay_update_seller_return_to_address_rules_priorities',
+    toolArguments: {
+      listingMarketplace: 'EBAY_US',
+      prioritizedRuleIds: ['43', '42'],
+    },
+    operationName: 'updateSellerReturnToAddressRulesPriorities',
+    sentInput: {
+      listingMarketplace: 'EBAY_US',
+      prioritizedRuleIds: ['43', '42'],
+    },
+  },
+  {
+    toolName: 'ebay_bulk_update_order_tags',
+    toolArguments: {
+      updates: [{ orderId: '12-1', action: 'ADD', tags: ['acknowledged'] }],
+    },
+    operationName: 'bulkUpdateOrderTags',
+    sentInput: {
+      updates: [{ orderId: '12-1', action: 'ADD', tags: ['acknowledged'] }],
+    },
+  },
+  {
+    toolName: 'ebay_bulk_update_item_commitment_tags',
+    toolArguments: {
+      itemCommitmentTagUpdates: [
+        { itemCommitment: '05-1', action: 'DELETE', tags: ['acknowledged'] },
+      ],
+    },
+    operationName: 'bulkUpdateItemCommitmentTags',
+    sentInput: {
+      itemCommitmentTagUpdates: [
+        { itemCommitment: '05-1', action: 'DELETE', tags: ['acknowledged'] },
+      ],
+    },
+  },
+  {
+    toolName: 'ebay_commit_to_purchase',
+    toolArguments: {
+      itemId: '110',
+      price: '45.00',
+      currency: 'USD',
+      quantity: 2,
+      userConsentReceived: true,
+      userVerifiedAsAdult: true,
+    },
+    operationName: 'commitToPurchase',
+    sentInput: {
+      itemId: '110',
+      price: { value: '45.00', currency: 'USD' },
+      quantity: 2,
+      userConsentReceived: true,
+      userVerifiedAsAdult: true,
+    },
+  },
+  {
+    toolName: 'ebay_make_offer',
+    toolArguments: {
+      itemId: '110',
+      price: '40.00',
+      currency: 'USD',
+      quantity: 2,
+      message: 'Would you take this for two',
+    },
+    operationName: 'makeOffer',
+    sentInput: {
+      itemId: '110',
+      proposedPrice: { value: '40.00', currency: 'USD' },
+      quantity: 2,
+      message: 'Would you take this for two',
+    },
+  },
+  {
+    toolName: 'ebay_request_purchase_quote',
+    toolArguments: {
+      lineItems: [{ itemCommitmentId: '05-1' }, { itemCommitmentId: '05-2' }],
+      messageToSeller: 'One invoice please',
+      shippingAddress: { postalCode: '78701', country: 'US' },
+    },
+    operationName: 'requestPurchaseQuote',
+    sentInput: {
+      lineItems: [{ itemCommitmentId: '05-1' }, { itemCommitmentId: '05-2' }],
+      messageToSeller: 'One invoice please',
+      shippingAddress: { postalCode: '78701', country: 'US' },
+    },
+  },
 ];
 
 /** Lists what a GraphQL document asks eBay to do, such as "mutation endListing". */
