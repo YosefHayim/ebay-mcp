@@ -238,8 +238,8 @@ export function readTradingReply(
 
   const replyFields: TradingReplyFields = replyElement;
 
-  // Ack is Success, Warning, Failure, or PartialFailure.
-  if (replyFields.Ack == 'Failure' || replyFields.Ack == 'PartialFailure') {
+  // Ack is Success, Warning, Failure, or PartialFailure. A partial failure is returned, so the caller sees which items of a bulk call went through.
+  if (replyFields.Ack == 'Failure') {
     throw new Error(
       `eBay refused ${callName}: ${listTradingErrorMessages(replyFields.Errors)}`,
     );

@@ -21,6 +21,11 @@ import {
   type GraphqlReply,
   readGraphqlReply,
 } from './graphql-reply.js';
+import {
+  createMerchandisingHeaders,
+  MERCHANDISING_PATH,
+  readMerchandisingReply,
+} from './merchandising-call.js';
 import { BASE_APPLICATION_SCOPE } from './oauth-scopes.js';
 import {
   CALL_TIMEOUT_MILLISECONDS,
@@ -149,6 +154,23 @@ export class EbayClient {
     });
 
     return readGraphqlReply(operationName, replyDocument);
+  }
+
+  /** Sends one Merchandising API call, such as getSimilarItems, and returns eBay's reply fields. */
+  async sendMerchandisingCall(
+    callName: string,
+    requestFields: Record<string, unknown>,
+  ): Promise<Record<string, unknown>> {
+    const replyDocument = await this.sendRequest({
+      method: 'POST',
+      path: MERCHANDISING_PATH,
+      tokenKind: 'application',
+      host: 'svcs',
+      extraHeaders: createMerchandisingHeaders(callName, this.credentials),
+      document: { [`${callName}Request`]: requestFields },
+    });
+
+    return readMerchandisingReply(callName, replyDocument);
   }
 
   /** Sends a local file and returns eBay's JSON, or the Location of what it created. */

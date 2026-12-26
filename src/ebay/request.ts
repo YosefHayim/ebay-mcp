@@ -12,6 +12,8 @@ export interface EbayRequest {
   applicationScope?: string;
   /** The eBay host name, such as apix; a constant in the tool file and never from tool input. */
   host?: string;
+  /** The word before the token in the Authorization header. The Post-Order API takes only IAF. Defaults to Bearer. */
+  tokenPrefix?: 'Bearer' | 'IAF';
   query?: Record<string, QueryField>;
   document?: unknown;
   /** Headers the call needs; they cannot replace the token, marketplace or buyer location headers. */
@@ -36,6 +38,8 @@ export function createRequestHeaders({
   accessToken,
   signatureHeaders,
 }: RequestHeaderSources): Headers {
+  const tokenPrefix = ebayRequest.tokenPrefix ?? 'Bearer';
+
   // The call's own headers go first, so they cannot replace the token or the marketplace.
   const headers = new Headers({
     Accept: 'application/json',
@@ -43,7 +47,7 @@ export function createRequestHeaders({
     'Content-Language': credentials.contentLanguage,
     ...mediaTypeHeaders,
     ...ebayRequest.extraHeaders,
-    Authorization: `Bearer ${accessToken}`,
+    Authorization: `${tokenPrefix} ${accessToken}`,
     'X-EBAY-C-MARKETPLACE-ID': credentials.marketplaceId,
     ...signatureHeaders,
   });
