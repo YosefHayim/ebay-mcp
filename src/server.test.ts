@@ -87,6 +87,7 @@ describe('eBay MCP server', () => {
     expect(toolNames).not.toContain('ebay_place_order');
     expect(toolNames).not.toContain('ebay_commit_to_purchase');
     expect(toolNames).not.toContain('ebay_make_offer');
+    expect(toolNames).not.toContain('ebay_request_purchase_quote');
     // These return a private key or a client secret into the chat, so they also load only when named.
     expect(toolNames).not.toContain('ebay_create_signing_key');
     expect(toolNames).not.toContain('ebay_register_client');
@@ -1013,6 +1014,8 @@ describe('eBay MCP server', () => {
 
     const toolNames = await listToolNames(connection);
 
+    expect(toolNames).toHaveLength(575);
+    expect(new Set(toolNames).size).toBe(575);
     expect(toolNames).toContain('ebay_place_proxy_bid');
     expect(toolNames).toContain('ebay_initiate_guest_checkout_session');
     expect(toolNames).toContain('ebay_place_order');
@@ -1067,7 +1070,7 @@ describe('eBay MCP server', () => {
 
   test('hides bidding and checkout changes in read-only mode even when named', async () => {
     const connection = await connectToEbayServer({
-      toolFamilies: pickToolFamilies(['buy-order', 'buy-offer']),
+      ...EVERY_TOOL,
       isReadOnly: true,
     });
 
@@ -1078,9 +1081,29 @@ describe('eBay MCP server', () => {
     expect(toolNames).not.toContain('ebay_place_proxy_bid');
     expect(toolNames).not.toContain('ebay_initiate_guest_checkout_session');
     expect(toolNames).not.toContain('ebay_update_guest_quantity');
+    expect(toolNames).not.toContain('ebay_initiate_checkout_session');
+    expect(toolNames).not.toContain('ebay_place_order');
+    expect(toolNames).not.toContain('ebay_create_signing_key');
+    expect(toolNames).not.toContain('ebay_register_client');
   });
 
-  test('marks a proxy bid as destructive', async () => {
+  test.each([
+    'ebay_place_proxy_bid',
+    'ebay_place_order',
+    'ebay_activate_promotion',
+    'ebay_report_vero_violations',
+    'ebay_commit_to_purchase',
+    'ebay_make_offer',
+    'ebay_append_seller_return_response_rule',
+    'ebay_delete_seller_return_rule',
+    'ebay_remove_all_from_watch_list',
+    'ebay_place_offer',
+    'ebay_issue_return_refund',
+    'ebay_issue_inquiry_refund',
+    'ebay_approve_cancellation',
+    'ebay_add_items',
+    'ebay_revoke_token',
+  ])('marks %s as destructive, so a client can ask first', async (toolName) => {
     const connection = await connectToEbayServer(EVERY_TOOL);
 
     const listReply = await connection.sendMcpRequest('tools/list', {});
@@ -1090,10 +1113,10 @@ describe('eBay MCP server', () => {
         result: { tools: { name: string; annotations?: unknown }[] };
       }
     ).result;
-    const bidTool = tools.find(function isPlaceProxyBid(tool) {
-      return tool.name == 'ebay_place_proxy_bid';
+    const bindingTool = tools.find(function isBindingTool(tool) {
+      return tool.name == toolName;
     });
-    expect(bidTool?.annotations).toEqual({
+    expect(bindingTool?.annotations).toEqual({
       readOnlyHint: false,
       destructiveHint: true,
     });

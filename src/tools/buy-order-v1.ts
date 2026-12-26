@@ -49,7 +49,7 @@ export function registerBuyOrderV1Tools(
         creditCard: looseObject({})
           .optional()
           .describe(
-            'eBay CreditCard: accountHolderName, brand, cardNumber, cvvNumber, expireMonth, expireYear, billingAddress. Such as {"brand": "Visa", "expireMonth": 10, "expireYear": 2030}, plus the other fields. Use only card details the user gave for this purchase.',
+            'eBay CreditCard: accountHolderName, brand, cardNumber, cvvNumber, expireMonth, expireYear, billingAddress. Such as {"brand": "Visa", "expireMonth": 10, "expireYear": 2030}, plus the other fields. Use only card details the user gave for this purchase, never ask for them, and never repeat them: they stay in the chat history.',
           ),
       }),
     },

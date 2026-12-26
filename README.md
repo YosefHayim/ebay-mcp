@@ -116,7 +116,7 @@ The `trading` family has 11 tools for listings made the classic way, which most 
 
 - A listing is the Trading `Item` fields as JSON, such as `{"Title": "...", "StartPrice": {"#text": "9.99", "@_currencyID": "USD"}}`. An XML attribute is written with `@_` and the element text with `#text`.
 - `format` is `FIXED_PRICE` (the default) or `AUCTION`. It picks the matching eBay call, such as `AddFixedPriceItem` or `AddItem`.
-- Each tool returns eBay's reply as JSON. When eBay answers `Failure`, the tool returns eBay's error messages instead.
+- Each tool returns eBay's reply as JSON. When eBay answers `Failure`, the tool returns eBay's error messages instead. When only a part of the call failed (`PartialFailure`), the tool returns the whole reply, with the errors in it.
 - The marketplace setting picks the eBay site. Trading calls need the seller sign-in from `login`.
 - **eBay switches off creating and revising this way on June 30, 2027.** Use `ebay_check_new_listing` and `ebay_publish_checked_listing` instead of `ebay_create_listing`, and `ebay_update_listing` instead of `ebay_revise_listing`. They need the `sell.listing` scope.
 - The rest of the Trading API is in [the older APIs](#older-apis).
@@ -142,7 +142,7 @@ Every change has its own tool, so your client can ask before it runs:
 
 A refund, a cancelled order and a sale marked as paid cannot be undone, so check each one before your client runs it. Classified ad leads (`sell-leads`) are read with the older REST API and are Limited Release.
 
-Each GraphQL API needs its own permission in your sign-in, such as `sell.listing`, `sell.offer` or `sell.return.read`. When eBay answers "Insufficient permissions", set `EBAY_OAUTH_SCOPES` to every scope your app has on the Developer Portal, including the missing one, and run `login` again.
+Each GraphQL API needs its own permission in your sign-in, such as `sell.listing`, `sell.offer` or `sell.return.read`. `login` does not ask for the newer ones by default: `sell.return.preference` for return rules, `sell.order` and `sell.commitment` for tags, and `buy.watchlist` for the watch list. The tools that load only when named need `buy.commitment`, `buy.offer` or `buy.purchase.quote`. When eBay answers "Insufficient permissions", set `EBAY_OAUTH_SCOPES` to every scope your app has on the Developer Portal, including the missing one, and run `login` again.
 
 ### Buy tools
 
@@ -177,6 +177,7 @@ These families can spend money, return a secret, or belong to [eBay's older APIs
 | `merchandising` | Similar, related and most watched items with the older Merchandising API |
 
 - `ebay_place_proxy_bid`, `ebay_place_offer`, `ebay_place_order` and `ebay_commit_to_purchase` are binding: the buyer must pay. So is `ebay_make_offer` once the seller accepts. They are marked `destructiveHint`, so your client can ask before they run. If your client does not ask, check each one yourself.
+- A card given to `ebay_initiate_checkout_session` is part of the chat, so your AI app sees it and may keep it. Leave the card out if you don't want that.
 - The `buy-order` calls create and change a guest checkout session. They take no payment; the buyer pays in eBay's Checkout with eBay widget.
 - `login` already creates a signing key and saves it without showing it. Use `developer-signing-key` only when you need another one.
 - The Buy families are Limited Release. `buy-order-v1` also needs the `buy.order` scope in your sign-in. Bidding also needs the `buy.offer.auction` scope in your sign-in. eBay refuses a sign-in that asks for a scope your app does not have, so `login` does not ask for it by default. Set `EBAY_OAUTH_SCOPES` to every scope your app has on the Developer Portal, including `https://api.ebay.com/oauth/api_scope/buy.offer.auction`, and run `login` again.
@@ -190,9 +191,9 @@ EBAY_MCP_TOOLS=all,older-apis
 ```
 
 - `older-apis` means `trading-other-calls`, `post-order` and `merchandising`. It leaves out `trading-bidding` and `trading-tokens`, which you name yourself.
+- **Some of them move money**: refund a return or a missing item, approve or create a cancellation, buy a return label, and list items with fees. They are marked `destructiveHint`, and read-only mode hides them.
 - Many of these tools have a newer one that does the same job. Their descriptions name it, so your assistant picks the newer one first.
 - Trading and Post-Order need the seller sign-in from `login`. Merchandising needs only your app keys, and eBay runs it in production only.
-- When a Trading call works for some items and fails for others, the tool returns eBay's whole reply. Check the errors in it.
 - Nine Post-Order calls are left out because eBay switched them off in March 2026.
 
 ### Pick fewer tools
