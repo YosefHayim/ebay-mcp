@@ -477,7 +477,44 @@ describe('eBay MCP server', () => {
       'https://graphqlapi.sandbox.ebay.com/graphql',
     );
     expect(await graphqlCall?.json()).toEqual(graphqlRead);
-    expect(JSON.stringify(reply)).toContain('Insufficient permissions');
+
+    const replyText = JSON.stringify(reply);
+    expect(replyText).toContain('orders');
+    expect(replyText).toContain('Insufficient permissions');
+  });
+
+  test('searches the GraphQL schema with the seller question', async () => {
+    const calls = stubEbayFetch({ results: [] });
+    const connection = await connectToEbayServer();
+
+    await connection.sendMcpRequest('tools/call', {
+      name: 'ebay_search_graphql_schema',
+      arguments: { prompt: 'open returns', operationType: 'Query' },
+    });
+
+    const [tokenCall, searchCall] = calls;
+    const tokenFields = new URLSearchParams(await tokenCall?.text());
+    expect(tokenFields.get('grant_type')).toBe('client_credentials');
+
+    const searchUrl = new URL(searchCall?.url ?? '');
+    expect(searchUrl.pathname).toBe('/developer/mcp/v1/gqlmcp/search');
+    expect(Object.fromEntries(searchUrl.searchParams)).toEqual({
+      prompt: 'open returns',
+      operationType: 'Query',
+    });
+  });
+
+  test('refuses text that is not GraphQL before calling eBay', async () => {
+    const calls = stubEbayFetch({});
+    const connection = await connectToEbayServer();
+
+    const reply = await connection.sendMcpRequest('tools/call', {
+      name: 'ebay_run_graphql_query',
+      arguments: { query: 'show me my returns' },
+    });
+
+    expect(reply).toMatchObject({ result: { isError: true } });
+    expect(calls).toEqual([]);
   });
 
   test.each([
