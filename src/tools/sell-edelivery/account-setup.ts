@@ -208,6 +208,38 @@ export function registerDropoffSitesTools(
   );
 }
 
+export function registerCpscProfileTools(
+  server: McpServer,
+  client: EbayClient,
+): void {
+  /** @see https://developer.ebay.com/api-docs/sell/edelivery_international_shipping/resources/cpsc_profiles/methods/getCpscProfiles */
+  server.registerTool(
+    'ebay_get_cpsc_profiles',
+    {
+      description:
+        'Lists the US product safety (CPSC) profiles saved in the eDIS account. Only for Greater China sellers with an active eDIS account.',
+      annotations: { readOnlyHint: true },
+      inputSchema: object({
+        limit: string()
+          .optional()
+          .describe('The maximum number of profiles to return on each page.'),
+        offset: string()
+          .optional()
+          .describe('The number of profiles to skip before the first one.'),
+      }),
+    },
+    async function getCpscProfiles({ limit, offset }) {
+      const ebayReply = await client.sendRequest({
+        method: 'GET',
+        path: `${EDELIVERY_API_PATH}/cpsc_profiles`,
+        tokenKind: 'user',
+        query: { limit, offset },
+      });
+      return createToolReply(ebayReply);
+    },
+  );
+}
+
 export function registerServicesTools(
   server: McpServer,
   client: EbayClient,

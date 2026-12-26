@@ -4,7 +4,7 @@ import { looseObject, object, string } from 'zod';
 import type { EbayClient } from '../ebay/client.js';
 import { createToolReply } from './tool-reply.js';
 
-const VERO_API_PATH = '/commerce/vero/v1';
+const VERO_API_PATH = '/commerce/vero/v2';
 
 function registerVeroReasonCodeTools(
   server: McpServer,
@@ -40,7 +40,7 @@ function registerVeroReasonCodeTools(
     'ebay_get_vero_reason_codes',
     {
       description:
-        'Lists the VeRO reason codes, the kinds of infringement a report can claim, for ebay_create_vero_report. Only for members of the Verified Rights Owner (VeRO) Program.',
+        'Lists the VeRO reason codes, the kinds of infringement a report can claim, for ebay_report_vero_violations. Only for members of the Verified Rights Owner (VeRO) Program.',
       annotations: { readOnlyHint: true },
       inputSchema: object({}),
     },
@@ -58,23 +58,23 @@ function registerVeroReasonCodeTools(
 function registerVeroReportTools(server: McpServer, client: EbayClient): void {
   /** @see https://developer.ebay.com/api-docs/commerce/vero/static/overview.html */
   server.registerTool(
-    'ebay_create_vero_report',
+    'ebay_report_vero_violations',
     {
       description:
-        'Reports up to 150 listings to eBay for infringing your copyright, trademark or other intellectual property. Each needs an item ID and a VeRO reason code. Only for members of the Verified Rights Owner (VeRO) Program.',
+        'Reports listings to eBay for infringing your copyright, trademark or other intellectual property. eBay can remove the listings and tells their sellers, so confirm every item with the user first. Only for members of the Verified Rights Owner (VeRO) Program.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
-        veroReportItemsRequest: looseObject({})
-          .optional()
-          .describe('eBay VeroReportItemsRequest.'),
+        reportVeroViolationRequest: looseObject({}).describe(
+          'eBay ReportVeroViolationRequest: reportType, reporterId, rightsOwnerId, contactEmail, and reportViolations, a list with itemId, brand, veroReasonCodeId (from ebay_get_vero_reason_codes), infringementDescription and messageToSeller for each listing.',
+        ),
       }),
     },
-    async function createVeroReport({ veroReportItemsRequest }) {
+    async function reportVeroViolations({ reportVeroViolationRequest }) {
       const ebayReply = await client.sendRequest({
         method: 'POST',
-        path: `${VERO_API_PATH}/vero_report`,
+        path: `${VERO_API_PATH}/report_vero_violations`,
         tokenKind: 'user',
-        document: veroReportItemsRequest,
+        document: reportVeroViolationRequest,
       });
       return createToolReply(ebayReply);
     },
@@ -85,27 +85,25 @@ function registerVeroReportTools(server: McpServer, client: EbayClient): void {
     'ebay_get_vero_report',
     {
       description:
-        'Returns the status of one infringement report you sent to eBay. Only for members of the Verified Rights Owner (VeRO) Program.',
+        'Returns the status of one infringement report you sent to eBay. Listing reports sent from January 30, 2027 show their status only in the VeRO Portal. Only for members of the Verified Rights Owner (VeRO) Program.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
-        includeItemDetails: string()
+        includeReportDetails: string()
           .optional()
           .describe(
-            'Include this query and set it to true if you want to retrieve the reportedItemDetails container in the response, which contains item-level status information.',
+            'Set it to true to also get reportedDetails, the status of each reported item.',
           ),
         veroReportId: string()
           .min(1)
-          .describe(
-            'This path parameter specifies the unique identifier of the VeRO report being retrieved.',
-          ),
+          .describe('The report ID returned by ebay_report_vero_violations.'),
       }),
     },
-    async function getVeroReport({ includeItemDetails, veroReportId }) {
+    async function getVeroReport({ includeReportDetails, veroReportId }) {
       const ebayReply = await client.sendRequest({
         method: 'GET',
         path: `${VERO_API_PATH}/vero_report/${encodeURIComponent(veroReportId)}`,
         tokenKind: 'user',
-        query: { includeItemDetails },
+        query: { include_report_details: includeReportDetails },
       });
       return createToolReply(ebayReply);
     },
@@ -151,7 +149,7 @@ function registerVeroReportItemsTools(
         method: 'GET',
         path: `${VERO_API_PATH}/vero_report_items`,
         tokenKind: 'user',
-        query: { filter, itemId, limit, offset },
+        query: { filter, item_id: itemId, limit, offset },
       });
       return createToolReply(ebayReply);
     },

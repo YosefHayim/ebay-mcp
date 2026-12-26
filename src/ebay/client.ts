@@ -16,6 +16,10 @@ import {
   type TokenKind,
 } from './access-token.js';
 import {
+  type ClientRegistration,
+  registerThirdPartyClient,
+} from './client-registration.js';
+import {
   GRAPHQL_PATH,
   type GraphqlCall,
   type GraphqlReply,
@@ -149,6 +153,13 @@ export class EbayClient {
     });
 
     return readGraphqlReply(operationName, replyDocument);
+  }
+
+  /** Registers an app for a financial provider, which signs in with its own certificate instead of a token. */
+  async registerThirdPartyClient(
+    clientRegistration: ClientRegistration,
+  ): Promise<unknown> {
+    return registerThirdPartyClient(this.credentials.site, clientRegistration);
   }
 
   /** Sends a local file and returns eBay's JSON, or the Location of what it created. */

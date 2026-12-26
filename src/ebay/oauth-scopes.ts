@@ -34,6 +34,8 @@ export const BUY_ITEM_BULK_SCOPE =
 export const BUY_DEAL_SCOPE = 'https://api.ebay.com/oauth/api_scope/buy.deal';
 export const BUY_MARKETING_SCOPE =
   'https://api.ebay.com/oauth/api_scope/buy.marketing';
+export const BUY_SIMILAR_ITEMS_SCOPE =
+  'https://api.ebay.com/oauth/api_scope/buy.marketing.similaritems';
 export const BUY_ITEM_FEED_SCOPE =
   'https://api.ebay.com/oauth/api_scope/buy.item.feed';
 export const BUY_MARKETPLACE_INSIGHTS_SCOPE =

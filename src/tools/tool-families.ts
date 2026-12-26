@@ -48,12 +48,15 @@ import { registerBuyFeedBetaTools } from './buy-feed-beta.js';
 import { registerBuyMarketplaceInsightsTools } from './buy-marketplace-insights.js';
 import { registerBuyOrderTools } from './buy-order.js';
 import { registerBuyOfferTools } from './buy-offer.js';
+import { registerBuyOrderV1Tools } from './buy-order-v1.js';
+import { registerDeveloperSigningKeyTools } from './developer-signing-key.js';
+import { registerDeveloperClientRegistrationTools } from './developer-client-registration.js';
 
 export interface ToolFamily {
   /** The eBay API name, such as sell-inventory, used in EBAY_MCP_TOOLS. */
   familyName: string;
   registerTools: (server: McpServer, client: EbayClient) => void;
-  /** True for families that can buy or bid: they load only when EBAY_MCP_TOOLS names them. */
+  /** True for families that can buy, bid or return a secret key: they load only when EBAY_MCP_TOOLS names them. */
   isLoadedOnlyWhenNamed?: boolean;
 }
 
@@ -166,6 +169,21 @@ const TOOL_FAMILIES: ToolFamily[] = [
     registerTools: registerBuyOfferTools,
     isLoadedOnlyWhenNamed: true,
   },
+  {
+    familyName: 'buy-order-v1',
+    registerTools: registerBuyOrderV1Tools,
+    isLoadedOnlyWhenNamed: true,
+  },
+  {
+    familyName: 'developer-signing-key',
+    registerTools: registerDeveloperSigningKeyTools,
+    isLoadedOnlyWhenNamed: true,
+  },
+  {
+    familyName: 'developer-client-registration',
+    registerTools: registerDeveloperClientRegistrationTools,
+    isLoadedOnlyWhenNamed: true,
+  },
 ];
 
 /** Finds the family with this name, and stops with the valid names when there is none. */
@@ -186,7 +204,7 @@ function findToolFamily(familyName: string): ToolFamily {
   return toolFamily;
 }
 
-/** Picks the families named in EBAY_MCP_TOOLS. Null or the name all picks every family except those that can buy or bid. */
+/** Picks the families named in EBAY_MCP_TOOLS. Null or the name all picks every family except those that load only when named. */
 export function pickToolFamilies(familyNames: string[] | null): ToolFamily[] {
   const defaultFamilies = TOOL_FAMILIES.filter(
     function isLoadedByDefault(family) {
