@@ -100,7 +100,9 @@ export function registerOrderTools(
           ),
         issueRefundRequest: looseObject({})
           .optional()
-          .describe('eBay IssueRefundRequest.'),
+          .describe(
+            'eBay IssueRefundRequest. Required: reasonForRefund, plus orderLevelRefundAmount (whole order) or refundItems (line items). Such as {"reasonForRefund": "BUYER_CANCEL", "orderLevelRefundAmount": {"currency": "USD", "value": "10.00"}}.',
+          ),
       }),
     },
     async function issueRefund({ orderId, issueRefundRequest }) {

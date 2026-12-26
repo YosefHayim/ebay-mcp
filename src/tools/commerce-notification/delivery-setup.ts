@@ -7,6 +7,9 @@ import {
   continuationTokenField,
 } from './request-parts.js';
 
+const DESTINATION_REQUEST_DESCRIPTION =
+  'eBay DestinationRequest, such as {"name": "my-endpoint", "status": "ENABLED", "deliveryConfig": {"endpoint": "https://example.com/ebay", "verificationToken": "<32 to 80 letters, digits, _ or ->"}}.';
+
 export function registerConfigTools(
   server: McpServer,
   client: EbayClient,
@@ -42,7 +45,11 @@ export function registerConfigTools(
         idempotentHint: true,
       },
       inputSchema: object({
-        config: looseObject({}).optional().describe('eBay Config.'),
+        config: looseObject({})
+          .optional()
+          .describe(
+            'eBay Config, such as {"alertEmail": "alerts@example.com"}.',
+          ),
       }),
     },
     async function updateConfig({ config }) {
@@ -98,7 +105,7 @@ export function registerDestinationTools(
       inputSchema: object({
         destinationRequest: looseObject({})
           .optional()
-          .describe('eBay DestinationRequest.'),
+          .describe(DESTINATION_REQUEST_DESCRIPTION),
       }),
     },
     async function createDestination({ destinationRequest }) {
@@ -153,7 +160,7 @@ export function registerDestinationTools(
           .describe('The unique identifier for the destination.'),
         destinationRequest: looseObject({})
           .optional()
-          .describe('eBay DestinationRequest.'),
+          .describe(DESTINATION_REQUEST_DESCRIPTION),
       }),
     },
     async function updateDestination({ destinationId, destinationRequest }) {

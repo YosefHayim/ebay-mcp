@@ -20,7 +20,9 @@ export function registerCommerceMessageTools(
       inputSchema: object({
         bulkUpdateConversationsRequest: looseObject({})
           .optional()
-          .describe('eBay BulkUpdateConversationsRequest.'),
+          .describe(
+            'eBay BulkUpdateConversationsRequest. Required: conversations, each with conversationId, conversationType, conversationStatus. Such as {"conversations": [{"conversationId": "<conversation ID>", "conversationType": "FROM_MEMBERS", "conversationStatus": "ARCHIVE"}]}.',
+          ),
       }),
     },
     async function bulkUpdateConversation({ bulkUpdateConversationsRequest }) {
@@ -172,7 +174,9 @@ export function registerCommerceMessageTools(
       inputSchema: object({
         sendMessageRequest: looseObject({})
           .optional()
-          .describe('eBay SendMessageRequest.'),
+          .describe(
+            'eBay SendMessageRequest. Required: messageText, plus conversationId (existing conversation) or otherPartyUsername (new one). Such as {"conversationId": "<conversation ID>", "messageText": "Your item shipped today."}.',
+          ),
       }),
     },
     async function sendMessage({ sendMessageRequest }) {
@@ -196,7 +200,9 @@ export function registerCommerceMessageTools(
       inputSchema: object({
         updateConversationRequest: looseObject({})
           .optional()
-          .describe('eBay UpdateConversationRequest.'),
+          .describe(
+            'eBay UpdateConversationRequest. Required: conversationId, conversationType. Change conversationStatus or read, not both. Such as {"conversationId": "<conversation ID>", "conversationType": "FROM_MEMBERS", "read": true}.',
+          ),
       }),
     },
     async function updateConversation({ updateConversationRequest }) {

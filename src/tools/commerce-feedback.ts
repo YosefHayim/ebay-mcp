@@ -152,7 +152,9 @@ function registerFeedbackTools(server: McpServer, client: EbayClient): void {
       inputSchema: object({
         leaveFeedbackRequest: looseObject({})
           .optional()
-          .describe('eBay LeaveFeedbackRequest.'),
+          .describe(
+            'eBay LeaveFeedbackRequest, such as {"orderLineItemId": "<order line item ID>", "commentType": "POSITIVE", "commentText": "Fast payment, great buyer."}. Sellers can only leave POSITIVE.',
+          ),
       }),
     },
     async function leaveFeedback({ leaveFeedbackRequest }) {
@@ -213,7 +215,9 @@ function registerRespondToFeedbackTools(
       inputSchema: object({
         respondToFeedbackRequest: looseObject({})
           .optional()
-          .describe('eBay RespondToFeedbackRequest.'),
+          .describe(
+            'eBay RespondToFeedbackRequest, such as {"feedbackId": "<feedback ID>", "recipientUserId": "<username>", "responseType": "REPLY", "responseText": "Thank you!"}.',
+          ),
       }),
     },
     async function respondToFeedback({ respondToFeedbackRequest }) {

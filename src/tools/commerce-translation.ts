@@ -18,7 +18,9 @@ export function registerCommerceTranslationTools(
         'This method translates listing title and listing description text from one language into another.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
-        translateRequest: looseObject({}).describe('eBay TranslateRequest.'),
+        translateRequest: looseObject({}).describe(
+          'eBay TranslateRequest, such as {"from": "de", "to": "en", "translationContext": "ITEM_TITLE", "text": ["Rote Schuhe"]}. One string per call.',
+        ),
       }),
     },
     async function translate({ translateRequest }) {

@@ -46,7 +46,7 @@ export function registerLocationTools(
             'This path parameter specifies the unique, seller-defined key (ID) for an inventory location.',
           ),
         inventoryLocationFull: looseObject({}).describe(
-          'eBay InventoryLocationFull.',
+          'eBay InventoryLocationFull. Required: location.address (for a warehouse: country with postalCode, or with city and stateOrProvince). Such as {"location": {"address": {"country": "US", "postalCode": "95125"}}, "locationTypes": ["WAREHOUSE"]}.',
         ),
       }),
     },
@@ -183,7 +183,9 @@ export function registerLocationTools(
           .describe(
             'This path parameter specifies the unique merchant-defined key (ID) for an inventory location that is to be updated.',
           ),
-        inventoryLocation: looseObject({}).describe('eBay InventoryLocation.'),
+        inventoryLocation: looseObject({}).describe(
+          'eBay InventoryLocation. Text sent replaces the current text. Such as {"name": "Main warehouse"}.',
+        ),
       }),
     },
     async function updateInventoryLocation({

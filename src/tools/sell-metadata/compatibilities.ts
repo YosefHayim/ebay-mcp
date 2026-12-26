@@ -18,7 +18,9 @@ export function registerCompatibilitiesTools(
       inputSchema: object({
         specificationRequest: looseObject({})
           .optional()
-          .describe('eBay SpecificationRequest.'),
+          .describe(
+            'eBay SpecificationRequest, such as {"categoryId": "<leaf category ID>", "specifications": [{"propertyName": "Load Index", "propertyValue": "91"}]}.',
+          ),
       }),
     },
     async function getCompatibilitiesBySpecification({ specificationRequest }) {
@@ -42,7 +44,9 @@ export function registerCompatibilitiesTools(
       inputSchema: object({
         propertyNamesRequest: looseObject({})
           .optional()
-          .describe('eBay PropertyNamesRequest.'),
+          .describe(
+            'eBay PropertyNamesRequest. Required: categoryId. Such as {"categoryId": "<leaf category ID>"}.',
+          ),
       }),
     },
     async function getCompatibilityPropertyNames({ propertyNamesRequest }) {
@@ -66,7 +70,9 @@ export function registerCompatibilitiesTools(
       inputSchema: object({
         propertyValuesRequest: looseObject({})
           .optional()
-          .describe('eBay PropertyValuesRequest.'),
+          .describe(
+            'eBay PropertyValuesRequest. Required: categoryId, propertyName. Such as {"categoryId": "<leaf category ID>", "propertyName": "Year"}.',
+          ),
       }),
     },
     async function getCompatibilityPropertyValues({ propertyValuesRequest }) {
@@ -90,7 +96,9 @@ export function registerCompatibilitiesTools(
       inputSchema: object({
         multiCompatibilityPropertyValuesRequest: looseObject({})
           .optional()
-          .describe('eBay MultiCompatibilityPropertyValuesRequest.'),
+          .describe(
+            'eBay MultiCompatibilityPropertyValuesRequest. Required: categoryId, propertyNames, propertyFilters. Such as {"categoryId": "<leaf category ID>", "propertyNames": ["Trim", "Engine"], "propertyFilters": [{"propertyName": "Make", "propertyValue": "Toyota"}]}.',
+          ),
       }),
     },
     async function getMultiCompatibilityPropertyValues({
@@ -116,7 +124,9 @@ export function registerCompatibilitiesTools(
       inputSchema: object({
         productRequest: looseObject({})
           .optional()
-          .describe('eBay ProductRequest.'),
+          .describe(
+            'eBay ProductRequest. Required: productIdentifier (epid, upc, ean, isbn or productId). Such as {"productIdentifier": {"epid": "<ePID>"}}.',
+          ),
       }),
     },
     async function getProductCompatibilities({ productRequest }) {

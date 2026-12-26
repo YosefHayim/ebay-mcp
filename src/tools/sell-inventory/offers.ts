@@ -17,7 +17,7 @@ export function registerOfferTools(
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         bulkEbayOfferDetailsWithKeys: looseObject({}).describe(
-          'eBay BulkEbayOfferDetailsWithKeys.',
+          'eBay BulkEbayOfferDetailsWithKeys. Required per offer: sku, marketplaceId. Such as {"requests": [{"sku": "SHOE-1", "marketplaceId": "EBAY_US", "format": "FIXED_PRICE"}]}.',
         ),
       }),
     },
@@ -40,7 +40,9 @@ export function registerOfferTools(
         'This call is used to convert unpublished offers (up to 25) into published offers, or live eBay listings.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
-        bulkOffer: looseObject({}).describe('eBay BulkOffer.'),
+        bulkOffer: looseObject({}).describe(
+          'eBay BulkOffer, such as {"requests": [{"offerId": "123"}]}.',
+        ),
       }),
     },
     async function bulkPublishOffer({ bulkOffer }) {
@@ -103,7 +105,7 @@ export function registerOfferTools(
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         ebayOfferDetailsWithKeys: looseObject({}).describe(
-          'eBay EbayOfferDetailsWithKeys.',
+          'eBay EbayOfferDetailsWithKeys. Required: sku, marketplaceId. Publishing also needs categoryId, listingDescription, listingDuration, listingPolicies, merchantLocationKey and pricingSummary.price. Such as {"sku": "SHOE-1", "marketplaceId": "EBAY_US", "format": "FIXED_PRICE"}.',
         ),
       }),
     },
@@ -161,7 +163,7 @@ export function registerOfferTools(
             'This path parameter specifies the unique identifier of the offer being updated.',
           ),
         ebayOfferDetailsWithId: looseObject({}).describe(
-          'eBay EbayOfferDetailsWithId.',
+          'eBay EbayOfferDetailsWithId. Replaces the whole offer, so send every current field, even unchanged ones. Such as {"categoryId": "15709", "availableQuantity": 5, "pricingSummary": {"price": {"currency": "USD", "value": "19.99"}}}.',
         ),
       }),
     },
@@ -215,7 +217,9 @@ export function registerOfferTools(
       inputSchema: object({
         offerKeysWithId: looseObject({})
           .optional()
-          .describe('eBay OfferKeysWithId.'),
+          .describe(
+            'eBay OfferKeysWithId, such as {"offers": [{"offerId": "123"}]}.',
+          ),
       }),
     },
     async function getListingFees({ offerKeysWithId }) {
@@ -263,7 +267,7 @@ export function registerOfferTools(
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         publishByInventoryItemGroupRequest: looseObject({}).describe(
-          'eBay PublishByInventoryItemGroupRequest.',
+          'eBay PublishByInventoryItemGroupRequest, such as {"inventoryItemGroupKey": "TEE", "marketplaceId": "EBAY_US"}.',
         ),
       }),
     },
@@ -314,7 +318,7 @@ export function registerOfferTools(
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         withdrawByInventoryItemGroupRequest: looseObject({}).describe(
-          'eBay WithdrawByInventoryItemGroupRequest.',
+          'eBay WithdrawByInventoryItemGroupRequest, such as {"inventoryItemGroupKey": "TEE", "marketplaceId": "EBAY_US"}.',
         ),
       }),
     },

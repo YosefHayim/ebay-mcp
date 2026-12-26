@@ -18,7 +18,9 @@ export function registerPackageTools(
       inputSchema: object({
         cancelPackagesRequest: looseObject({})
           .optional()
-          .describe('eBay CancelPackagesRequest.'),
+          .describe(
+            'eBay CancelPackagesRequest. Required: requests with packageIds. Such as {"requests": {"packageIds": ["<package ID>"]}}.',
+          ),
       }),
     },
     async function bulkCancelPackages({ cancelPackagesRequest }) {
@@ -42,7 +44,9 @@ export function registerPackageTools(
       inputSchema: object({
         confirmPackagesRequest: looseObject({})
           .optional()
-          .describe('eBay ConfirmPackagesRequest.'),
+          .describe(
+            'eBay ConfirmPackagesRequest. Required: requests with packageIds. Such as {"requests": {"packageIds": ["<package ID>"]}}.',
+          ),
       }),
     },
     async function bulkConfirmPackages({ confirmPackagesRequest }) {
@@ -66,7 +70,9 @@ export function registerPackageTools(
       inputSchema: object({
         deletePackagesRequest: looseObject({})
           .optional()
-          .describe('eBay DeletePackagesRequest.'),
+          .describe(
+            'eBay DeletePackagesRequest. Required: requests with packageIds (cancelled packages without tracking numbers). Such as {"requests": {"packageIds": ["<package ID>"]}}.',
+          ),
       }),
     },
     async function bulkDeletePackages({ deletePackagesRequest }) {
@@ -165,7 +171,9 @@ export function registerPackageTools(
       inputSchema: object({
         addPackageRequest: looseObject({})
           .optional()
-          .describe('eBay AddPackageRequest.'),
+          .describe(
+            'eBay AddPackageRequest. Required: packageInfo with every field shown (grams, cm); each item also needs orderLineItem, or listingId and transactionId. Such as {"packageInfo": {"consignPreferenceId": "<ID>", "shipFromAddressId": "<ID>", "shippingServiceId": "<ID>", "packageWeight": 500, "packageLength": 20, "packageWidth": 15, "packageHeight": 5, "shipToAddress": {"contact": "John Doe", "street1": "123 Example Street", "city": "<city>", "province": "TX", "postcode": "78701", "countryCode": "US"}, "items": [{"orderId": "<order ID>", "orderLineItem": "<order line item>", "postedQuantity": 1, "soldQuantity": 1, "soldDate": "2026-01-15T10:00:00.000Z", "soldPrice": {"currency": "USD", "value": "20.00"}}]}}.',
+          ),
       }),
     },
     async function createPackage({ addPackageRequest }) {

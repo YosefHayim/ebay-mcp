@@ -16,6 +16,12 @@ const offsetField = string()
     'Specifies the number of discounts to skip in the result set before returning the first discount in the paginated response.',
   );
 
+const ITEM_PRICE_MARKDOWN_DESCRIPTION =
+  'eBay ItemPriceMarkdown. Required: description, promotionImageUrl, promotionStatus (DRAFT or SCHEDULED when new). Also send name, marketplaceId, startDate and endDate. An update replaces the whole discount. The discount itself is written as {"selectedInventoryDiscounts": [{"discountBenefit": {"percentageOffItem": "20"}, "inventoryCriterion": {"inventoryCriterionType": "INVENTORY_BY_VALUE", "listingIds": ["123456789012"]}}]}.';
+
+const ITEM_PROMOTION_DESCRIPTION =
+  'eBay ItemPromotion. Required: promotionStatus (DRAFT or SCHEDULED when new); description and promotionImageUrl, except for VOLUME_DISCOUNT; couponConfiguration for CODED_COUPON. Also send name, marketplaceId, startDate, endDate and inventoryCriterion. An update replaces the whole discount. The discount itself is written as {"promotionType": "ORDER_DISCOUNT", "discountRules": [{"discountBenefit": {"percentageOffOrder": "10"}, "discountSpecification": {"minAmount": {"currency": "USD", "value": "50"}}}]}.';
+
 export function registerItemPriceMarkdownTools(
   server: McpServer,
   client: EbayClient,
@@ -30,7 +36,7 @@ export function registerItemPriceMarkdownTools(
       inputSchema: object({
         itemPriceMarkdown: looseObject({})
           .optional()
-          .describe('eBay ItemPriceMarkdown.'),
+          .describe(ITEM_PRICE_MARKDOWN_DESCRIPTION),
       }),
     },
     async function createItemPriceMarkdownPromotion({ itemPriceMarkdown }) {
@@ -88,7 +94,7 @@ export function registerItemPriceMarkdownTools(
           ),
         itemPriceMarkdown: looseObject({})
           .optional()
-          .describe('eBay ItemPriceMarkdown.'),
+          .describe(ITEM_PRICE_MARKDOWN_DESCRIPTION),
       }),
     },
     async function updateItemPriceMarkdownPromotion({
@@ -149,7 +155,7 @@ export function registerItemPromotionTools(
       inputSchema: object({
         itemPromotion: looseObject({})
           .optional()
-          .describe('eBay ItemPromotion.'),
+          .describe(ITEM_PROMOTION_DESCRIPTION),
       }),
     },
     async function createItemPromotion({ itemPromotion }) {
@@ -207,7 +213,7 @@ export function registerItemPromotionTools(
           ),
         itemPromotion: looseObject({})
           .optional()
-          .describe('eBay ItemPromotion.'),
+          .describe(ITEM_PROMOTION_DESCRIPTION),
       }),
     },
     async function updateItemPromotion({ promotionId, itemPromotion }) {

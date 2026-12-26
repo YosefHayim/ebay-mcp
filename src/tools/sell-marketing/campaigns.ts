@@ -22,7 +22,7 @@ export function registerCampaignTools(
             'This path parameter specifies the unique eBay-assigned identifier of the ad campaign being cloned.',
           ),
         cloneCampaignRequest: looseObject({}).describe(
-          'eBay CloneCampaignRequest.',
+          'eBay CloneCampaignRequest, such as {"campaignName": "Summer copy", "startDate": "2027-01-15T00:00:00Z", "fundingStrategy": {"fundingModel": "COST_PER_SALE", "bidPercentage": "5.0"}}.',
         ),
       }),
     },
@@ -139,7 +139,7 @@ export function registerCampaignTools(
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         createCampaignRequest: looseObject({}).describe(
-          'eBay CreateCampaignRequest.',
+          'eBay CreateCampaignRequest. Cost Per Click needs budget; offsite needs channels ["OFF_SITE"]; Smart Targeting needs campaignTargetingType "SMART" and fundingStrategy.bidPreferences. Such as {"campaignName": "Shoes", "marketplaceId": "EBAY_US", "startDate": "2027-01-15T00:00:00Z", "fundingStrategy": {"fundingModel": "COST_PER_SALE", "bidPercentage": "5.0"}}.',
         ),
       }),
     },
@@ -420,7 +420,7 @@ export function registerCampaignTools(
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         suggestMaxCpcRequest: looseObject({}).describe(
-          'eBay SuggestMaxCpcRequest.',
+          'eBay SuggestMaxCpcRequest, such as {"marketplaceId": "EBAY_US", "listingIds": ["123456789012"]}.',
         ),
       }),
     },
@@ -449,7 +449,7 @@ export function registerCampaignTools(
             'This path parameter specifies the unique eBay-assigned identifier of the ad campaign for which the ad rate strategy is being updated.',
           ),
         updateAdrateStrategyRequest: looseObject({}).describe(
-          'eBay UpdateAdrateStrategyRequest.',
+          'eBay UpdateAdrateStrategyRequest. Leave out bidPercentage for DYNAMIC. Such as {"adRateStrategy": "FIXED", "bidPercentage": "5.0"}.',
         ),
       }),
     },
@@ -481,7 +481,7 @@ export function registerCampaignTools(
             'This path parameter specifies the unique eBay-assigned identifier of the ad campaign for which the keyword bidding strategy is being updated.',
           ),
         updateBiddingStrategyRequest: looseObject({}).describe(
-          'eBay UpdateBiddingStrategyRequest.',
+          'eBay UpdateBiddingStrategyRequest, such as {"biddingStrategy": "FIXED"}. For Smart Targeting, bidPreferences sets the maximum cost per click.',
         ),
       }),
     },
@@ -513,7 +513,7 @@ export function registerCampaignTools(
             'This path parameter specifies the unique eBay-assigned identifier of the ad campaign for which the budget is being updated.',
           ),
         updateCampaignBudgetRequest: looseObject({}).describe(
-          'eBay UpdateCampaignBudgetRequest.',
+          'eBay UpdateCampaignBudgetRequest, such as {"daily": {"amount": {"currency": "USD", "value": "50.00"}}}.',
         ),
       }),
     },
@@ -545,7 +545,7 @@ export function registerCampaignTools(
             'This path parameter specifies the unique eBay-assigned identifier of the ad campaign being updated.',
           ),
         updateCampaignIdentificationRequest: looseObject({}).describe(
-          'eBay UpdateCampaignIdentificationRequest.',
+          'eBay UpdateCampaignIdentificationRequest. Required: campaignName, startDate (the actual one if running or paused). Leaving out endDate removes it. Such as {"campaignName": "Shoes", "startDate": "2027-01-15T00:00:00Z"}.',
         ),
       }),
     },

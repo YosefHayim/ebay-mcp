@@ -47,7 +47,7 @@ export function registerShippingFulfillmentTools(
             'This path parameter is used to specify the unique identifier of the order associated with the shipping fulfillment being created.',
           ),
         shippingFulfillmentDetails: looseObject({}).describe(
-          'eBay ShippingFulfillmentDetails.',
+          'eBay ShippingFulfillmentDetails. Send shippingCarrierCode and trackingNumber together. Such as {"lineItems": [{"lineItemId": "<id>", "quantity": 1}], "shippingCarrierCode": "USPS", "trackingNumber": "<number>"}.',
         ),
       }),
     },

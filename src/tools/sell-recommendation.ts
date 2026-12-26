@@ -35,7 +35,9 @@ export function registerSellRecommendationTools(
           ),
         findListingRecommendationRequest: looseObject({})
           .optional()
-          .describe('eBay FindListingRecommendationRequest.'),
+          .describe(
+            'eBay FindListingRecommendationRequest, such as {"listingIds": ["<listing ID>"]}.',
+          ),
       }),
     },
     async function findListingRecommendations({

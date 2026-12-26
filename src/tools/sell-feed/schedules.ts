@@ -51,7 +51,7 @@ export function registerScheduleTools(
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         createUserScheduleRequest: looseObject({}).describe(
-          'eBay CreateUserScheduleRequest.',
+          'eBay CreateUserScheduleRequest. Required: feedType, scheduleTemplateId, plus what the template requires (see ebay_get_schedule_template). Such as {"feedType": "LMS_ORDER_REPORT", "scheduleTemplateId": "<template ID>"}.',
         ),
       }),
     },
@@ -109,7 +109,7 @@ export function registerScheduleTools(
             'This path parameter is the unique identifier of the schedule being updated.',
           ),
         updateUserScheduleRequest: looseObject({}).describe(
-          'eBay UpdateUserScheduleRequest.',
+          'eBay UpdateUserScheduleRequest. Include every field the schedule template requires (see ebay_get_schedule_template). Such as {"scheduleName": "Daily orders", "preferredTriggerHour": "11Z"}.',
         ),
       }),
     },

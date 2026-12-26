@@ -51,7 +51,7 @@ export function registerInventoryItemGroupTools(
             'This path parameter specifies the unique identifier of the inventory item group being created or updated.',
           ),
         inventoryItemGroup: looseObject({}).describe(
-          'eBay InventoryItemGroup.',
+          'eBay InventoryItemGroup. Required: variantSKUs. Publishing also needs title, description and variesBy.specifications. An update replaces the whole group. Such as {"title": "T-shirt", "variantSKUs": ["TEE-S", "TEE-M"], "variesBy": {"specifications": [{"name": "Size", "values": ["S", "M"]}]}}.',
         ),
       }),
     },

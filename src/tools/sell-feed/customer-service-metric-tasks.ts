@@ -69,7 +69,7 @@ export function registerCustomerServiceMetricTaskTools(
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         createServiceMetricsTaskRequest: looseObject({}).describe(
-          'eBay CreateServiceMetricsTaskRequest.',
+          'eBay CreateServiceMetricsTaskRequest. Required: feedType, filterCriteria with evaluationMarketplaceId and customerServiceMetricType (ITEM_NOT_AS_DESCRIBED or ITEM_NOT_RECEIVED). Such as {"feedType": "CUSTOMER_SERVICE_METRICS_REPORT", "schemaVersion": "1.0", "filterCriteria": {"evaluationMarketplaceId": "EBAY_US", "customerServiceMetricType": "ITEM_NOT_RECEIVED"}}.',
         ),
       }),
     },

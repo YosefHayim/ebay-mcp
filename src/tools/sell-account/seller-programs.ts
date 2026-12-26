@@ -4,6 +4,9 @@ import type { EbayClient } from '../../ebay/client.js';
 import { createToolReply } from '../tool-reply.js';
 import { ACCOUNT_API_PATH } from './request-parts.js';
 
+const PROGRAM_DESCRIPTION =
+  'eBay Program, such as {"programType": "SELLING_POLICY_MANAGEMENT"}.';
+
 export function registerPaymentsProgramTools(
   server: McpServer,
   client: EbayClient,
@@ -132,7 +135,7 @@ export function registerProgramTools(
         'This method opts the seller in to an eBay seller program. Refer to the Account API overview for information about available eBay seller programs.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
-        program: looseObject({}).describe('eBay Program.'),
+        program: looseObject({}).describe(PROGRAM_DESCRIPTION),
       }),
     },
     async function optInToProgram({ program }) {
@@ -154,7 +157,7 @@ export function registerProgramTools(
         'This method opts the seller out of a seller program in which they are currently opted in to.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
-        program: looseObject({}).describe('eBay Program.'),
+        program: looseObject({}).describe(PROGRAM_DESCRIPTION),
       }),
     },
     async function optOutOfProgram({ program }) {

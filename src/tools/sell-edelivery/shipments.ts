@@ -67,7 +67,9 @@ export function registerComplaintTools(
       inputSchema: object({
         addComplaintRequest: looseObject({})
           .optional()
-          .describe('eBay AddComplaintRequest.'),
+          .describe(
+            'eBay AddComplaintRequest. Required: complaintRequest with complaintDate, complaintReason, complaintType; a lost package also needs affectedPackages. Such as {"complaintRequest": {"complaintDate": "2026-01-15T10:00:00.000Z", "complaintReason": "Package not picked up", "complaintType": "ABNORMAL_PICKUP_COMPLAINT"}}.',
+          ),
       }),
     },
     async function createComplaint({ addComplaintRequest }) {
