@@ -377,12 +377,12 @@ describe('eBay MCP server', () => {
       callName: 'RelistItem',
       sentXml: CHANGED_MUG_ITEM,
     },
-  ])('$toolName calls $callName for the chosen listing format', async ({
+  ])('$toolName calls $callName for the chosen listing format', async function sendsChosenFormat({
     toolName,
     toolArguments,
     callName,
     sentXml,
-  }) => {
+  }) {
     const calls = stubTradingFetch(
       `<${callName}Response xmlns="urn:ebay:apis:eBLBaseComponents"><Ack>Success</Ack></${callName}Response>`,
     );
@@ -396,6 +396,74 @@ describe('eBay MCP server', () => {
     const [, tradingCall] = calls;
     expect(tradingCall?.headers.get('X-EBAY-API-CALL-NAME')).toBe(callName);
     expect(await tradingCall?.text()).toContain(sentXml);
+  });
+
+  test.each([
+    { toolName: 'ebay_verify_listing', callName: 'VerifyAddItem' },
+    { toolName: 'ebay_create_listing', callName: 'AddItem' },
+  ])('$toolName keeps an auction an auction when the listing names another type', async function keepsAuction({
+    toolName,
+    callName,
+  }) {
+    const calls = stubTradingFetch(
+      `<${callName}Response xmlns="urn:ebay:apis:eBLBaseComponents"><Ack>Success</Ack></${callName}Response>`,
+    );
+    const connection = await connectToEbayServer();
+
+    await connection.sendMcpRequest('tools/call', {
+      name: toolName,
+      arguments: {
+        format: 'AUCTION',
+        listing: { ListingType: 'FixedPriceItem' },
+      },
+    });
+
+    const [, tradingCall] = calls;
+    expect(await tradingCall?.text()).toContain(
+      '<Item><ListingType>Chinese</ListingType></Item>',
+    );
+  });
+
+  test.each([
+    {
+      toolName: 'ebay_revise_listing',
+      format: 'FIXED_PRICE',
+      callName: 'ReviseFixedPriceItem',
+    },
+    {
+      toolName: 'ebay_revise_listing',
+      format: 'AUCTION',
+      callName: 'ReviseItem',
+    },
+    {
+      toolName: 'ebay_relist_item',
+      format: 'FIXED_PRICE',
+      callName: 'RelistFixedPriceItem',
+    },
+    {
+      toolName: 'ebay_relist_item',
+      format: 'AUCTION',
+      callName: 'RelistItem',
+    },
+  ])('$toolName changes the chosen $format item, not one named inside the listing', async function changesChosenItem({
+    toolName,
+    format,
+    callName,
+  }) {
+    const calls = stubTradingFetch(
+      `<${callName}Response xmlns="urn:ebay:apis:eBLBaseComponents"><Ack>Success</Ack></${callName}Response>`,
+    );
+    const connection = await connectToEbayServer();
+
+    await connection.sendMcpRequest('tools/call', {
+      name: toolName,
+      arguments: { format, itemId: '110', listing: { ItemID: '999' } },
+    });
+
+    const [, tradingCall] = calls;
+    expect(await tradingCall?.text()).toContain(
+      '<Item><ItemID>110</ItemID></Item>',
+    );
   });
 
   test('sends the counter offer price with its currency', async () => {
