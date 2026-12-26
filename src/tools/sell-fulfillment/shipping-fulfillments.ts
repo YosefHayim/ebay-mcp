@@ -65,6 +65,36 @@ export function registerShippingFulfillmentTools(
     },
   );
 
+  /** @see https://developer.ebay.com/api-docs/sell/fulfillment/resources/shipping_fulfillment/methods/createAdditionalShippingFulfillment */
+  server.registerTool(
+    'ebay_create_additional_shipping_fulfillment',
+    {
+      description:
+        'Adds one more package, with its own tracking number, to an order that already has a shipping fulfillment. The existing packages stay as they are, and the buyer sees the new tracking.',
+      annotations: { readOnlyHint: false, destructiveHint: true },
+      inputSchema: object({
+        orderId: string()
+          .min(1)
+          .describe('The eBay order ID, from ebay_get_orders.'),
+        shippingTrackingDetails: looseObject({}).describe(
+          'eBay ShippingTrackingDetails: trackingNumber, shippingCarrierCode, lineItems (a list with lineItemId and quantity), and shippedDate, which is now when left out.',
+        ),
+      }),
+    },
+    async function createAdditionalShippingFulfillment({
+      orderId,
+      shippingTrackingDetails,
+    }) {
+      const ebayReply = await client.sendRequest({
+        method: 'POST',
+        path: `${FULFILLMENT_API_PATH}/order/${encodeURIComponent(orderId)}/shipping_fulfillment/create_additional`,
+        tokenKind: 'user',
+        document: shippingTrackingDetails,
+      });
+      return createToolReply(ebayReply);
+    },
+  );
+
   /** @see https://developer.ebay.com/api-docs/sell/fulfillment/resources/shipping_fulfillment/methods/getShippingFulfillment */
   server.registerTool(
     'ebay_get_shipping_fulfillment',

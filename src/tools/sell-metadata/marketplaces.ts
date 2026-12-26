@@ -20,6 +20,25 @@ export function registerMarketplaceTools(
   server: McpServer,
   client: EbayClient,
 ): void {
+  /** @see https://developer.ebay.com/api-docs/sell/metadata/resources/marketplace/methods/getMinimumListingPricePolicies */
+  server.registerTool(
+    'ebay_get_minimum_listing_price_policies',
+    {
+      description:
+        'Returns the lowest prices a marketplace allows: the auction start price, the fixed price, and how far Buy It Now must be above the auction start price.',
+      annotations: { readOnlyHint: true },
+      inputSchema: object({ marketplaceId: marketplaceIdField }),
+    },
+    async function getMinimumListingPricePolicies({ marketplaceId }) {
+      const ebayReply = await client.sendRequest({
+        method: 'GET',
+        path: `${METADATA_API_PATH}/marketplace/${encodeURIComponent(marketplaceId)}/get_minimum_listing_price_policies`,
+        tokenKind: 'application',
+      });
+      return createToolReply(ebayReply);
+    },
+  );
+
   /** @see https://developer.ebay.com/api-docs/sell/metadata/resources/marketplace/methods/getAutomotivePartsCompatibilityPolicies */
   server.registerTool(
     'ebay_get_automotive_parts_compatibility_policies',
