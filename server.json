@@ -2,17 +2,17 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.YosefHayim/ebay-mcp",
   "title": "eBay Seller Tools",
-  "description": "Local MCP server for the eBay REST and Trading APIs, using your own keys.",
+  "description": "Local eBay MCP server: REST, GraphQL, Trading, Post-Order and Merchandising APIs. Your keys.",
   "repository": {
     "url": "https://github.com/YosefHayim/ebay-mcp",
     "source": "github"
   },
-  "version": "3.0.0",
+  "version": "4.6.0",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "ebay-mcp",
-      "version": "3.0.0",
+      "version": "4.6.0",
       "transport": {
         "type": "stdio"
       },
