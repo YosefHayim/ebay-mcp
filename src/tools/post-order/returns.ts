@@ -4,6 +4,7 @@ import { boolean, enum as choice, int, looseObject, object, string } from 'zod';
 import type { EbayClient } from '../../ebay/client.js';
 import { createToolReply } from '../tool-reply.js';
 import { POST_ORDER_API_PATH } from './api-path.js';
+import { transactionIdField, offsetField } from './search-fields.js';
 
 const RETURN_ID_DESCRIPTION = 'The id of the return.';
 
@@ -21,7 +22,7 @@ export function registerPostOrderReturnTools(
     'ebay_create_return_request',
     {
       description:
-        'Opens a return request as the buyer. The seller is told; ask the user first. Uses the Post-Order call createReturnRequest.',
+        'Opens a return request as the buyer. The seller is told; ask the user first.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         returnRequest: looseObject({})
@@ -58,8 +59,7 @@ export function registerPostOrderReturnTools(
   server.registerTool(
     'ebay_get_return',
     {
-      description:
-        'Gets one return with its status and history. Uses the Post-Order call getReturn.',
+      description: 'Returns one return with its status and history.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         returnId: string().min(1).describe(RETURN_ID_DESCRIPTION),
@@ -85,7 +85,7 @@ export function registerPostOrderReturnTools(
     'ebay_search_returns',
     {
       description:
-        'Searches returns by order, listing, state, date or who started them. Uses the Post-Order call searchReturns.',
+        'Searches returns by order, listing, state, date or who started them.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         returnId: string()
@@ -93,9 +93,7 @@ export function registerPostOrderReturnTools(
           .describe('Return only this return; other filters are ignored.'),
         orderId: string().optional().describe('Only returns on this order.'),
         itemId: string().optional().describe('Only returns on this listing.'),
-        transactionId: string()
-          .optional()
-          .describe('Only this line item. Needs itemId too.'),
+        transactionId: transactionIdField,
         returnState: choice([
           'RETURN_STARTED',
           'ITEM_SHIPPED',
@@ -129,14 +127,14 @@ export function registerPostOrderReturnTools(
         sort: string()
           .optional()
           .describe(
-            'ACTUAL_AMOUNT, BUYER_LOGIN_NAME, ESTIMATED_AMOUNT, FILING_DATE, REASON, REFUND_DUE_DATE, RETURN_ID or STATUS, with - in front for descending.',
+            'ACTUAL_AMOUNT, BUYER_LOGIN_NAME, ESTIMATED_AMOUNT, FILING_DATE, REASON, REFUND_DUE_DATE, RETURN_ID or STATUS. A - in front means descending.',
           ),
         limit: int()
           .min(1)
           .max(200)
           .optional()
           .describe('Results per page, up to 200. eBay uses 25 when left out.'),
-        offset: int().min(0).optional().describe('How many results to skip.'),
+        offset: offsetField,
       }),
     },
     async function searchReturns({

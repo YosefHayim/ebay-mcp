@@ -6,6 +6,13 @@ import { createToolReply } from '../tool-reply.js';
 import { BUY_GUEST_ORDER_SCOPE } from '../../ebay/oauth-scopes.js';
 
 const ORDER_API_PATH = '/buy/order/v2';
+
+const checkoutSessionIdField = string()
+  .min(1)
+  .describe(
+    'The checkout session ID, from ebay_initiate_guest_checkout_session.',
+  );
+
 const COUPON_REQUEST_DESCRIPTION =
   'eBay CouponRequest. Required: redemptionCode. Such as {"redemptionCode": "SAVE10"}.';
 
@@ -18,14 +25,12 @@ export function registerBuyOrderTools(
     'ebay_initiate_guest_checkout_session',
     {
       description:
-        'This method creates an eBay guest checkout session, the first step of a guest purchase. The session is not an order and nothing is bought by this call: the buyer pays later in the Checkout with eBay widget.',
+        'Starts a guest checkout, the first step of a guest purchase. Nothing is bought: the buyer pays later in the Checkout with eBay widget.',
       annotations: { readOnlyHint: false, destructiveHint: false },
       inputSchema: object({
-        createGuestCheckoutSessionRequestV2: looseObject({})
-          .optional()
-          .describe(
-            'eBay CreateGuestCheckoutSessionRequestV2, such as {"contactEmail": "jane@example.com", "lineItemInputs": [{"itemId": "v1|<item number>|0", "quantity": 1}], "shippingAddress": {"recipient": {"firstName": "Jane", "lastName": "Doe"}, "addressLine1": "123 Example Street", "city": "Austin", "stateOrProvince": "TX", "postalCode": "78701", "country": "US"}}.',
-          ),
+        createGuestCheckoutSessionRequestV2: looseObject({}).describe(
+          'eBay CreateGuestCheckoutSessionRequestV2, such as {"contactEmail": "jane@example.com", "lineItemInputs": [{"itemId": "v1|<item number>|0", "quantity": 1}], "shippingAddress": {"recipient": {"firstName": "Jane", "lastName": "Doe"}, "addressLine1": "123 Example Street", "city": "Austin", "stateOrProvince": "TX", "postalCode": "78701", "country": "US"}}.',
+        ),
       }),
     },
     async function initiateGuestCheckoutSession({
@@ -48,15 +53,10 @@ export function registerBuyOrderTools(
   server.registerTool(
     'ebay_get_guest_checkout_session',
     {
-      description:
-        'This method returns the details of the specified guest checkout session.',
+      description: 'Returns one guest checkout session.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
-        checkoutSessionId: string()
-          .min(1)
-          .describe(
-            'This path parameter specifies the unique eBay-assigned session identifier for a specific eBay marketplace.',
-          ),
+        checkoutSessionId: checkoutSessionIdField,
       }),
     },
     async function getGuestCheckoutSession({ checkoutSessionId }) {
@@ -77,17 +77,11 @@ export function registerBuyOrderTools(
     'ebay_apply_guest_coupon',
     {
       description:
-        'This method adds a coupon to an eBay guest checkout session and applies it to all the eligible items in the order.',
+        'Adds a coupon to a guest checkout session for all eligible items.',
       annotations: { readOnlyHint: false, destructiveHint: false },
       inputSchema: object({
-        checkoutSessionId: string()
-          .min(1)
-          .describe(
-            'This path parameter specifies the unique eBay-assigned session identifier for a specific eBay marketplace.',
-          ),
-        couponRequest: looseObject({})
-          .optional()
-          .describe(COUPON_REQUEST_DESCRIPTION),
+        checkoutSessionId: checkoutSessionIdField,
+        couponRequest: looseObject({}).describe(COUPON_REQUEST_DESCRIPTION),
       }),
     },
     async function applyGuestCoupon({ checkoutSessionId, couponRequest }) {
@@ -108,18 +102,11 @@ export function registerBuyOrderTools(
   server.registerTool(
     'ebay_remove_guest_coupon',
     {
-      description:
-        'This method removes a coupon from an eBay guest checkout session.',
+      description: 'Removes a coupon from a guest checkout session.',
       annotations: { readOnlyHint: false, destructiveHint: false },
       inputSchema: object({
-        checkoutSessionId: string()
-          .min(1)
-          .describe(
-            'This path parameter specifies the unique eBay-assigned session identifier for a specific eBay marketplace.',
-          ),
-        couponRequest: looseObject({})
-          .optional()
-          .describe(COUPON_REQUEST_DESCRIPTION),
+        checkoutSessionId: checkoutSessionIdField,
+        couponRequest: looseObject({}).describe(COUPON_REQUEST_DESCRIPTION),
       }),
     },
     async function removeGuestCoupon({ checkoutSessionId, couponRequest }) {
@@ -141,19 +128,13 @@ export function registerBuyOrderTools(
     'ebay_update_guest_quantity',
     {
       description:
-        'This method changes the quantity of the specified line item in an eBay guest checkout session.',
+        'Changes the quantity of one line item in a guest checkout session.',
       annotations: { readOnlyHint: false, destructiveHint: false },
       inputSchema: object({
-        checkoutSessionId: string()
-          .min(1)
-          .describe(
-            'This path parameter specifies the unique eBay-assigned session identifier for a specific eBay marketplace.',
-          ),
-        updateQuantity: looseObject({})
-          .optional()
-          .describe(
-            'eBay UpdateQuantity, such as {"lineItemId": "<line item ID>", "quantity": 2}.',
-          ),
+        checkoutSessionId: checkoutSessionIdField,
+        updateQuantity: looseObject({}).describe(
+          'eBay UpdateQuantity, such as {"lineItemId": "<line item ID>", "quantity": 2}.',
+        ),
       }),
     },
     async function updateGuestQuantity({ checkoutSessionId, updateQuantity }) {
@@ -175,19 +156,13 @@ export function registerBuyOrderTools(
     'ebay_update_guest_shipping_address',
     {
       description:
-        'This method changes the shipping address for the order in an eBay guest checkout session.',
+        'Changes the shipping address of the order in a guest checkout session.',
       annotations: { readOnlyHint: false, destructiveHint: false },
       inputSchema: object({
-        checkoutSessionId: string()
-          .min(1)
-          .describe(
-            'This path parameter specifies the unique eBay-assigned session identifier for a specific eBay marketplace.',
-          ),
-        shippingAddress: looseObject({})
-          .optional()
-          .describe(
-            'eBay ShippingAddressImpl, such as {"recipient": {"firstName": "Jane", "lastName": "Doe"}, "addressLine1": "123 Example Street", "city": "Austin", "stateOrProvince": "TX", "postalCode": "78701", "country": "US"}.',
-          ),
+        checkoutSessionId: checkoutSessionIdField,
+        shippingAddress: looseObject({}).describe(
+          'eBay ShippingAddressImpl, such as {"recipient": {"firstName": "Jane", "lastName": "Doe"}, "addressLine1": "123 Example Street", "city": "Austin", "stateOrProvince": "TX", "postalCode": "78701", "country": "US"}.',
+        ),
       }),
     },
     async function updateGuestShippingAddress({
@@ -212,19 +187,13 @@ export function registerBuyOrderTools(
     'ebay_update_guest_shipping_option',
     {
       description:
-        'This method changes the shipping method for the specified line item in an eBay guest checkout session.',
+        'Changes the shipping method of one line item in a guest checkout session.',
       annotations: { readOnlyHint: false, destructiveHint: false },
       inputSchema: object({
-        checkoutSessionId: string()
-          .min(1)
-          .describe(
-            'This path parameter specifies the unique eBay-assigned session identifier for a specific eBay marketplace.',
-          ),
-        updateShippingOption: looseObject({})
-          .optional()
-          .describe(
-            'eBay UpdateShippingOption, such as {"lineItemId": "<line item ID>", "shippingOptionId": "<shipping option ID>"}.',
-          ),
+        checkoutSessionId: checkoutSessionIdField,
+        updateShippingOption: looseObject({}).describe(
+          'eBay UpdateShippingOption, such as {"lineItemId": "<line item ID>", "shippingOptionId": "<shipping option ID>"}.',
+        ),
       }),
     },
     async function updateGuestShippingOption({
@@ -249,13 +218,13 @@ export function registerBuyOrderTools(
     'ebay_get_guest_purchase_order',
     {
       description:
-        'This method retrieves the details about a specific guest purchase order. It needs the purchase order ID from a finished guest purchase, not a checkout session ID.',
+        'Returns one guest purchase order. It needs the purchase order ID of a finished guest purchase, not a checkout session ID.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         purchaseOrderId: string()
           .min(1)
           .describe(
-            'This path parameter specifies the unique identifier of a purchase order made by a guest buyer, for which details are to be retrieved.',
+            "The ID of the guest buyer's purchase order, not the checkout session ID.",
           ),
       }),
     },

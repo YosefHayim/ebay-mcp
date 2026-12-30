@@ -12,14 +12,12 @@ function registerRateTableTools(server: McpServer, client: EbayClient): void {
     'ebay_get_rate_table',
     {
       description:
-        'This method retrieves an existing rate table identified by the rate_table_id path parameter.',
+        'Returns the details of one shipping rate table, including its rates.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         rateTableId: string()
           .min(1)
-          .describe(
-            'This path parameter is the unique identifier for the shipping rate table to retrieve.',
-          ),
+          .describe('The rate table ID, from ebay_get_rate_tables.'),
       }),
     },
     async function getRateTable({ rateTableId }) {
@@ -37,19 +35,17 @@ function registerRateTableTools(server: McpServer, client: EbayClient): void {
     'ebay_update_shipping_cost',
     {
       description:
-        'This method allows sellers to update shippingCost and/or additionalCost information for an existing shipping rate table identified by the rate_table_id path parameter.',
+        'Changes shippingCost or additionalCost of rates in an existing shipping rate table on the live account.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         rateTableId: string()
           .min(1)
           .describe(
-            'This path parameter is the unique identifier for the shipping rate table for which shipping costs will be updated.',
+            'ID of the rate table to change, from ebay_get_rate_tables.',
           ),
-        rateTableUpdate: looseObject({})
-          .optional()
-          .describe(
-            'eBay RateTableUpdate, such as {"rates": [{"rateId": "<rateId from the rate table>", "shippingCost": {"currency": "USD", "value": "5.00"}}]}.',
-          ),
+        rateTableUpdate: looseObject({}).describe(
+          'eBay RateTableUpdate, such as {"rates": [{"rateId": "<rateId from the rate table>", "shippingCost": {"currency": "USD", "value": "5.00"}}]}.',
+        ),
       }),
     },
     async function updateShippingCost({ rateTableId, rateTableUpdate }) {
@@ -95,11 +91,9 @@ function registerPayoutSettingsTools(
         'Sets how payouts are split between a bank account and a Payoneer account. The percentages must add up to 100. Get the instrumentId of each from ebay_get_payout_settings. Only for mainland China sellers.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
-        updatePayoutPercentageRequest: looseObject({})
-          .optional()
-          .describe(
-            'eBay UpdatePayoutPercentageRequest. Percentages must add up to 100. Such as {"payoutInstruments": [{"instrumentId": "<id 1>", "payoutPercentage": "70"}, {"instrumentId": "<id 2>", "payoutPercentage": "30"}]}.',
-          ),
+        updatePayoutPercentageRequest: looseObject({}).describe(
+          'eBay UpdatePayoutPercentageRequest. Percentages must add up to 100. Such as {"payoutInstruments": [{"instrumentId": "<id 1>", "payoutPercentage": "70"}, {"instrumentId": "<id 2>", "payoutPercentage": "30"}]}.',
+        ),
       }),
     },
     async function updatePayoutPercentage({ updatePayoutPercentageRequest }) {
@@ -123,14 +117,12 @@ function registerCombinedShippingRulesTools(
     'ebay_create_calculated_shipping_rules',
     {
       description:
-        'This method creates or registers calculated shipping rules that determine combined shipping costs based on weight, item count, or cost parameters for an authenticated seller.',
+        'Creates combined shipping rules on the live account for calculated shipping listings, based on weight, item count or cost.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
-        createCalculatedShippingRulesRequest: looseObject({})
-          .optional()
-          .describe(
-            'eBay CreateCalculatedShippingRulesRequest, such as {"calculatedHandlingRule": {"orderHandlingAmount": {"currency": "USD", "value": "2.00"}}}.',
-          ),
+        createCalculatedShippingRulesRequest: looseObject({}).describe(
+          'eBay CreateCalculatedShippingRulesRequest, such as {"calculatedHandlingRule": {"orderHandlingAmount": {"currency": "USD", "value": "2.00"}}}.',
+        ),
       }),
     },
     async function createCalculatedShippingRules({
@@ -151,14 +143,12 @@ function registerCombinedShippingRulesTools(
     'ebay_create_flat_shipping_rules',
     {
       description:
-        'This method is used to create fixed-rate (flat) shipping rules that apply standard combined shipping costs for a seller’s listings.',
+        'Creates flat-rate combined shipping rules on the live account.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
-        createFlatShippingRulesRequest: looseObject({})
-          .optional()
-          .describe(
-            'eBay CreateFlatShippingRulesRequest, such as {"flatShippingRule": {"combinedShippingRules": [{"combinedShippingRuleName": "Extra items", "eachAdditionalAmount": {"currency": "USD", "value": "1.00"}}]}}.',
-          ),
+        createFlatShippingRulesRequest: looseObject({}).describe(
+          'eBay CreateFlatShippingRulesRequest, such as {"flatShippingRule": {"combinedShippingRules": [{"combinedShippingRuleName": "Extra items", "eachAdditionalAmount": {"currency": "USD", "value": "1.00"}}]}}.',
+        ),
       }),
     },
     async function createFlatShippingRules({ createFlatShippingRulesRequest }) {
@@ -177,14 +167,12 @@ function registerCombinedShippingRulesTools(
     'ebay_create_promotional_shipping_rule',
     {
       description:
-        'This method defines promotional shipping rules such as discounts or free-shipping thresholds, configurable by marketplace for the seller.',
+        'Creates a promotional shipping rule on the live account, such as a discount or free shipping above a threshold.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
-        createPromotionalShippingRuleRequest: looseObject({})
-          .optional()
-          .describe(
-            'eBay CreatePromotionalShippingRuleRequest, such as {"promotionalShippingRule": {"itemCount": 3, "shippingCost": {"currency": "USD", "value": "5.00"}}}.',
-          ),
+        createPromotionalShippingRuleRequest: looseObject({}).describe(
+          'eBay CreatePromotionalShippingRuleRequest, such as {"promotionalShippingRule": {"itemCount": 3, "shippingCost": {"currency": "USD", "value": "5.00"}}}.',
+        ),
       }),
     },
     async function createPromotionalShippingRule({
@@ -205,7 +193,7 @@ function registerCombinedShippingRulesTools(
     'ebay_get_combined_shipping_rules',
     {
       description:
-        'This method retrieves all existing combined shipping rule configurations defined by the authenticated seller, including calculated, flat, and promotional types.',
+        "Returns the seller's calculated, flat and promotional combined shipping rules.",
       annotations: { readOnlyHint: true },
       inputSchema: object({}),
     },
@@ -224,14 +212,12 @@ function registerCombinedShippingRulesTools(
     'ebay_update_calculated_shipping_rules',
     {
       description:
-        'This method updates previously defined calculated shipping rules to modify discount percentages, weight offsets, or amount parameters for the seller.',
+        'Updates existing calculated combined shipping rules on the live account. Get rule IDs from ebay_get_combined_shipping_rules.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
-        updateCalculatedShippingRulesRequest: looseObject({})
-          .optional()
-          .describe(
-            'eBay UpdateCalculatedShippingRulesRequest, such as {"calculatedShippingRule": {"combinedShippingRules": [{"combinedShippingRuleId": "<id>", "eachAdditionalPercentOffShippingCost": 10}]}}.',
-          ),
+        updateCalculatedShippingRulesRequest: looseObject({}).describe(
+          'eBay UpdateCalculatedShippingRulesRequest, such as {"calculatedShippingRule": {"combinedShippingRules": [{"combinedShippingRuleId": "<id>", "eachAdditionalPercentOffShippingCost": 10}]}}.',
+        ),
       }),
     },
     async function updateCalculatedShippingRules({
@@ -252,14 +238,12 @@ function registerCombinedShippingRulesTools(
     'ebay_update_combined_payments',
     {
       description:
-        'This method configures or modifies combined payment settings that determine how unpaid orders can be merged for a single invoice within a defined duration for the seller.',
+        "Changes on the live account how long a buyer's unpaid orders can be combined into one payment.",
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
-        updateCombinedPaymentsRequest: looseObject({})
-          .optional()
-          .describe(
-            'eBay UpdateCombinedPaymentsRequest, such as {"combinedDuration": "<CombinedPaymentPeriodEnum value>"}.',
-          ),
+        updateCombinedPaymentsRequest: looseObject({}).describe(
+          'eBay UpdateCombinedPaymentsRequest, such as {"combinedDuration": "<CombinedPaymentPeriodEnum value>"}.',
+        ),
       }),
     },
     async function updateCombinedPayments({ updateCombinedPaymentsRequest }) {
@@ -277,14 +261,13 @@ function registerCombinedShippingRulesTools(
   server.registerTool(
     'ebay_update_flat_shipping_rules',
     {
-      description: 'This method updates existing shipping rules.',
+      description:
+        'Updates existing flat-rate combined shipping rules on the live account. Get rule IDs from ebay_get_combined_shipping_rules.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
-        updateFlatShippingRulesRequest: looseObject({})
-          .optional()
-          .describe(
-            'eBay UpdateFlatShippingRulesRequest, such as {"flatShippingRule": {"combinedShippingRules": [{"combinedShippingRuleId": "<id>", "eachAdditionalAmount": {"currency": "USD", "value": "1.00"}}]}}.',
-          ),
+        updateFlatShippingRulesRequest: looseObject({}).describe(
+          'eBay UpdateFlatShippingRulesRequest, such as {"flatShippingRule": {"combinedShippingRules": [{"combinedShippingRuleId": "<id>", "eachAdditionalAmount": {"currency": "USD", "value": "1.00"}}]}}.',
+        ),
       }),
     },
     async function updateFlatShippingRules({ updateFlatShippingRulesRequest }) {
@@ -303,14 +286,12 @@ function registerCombinedShippingRulesTools(
     'ebay_update_promotional_shipping_rule',
     {
       description:
-        'This method updates an existing promotional shipping rule to adjust discount thresholds, eligibility criteria, or duration for the seller.',
+        'Updates the existing promotional shipping rule on the live account, such as its discount threshold.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
-        updatePromotionalShippingRuleRequest: looseObject({})
-          .optional()
-          .describe(
-            'eBay UpdatePromotionalShippingRuleRequest, such as {"promotionalShippingRule": {"itemCount": 3, "shippingCost": {"currency": "USD", "value": "5.00"}}}.',
-          ),
+        updatePromotionalShippingRuleRequest: looseObject({}).describe(
+          'eBay UpdatePromotionalShippingRuleRequest, such as {"promotionalShippingRule": {"itemCount": 3, "shippingCost": {"currency": "USD", "value": "5.00"}}}.',
+        ),
       }),
     },
     async function updatePromotionalShippingRule({
@@ -342,7 +323,7 @@ function registerUserPreferencesTools(
         fieldgroups: string()
           .optional()
           .describe(
-            'The fieldgroups query parameter specifies the type of seller preferences to retrieve.',
+            'ALL, or a comma-joined list such as SHIPPING_CARRIER_RATE,COMBINED_PAYMENT. Also: DISPATCH_CUTOFF_TIME, OUT_OF_STOCK_CONTROL, SELLER_PROFILE, SELLER_EXCLUDE_SHIP_TO_LOCATION. Leave out for all.',
           ),
       }),
     },
@@ -362,14 +343,12 @@ function registerUserPreferencesTools(
     'ebay_set_user_preferences',
     {
       description:
-        'This method is used to modify one or more preferences for a seller on a specific marketplace.',
+        'Changes seller preferences on the live account: combined payment, same-day shipping cutoff time, Business Policies or Out-of-Stock control.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
-        setUserPreferencesRequest: looseObject({})
-          .optional()
-          .describe(
-            'eBay SetUserPreferencesRequest. Send only what changes, such as {"dispatchCutoffTimePreference": {"cutoffTime": "14:00:00.000Z"}}.',
-          ),
+        setUserPreferencesRequest: looseObject({}).describe(
+          'eBay SetUserPreferencesRequest. Send only what changes, such as {"dispatchCutoffTimePreference": {"cutoffTime": "14:00:00.000Z"}}.',
+        ),
       }),
     },
     async function setUserPreferences({ setUserPreferencesRequest }) {

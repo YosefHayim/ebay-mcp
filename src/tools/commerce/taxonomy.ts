@@ -20,7 +20,7 @@ export function registerCommerceTaxonomyTools(
     'ebay_fetch_item_aspects',
     {
       description:
-        'This method returns a complete list of aspects for all of the leaf categories that belong to an eBay marketplace.',
+        'Returns the aspects of every leaf category in a category tree as a gzipped file that can exceed 100 MB. For one category use ebay_get_item_aspects_for_category.',
       annotations: { readOnlyHint: true },
       inputSchema: object({ categoryTreeId: categoryTreeIdField }),
     },
@@ -42,9 +42,11 @@ export function registerCommerceTaxonomyTools(
         'Returns the category tree ID and version of an eBay marketplace. The other category tools need this ID first.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
-        marketplaceId: string().describe(
-          'The unique identifier of the eBay marketplace for which the category tree ID is requested.',
-        ),
+        marketplaceId: string()
+          .min(1)
+          .describe(
+            'The unique identifier of the eBay marketplace for which the category tree ID is requested.',
+          ),
       }),
     },
     async function getDefaultCategoryTreeId({ marketplaceId }) {
@@ -63,7 +65,7 @@ export function registerCommerceTaxonomyTools(
     'ebay_get_category_tree',
     {
       description:
-        'This method retrieves the complete category tree that is identified by the category_tree_id parameter.',
+        "Returns a marketplace's whole category tree, which can be very large. For one branch use ebay_get_category_subtree.",
       annotations: { readOnlyHint: true },
       inputSchema: object({ categoryTreeId: categoryTreeIdField }),
     },
@@ -81,13 +83,14 @@ export function registerCommerceTaxonomyTools(
   server.registerTool(
     'ebay_get_category_subtree',
     {
-      description:
-        'This call retrieves the details of all nodes of the category tree hierarchy (the subtree) below a specified category of a category tree.',
+      description: 'Returns one category and all categories below it.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
-        categoryId: string().describe(
-          'The unique identifier of the category at the top of the subtree being requested.',
-        ),
+        categoryId: string()
+          .min(1)
+          .describe(
+            'The unique identifier of the category at the top of the subtree being requested.',
+          ),
         categoryTreeId: categoryTreeIdField,
       }),
     },
@@ -107,13 +110,15 @@ export function registerCommerceTaxonomyTools(
     'ebay_get_category_suggestions',
     {
       description:
-        'This call returns an array of category tree leaf nodes in the specified category tree that are considered by eBay to most closely correspond to the query string q.',
+        'Suggests leaf categories for an item description, most relevant first. Does not work in the Sandbox.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         categoryTreeId: categoryTreeIdField,
-        q: string().describe(
-          'A quoted string that describes or characterizes the item being offered for sale.',
-        ),
+        q: string()
+          .min(1)
+          .describe(
+            'A quoted string that describes or characterizes the item being offered for sale.',
+          ),
       }),
     },
     async function getCategorySuggestions({ categoryTreeId, q }) {
@@ -132,12 +137,14 @@ export function registerCommerceTaxonomyTools(
     'ebay_get_item_aspects_for_category',
     {
       description:
-        'This call returns a list of aspects that are appropriate or necessary for accurately describing items in the specified leaf category.',
+        'Returns the item aspects (such as color) that a leaf category requires or recommends for a listing.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
-        categoryId: string().describe(
-          'The unique identifier of the leaf category for which aspects are being requested.',
-        ),
+        categoryId: string()
+          .min(1)
+          .describe(
+            'The unique identifier of the leaf category for which aspects are being requested.',
+          ),
         categoryTreeId: categoryTreeIdField,
       }),
     },
@@ -157,7 +164,7 @@ export function registerCommerceTaxonomyTools(
     'ebay_get_compatibility_properties',
     {
       description:
-        'This call retrieves the compatible vehicle aspects that are used to define a motor vehicle that is compatible with a motor vehicle part or accessory.',
+        'Returns the vehicle properties, such as Make, Model and Year, that describe which vehicles a part fits in a category.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         categoryTreeId: string()
@@ -165,9 +172,9 @@ export function registerCommerceTaxonomyTools(
           .describe(
             'The category tree of a marketplace with car, truck or motorcycle parts: 0 US, 100 eBay Motors US, 2 Canada, 3 UK, 77 Germany, 15 Australia, 71 France, 101 Italy, 186 Spain.',
           ),
-        categoryId: string().describe(
-          'The unique identifier of an eBay category.',
-        ),
+        categoryId: string()
+          .min(1)
+          .describe('The unique identifier of an eBay category.'),
       }),
     },
     async function getCompatibilityProperties({ categoryTreeId, categoryId }) {
@@ -186,7 +193,7 @@ export function registerCommerceTaxonomyTools(
     'ebay_taxonomy_get_compatibility_property_values',
     {
       description:
-        'This call retrieves applicable compatible vehicle property values based on the specified eBay marketplace, specified eBay category, and filters used in the request.',
+        'Returns the possible values of one vehicle property, such as all trims, for a parts category.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         categoryTreeId: string()
@@ -194,16 +201,18 @@ export function registerCommerceTaxonomyTools(
           .describe(
             'The category tree of a marketplace with car, truck or motorcycle parts: 0 US, 100 eBay Motors US, 2 Canada, 3 UK, 77 Germany, 15 Australia, 71 France, 101 Italy, 186 Spain.',
           ),
-        compatibilityProperty: string().describe(
-          'One compatible vehicle property applicable to the specified eBay marketplace and eBay category is specified in this required filter.',
-        ),
-        categoryId: string().describe(
-          'The unique identifier of an eBay category.',
-        ),
+        compatibilityProperty: string()
+          .min(1)
+          .describe(
+            'One compatible vehicle property applicable to the specified eBay marketplace and eBay category is specified in this required filter.',
+          ),
+        categoryId: string()
+          .min(1)
+          .describe('The unique identifier of an eBay category.'),
         filter: string()
           .optional()
           .describe(
-            'One or more compatible vehicle property name/value pairs are passed in through this query parameter.',
+            'Narrows the values by vehicle properties as name:value pairs joined by commas, such as Year:2018,Make:Toyota,Model:Camry. Put a backslash before a comma inside a value.',
           ),
       }),
     },
@@ -232,7 +241,7 @@ export function registerCommerceTaxonomyTools(
     'ebay_get_expired_categories',
     {
       description:
-        'This method retrieves the mappings of expired leaf categories in the specified category tree to their corresponding active leaf categories.',
+        'Maps expired leaf categories to the active ones that replaced them. Expired categories with no replacement are not listed.',
       annotations: { readOnlyHint: true },
       inputSchema: object({ categoryTreeId: categoryTreeIdField }),
     },

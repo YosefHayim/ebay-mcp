@@ -1,5 +1,5 @@
 import type { McpServer } from '@modelcontextprotocol/server';
-import { looseObject, object, string } from 'zod';
+import { looseObject, object, string, int } from 'zod';
 
 import type { EbayClient } from '../../ebay/client.js';
 import { createToolReply } from '../tool-reply.js';
@@ -21,7 +21,7 @@ function registerVeroReasonCodeTools(
         veroReasonCodeId: string()
           .min(1)
           .describe(
-            'This path parameter specifies the unique identifier of the VeRO reason code that is to be retrieved.',
+            'The VeRO reason code ID, from ebay_get_vero_reason_codes.',
           ),
       }),
     },
@@ -125,19 +125,19 @@ function registerVeroReportItemsTools(
         filter: string()
           .optional()
           .describe(
-            'This query parameter can be used to filter the result set by a date range.',
+            'By date reported: reportSubmittedDate:[2024-11-14T07:47:48Z..2024-12-14T07:47:48Z]. Ignored when itemId is sent. Without either, the last two years.',
           ),
         itemId: string()
           .optional()
-          .describe(
-            'This query parameter specifies the unique identifier of an eBay listing.',
-          ),
-        limit: string()
+          .describe('Only the report status of this listing, by its item ID.'),
+        limit: int()
+          .min(1)
           .optional()
           .describe(
             'The maximum number of entries that can be returned on each page of the paginated response.',
           ),
-        offset: string()
+        offset: int()
+          .min(0)
           .optional()
           .describe(
             'The number of reports to skip in the result set before returning the first report in the paginated response.',

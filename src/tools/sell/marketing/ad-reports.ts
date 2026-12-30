@@ -1,5 +1,5 @@
 import type { McpServer } from '@modelcontextprotocol/server';
-import { looseObject, object, string } from 'zod';
+import { looseObject, object, string, int } from 'zod';
 import type { EbayClient } from '../../../ebay/client.js';
 import { createToolReply } from '../../tool-reply.js';
 import { MARKETING_API_PATH } from './api-path.js';
@@ -48,18 +48,18 @@ export function registerAdReportMetadataTools(
     'ebay_get_report_metadata',
     {
       description:
-        'This call retrieves information that details the fields used in each of the Promoted Listings reports.',
+        'Returns the dimensions and metrics each Promoted Listings report type offers. Read it before ebay_create_report_task.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         fundingModel: string()
           .optional()
           .describe(
-            'This query parameter is used only if the user wants to see report metadata for a specific funding model.',
+            'Show only one funding model, such as COST_PER_SALE or COST_PER_CLICK. Leave out for no restriction.',
           ),
         channel: string()
           .optional()
           .describe(
-            'This query parameter is used only if the user wants to see COST_PER_CLICK report metadata for a specific channel.',
+            'Show only one channel. Applies only when the funding model is COST_PER_CLICK.',
           ),
       }),
     },
@@ -79,23 +79,21 @@ export function registerAdReportMetadataTools(
     'ebay_get_report_metadata_for_report_type',
     {
       description:
-        'This call retrieves metadata that details the fields used by a specific Promoted Listings report type.',
+        'Returns the dimensions and metrics of one Promoted Listings report type.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         reportType: string()
           .min(1)
-          .describe(
-            'This path parameter specifies the name of the report type whose metadata you want to retrieve.',
-          ),
+          .describe('The report type, such as CAMPAIGN_PERFORMANCE_REPORT.'),
         fundingModel: string()
           .optional()
           .describe(
-            'The funding model used in the report. The funding model must be compatible with the report type specified in the path parameter.',
+            'The funding model, such as COST_PER_SALE or COST_PER_CLICK. It must be compatible with reportType.',
           ),
         channel: string()
           .optional()
           .describe(
-            'The channel used in the report. The channel must be compatible with the report type specified in the path parameter.',
+            'The ad channel, compatible with reportType. Applies only when fundingModel is COST_PER_CLICK.',
           ),
       }),
     },
@@ -124,24 +122,25 @@ export function registerAdReportTaskTools(
     'ebay_get_report_tasks',
     {
       description:
-        'This method returns information on all the existing report tasks related to a seller.',
+        "Lists the seller's Promoted Listings report tasks and their status.",
       annotations: { readOnlyHint: true },
       inputSchema: object({
-        limit: string()
+        limit: int()
+          .min(1)
+          .max(500)
           .optional()
           .describe(
             'Specifies the maximum number of report tasks to return on a page in the paginated response.',
           ),
-        offset: string()
+        offset: int()
+          .min(0)
           .optional()
           .describe(
             'Specifies the number of report tasks to skip in the result set before returning the first report in the paginated response.',
           ),
         reportTaskStatuses: string()
           .optional()
-          .describe(
-            'This query parameter filters the returned report tasks by their status.',
-          ),
+          .describe('Return only tasks in these statuses, comma separated.'),
       }),
     },
     async function getReportTasks({ limit, offset, reportTaskStatuses }) {
@@ -160,7 +159,7 @@ export function registerAdReportTaskTools(
     'ebay_create_report_task',
     {
       description:
-        'This method creates a report task, which generates a Promoted Listings report based on the values specified in the call.',
+        'Starts generating a Promoted Listings report. It takes time: check it with ebay_get_report_task, then download with ebay_get_report.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         createReportTaskRequest: looseObject({}).describe(
@@ -184,14 +183,12 @@ export function registerAdReportTaskTools(
     'ebay_get_report_task',
     {
       description:
-        'This call returns the details of a specific Promoted Listings report task, as specified by the report_task_id path parameter.',
+        'Returns one report task, with its criteria and status. Limit: 200 report and report task calls per hour.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         reportTaskId: string()
           .min(1)
-          .describe(
-            'This path parameter specifies the unique identifier of the report task being retrieved.',
-          ),
+          .describe('The report task ID, from ebay_get_report_tasks.'),
       }),
     },
     async function getReportTask({ reportTaskId }) {
@@ -208,8 +205,7 @@ export function registerAdReportTaskTools(
   server.registerTool(
     'ebay_delete_report_task',
     {
-      description:
-        'This call deletes the report task specified by the report_task_id path parameter.',
+      description: 'Deletes one report task and every report it generated.',
       annotations: {
         readOnlyHint: false,
         destructiveHint: true,
@@ -219,7 +215,7 @@ export function registerAdReportTaskTools(
         reportTaskId: string()
           .min(1)
           .describe(
-            'This path parameter specifies the unique identifier of the report task being deleted.',
+            'The ID of the report task to delete, from ebay_get_report_tasks.',
           ),
       }),
     },

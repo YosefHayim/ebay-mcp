@@ -4,6 +4,7 @@ import { boolean, enum as choice, int, looseObject, object, string } from 'zod';
 import type { EbayClient } from '../../ebay/client.js';
 import { createToolReply } from '../tool-reply.js';
 import { POST_ORDER_API_PATH } from './api-path.js';
+import { transactionIdField, offsetField } from './search-fields.js';
 
 const INQUIRY_ID_DESCRIPTION = 'The id of the item-not-received inquiry.';
 
@@ -82,8 +83,7 @@ export function registerPostOrderInquiryTools(
   server.registerTool(
     'ebay_get_inquiry',
     {
-      description:
-        'Gets one item-not-received inquiry with its history. Uses the Post-Order call getInquiry.',
+      description: 'Returns one item-not-received inquiry with its history.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         inquiryId: string().min(1).describe(INQUIRY_ID_DESCRIPTION),
@@ -174,14 +174,12 @@ export function registerPostOrderInquiryTools(
     'ebay_search_inquiries',
     {
       description:
-        'Searches item-not-received inquiries. Ones escalated to cases are not included. Uses the Post-Order call searchInquiries.',
+        'Searches item-not-received inquiries. Those escalated to cases are not included; find them with ebay_search_cases.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         orderId: string().optional().describe('Only inquiries on this order.'),
         itemId: string().optional().describe('Only inquiries on this listing.'),
-        transactionId: string()
-          .optional()
-          .describe('Only this line item. Needs itemId too.'),
+        transactionId: transactionIdField,
         inquiryStatus: choice([
           'PENDING',
           'OPEN',
@@ -202,13 +200,15 @@ export function registerPostOrderInquiryTools(
           .describe('Created at or before this ISO 8601 date and time.'),
         sort: choice(['Ascending', 'Descending'])
           .optional()
-          .describe('The order by date. eBay uses Descending when left out.'),
+          .describe(
+            'Ascending or Descending by date. eBay uses Descending when left out.',
+          ),
         limit: int()
           .min(1)
           .max(200)
           .optional()
           .describe('Results per page, up to 200. eBay uses 25 when left out.'),
-        offset: int().min(0).optional().describe('How many results to skip.'),
+        offset: offsetField,
       }),
     },
     async function searchInquiries({

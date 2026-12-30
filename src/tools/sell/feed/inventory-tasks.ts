@@ -1,5 +1,5 @@
 import type { McpServer } from '@modelcontextprotocol/server';
-import { looseObject, object, string } from 'zod';
+import { looseObject, object, string, int } from 'zod';
 import type { EbayClient } from '../../../ebay/client.js';
 import { createToolReply } from '../../tool-reply.js';
 import { FEED_API_PATH } from './api-path.js';
@@ -14,7 +14,7 @@ export function registerInventoryTaskTools(
     'ebay_get_inventory_tasks',
     {
       description:
-        'This method searches for multiple tasks of a specific feed type, and includes date filters and pagination.',
+        'Lists inventory report and upload tasks, filtered by feed type or creation date, a page at a time.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         feedType: string()
@@ -31,14 +31,17 @@ export function registerInventoryTaskTools(
         dateRange: string()
           .optional()
           .describe(
-            'Specifies the range of task creation dates used to filter the results.',
+            'Creation date range in UTC, up to 90 days, such as 2021-03-31T00:00:00.000Z..2021-03-31T00:00:00.000Z. Do not send with lookBackDays; with neither, the last 7 days.',
           ),
-        limit: string()
+        limit: int()
+          .min(1)
+          .max(500)
           .optional()
           .describe(
             'The maximum number of tasks that can be returned on each page of the paginated response.',
           ),
-        offset: string()
+        offset: int()
+          .min(0)
           .optional()
           .describe(
             'The number of tasks to skip in the result set before returning the first task in the paginated response.',
@@ -75,7 +78,7 @@ export function registerInventoryTaskTools(
     'ebay_create_inventory_task',
     {
       description:
-        'This method creates an inventory-related download task for a specified feed type with optional filter criteria.',
+        "Starts an inventory report download task on the seller's account, such as the active inventory report.",
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         createInventoryTaskRequest: looseObject({}).describe(
@@ -98,15 +101,12 @@ export function registerInventoryTaskTools(
   server.registerTool(
     'ebay_get_inventory_task',
     {
-      description:
-        'This method retrieves the task details and status of the specified inventory-related task.',
+      description: 'Returns the status and details of one inventory task.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         taskId: string()
           .min(1)
-          .describe(
-            'This path parameter is the unique identifier of the inventory task being retrieved.',
-          ),
+          .describe('The task ID, from ebay_get_inventory_tasks.'),
       }),
     },
     async function getInventoryTask({ taskId }) {

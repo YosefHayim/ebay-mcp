@@ -1,5 +1,5 @@
 import type { McpServer } from '@modelcontextprotocol/server';
-import { object, string } from 'zod';
+import { object, string, int } from 'zod';
 
 import type { EbayClient } from '../../ebay/client.js';
 import { createToolReply } from '../tool-reply.js';
@@ -15,28 +15,28 @@ function registerOrderEarningsTools(
     'ebay_get_order_earnings',
     {
       description:
-        'This method returns detailed order-level financial data for each order associated with a seller account.',
+        'Lists earnings per order: gross amount, expenses and refunds. Needs eBay approval, only for US, China or Hong Kong sellers paid in USD.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         filter: string()
           .optional()
           .describe(
-            'This parameter can be used to filter orders created within a specified date range.',
+            'By order creation date only: orderCreationDate:[2024-10-23T00:00:01.000Z..2024-11-09T00:00:01.000Z] (UTC). Left out, returns the past year.',
           ),
-        limit: string()
+        limit: int()
+          .min(1)
+          .max(200)
           .optional()
-          .describe(
-            'This parameter configures the number of orders to return per page of the result set.',
-          ),
-        offset: string()
+          .describe('Orders per page. Default 20, maximum 200.'),
+        offset: int()
+          .min(0)
+          .max(10_000)
           .optional()
-          .describe(
-            'This parameter can be used to specify the number of records to skip before returning results.',
-          ),
+          .describe('Orders to skip, starting at 0. Default 0, maximum 10000.'),
         sort: string()
           .optional()
           .describe(
-            'This parameter can be used to specify the sort order of the results.',
+            'Only by order creation date: orderCreationDate. Left out, oldest orders come first.',
           ),
       }),
     },
@@ -57,14 +57,12 @@ function registerOrderEarningsTools(
     'ebay_get_order_earnings_by_id',
     {
       description:
-        'This method returns detailed order-level financial data including order earnings, gross amount, expenses, and refunds.',
+        "Returns one order's earnings, gross amount, expenses and refunds. Needs eBay approval, only for US, China or Hong Kong sellers paid in USD.",
       annotations: { readOnlyHint: true },
       inputSchema: object({
         orderId: string()
           .min(1)
-          .describe(
-            'This path parameter identifies the specific order for which earnings information is requested.',
-          ),
+          .describe('The order ID, from ebay_get_order_earnings.'),
       }),
     },
     async function getOrderEarningsById({ orderId }) {
@@ -83,13 +81,13 @@ function registerOrderEarningsTools(
     'ebay_get_order_earnings_summary',
     {
       description:
-        'This method returns a summarized view of order earnings information for one or more orders associated with a seller account.',
+        'Returns total order earnings after expenses and refunds. Needs eBay approval, only for US, China or Hong Kong sellers paid in USD.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         filter: string()
           .optional()
           .describe(
-            'This parameter can be used to filter orders created within a specified date range.',
+            'By order creation date only: orderCreationDate:[2024-10-23T00:00:01.000Z..2024-11-09T00:00:01.000Z] (UTC). Left out, returns the past year.',
           ),
       }),
     },
@@ -117,9 +115,7 @@ function registerPayoutTools(server: McpServer, client: EbayClient): void {
       inputSchema: object({
         payoutId: string()
           .min(1)
-          .describe(
-            'This path parameter is used to specify the unique identifier of the payout being retrieved.',
-          ),
+          .describe('The payout ID, from ebay_get_payouts or Seller Hub.'),
       }),
     },
     async function getPayout({ payoutId }) {
@@ -144,21 +140,26 @@ function registerPayoutTools(server: McpServer, client: EbayClient): void {
         filter: string()
           .optional()
           .describe(
-            'The filter types that can be used here are discussed below.',
+            'By date: payoutDate:[2024-12-17T00:00:01.000Z..2024-12-24T00:00:01.000Z] (last 5 years, span up to 36 months). By state: payoutStatus:{SUCCEEDED} (one only). Also lastAttemptedPayoutDate:[start..end], only with payoutStatus:{RETRYABLE_FAILED}; payoutReference:{id}, mainland China only. Several can be combined: try a comma between them, as in the other eBay filters. Left out, returns all states for 5 years.',
           ),
-        limit: string()
+        limit: int()
+          .min(1)
+          .max(200)
           .optional()
           .describe(
             'The number of payouts to return per page of the result set. Use this parameter in conjunction with the offset parameter to control the pagination of the output.',
           ),
-        offset: string()
+        offset: int()
+          .min(0)
           .optional()
           .describe(
-            'This integer value indicates the actual position that the first payout returned on the current page has in the results set.',
+            'Payouts to skip, starting at 0. Default 0; keep under 5000 to avoid slow replies.',
           ),
         sort: string()
           .optional()
-          .describe(', most recent payouts returned first).'),
+          .describe(
+            'payoutDate, or lastAttemptedPayoutDate for failed retryable payouts, gives oldest first. Left out, newest first.',
+          ),
       }),
     },
     async function getPayouts({ filter, limit, offset, sort }) {
@@ -184,7 +185,7 @@ function registerPayoutTools(server: McpServer, client: EbayClient): void {
         filter: string()
           .optional()
           .describe(
-            'The two filter types that can be used here are discussed below.',
+            'By date: payoutDate:[2024-12-17T00:00:01.000Z..2024-12-24T00:00:01.000Z] (last 5 years, span up to 36 months). By state: payoutStatus:{SUCCEEDED} (one only). Both can be combined: try a comma between them, as in the other eBay filters. Left out, covers all states for 5 years.',
           ),
       }),
     },
@@ -238,22 +239,25 @@ function registerTransactionTools(server: McpServer, client: EbayClient): void {
         filter: string()
           .optional()
           .describe(
-            'Numerous filters are available for the getTransactions method, and these filters are discussed below.',
+            'By date: transactionDate:[2024-10-23T00:00:01.000Z..2024-11-09T00:00:01.000Z] (last 5 years, span up to 36 months). Also transactionType:{SALE}, transactionStatus:{PAYOUT} (sales only), buyerUsername:{buyer1234}, payoutId:{id}, orderId:{id} (sales), transactionId:{id} (non-sales, needs transactionType), payoutReference:{id} (mainland China). Several can be combined: try a comma between them, as in the other eBay filters. Left out, returns 5 years.',
           ),
-        limit: string()
+        limit: int()
+          .min(1)
+          .max(1000)
           .optional()
           .describe(
             'The number of monetary transactions to return per page of the result set.',
           ),
-        offset: string()
+        offset: int()
+          .min(0)
           .optional()
           .describe(
-            'This integer value indicates the actual position that the first monetary transaction returned on the current page has in the results set.',
+            'Transactions to skip, starting at 0. Default 0; keep under 5000 to avoid slow replies.',
           ),
         sort: string()
           .optional()
           .describe(
-            'e, most recent transactions returned first). , oldest transactions first), you would include the sort query parameter and set its value to transactionDate.',
+            'Only by date: transactionDate gives oldest first. Left out, newest first.',
           ),
       }),
     },
@@ -280,7 +284,7 @@ function registerTransactionTools(server: McpServer, client: EbayClient): void {
         filter: string()
           .optional()
           .describe(
-            'Numerous filters are available for the getTransactionSummary method, and these filters are discussed below.',
+            'Required: transactionStatus, such as transactionStatus:{PAYOUT}. Optional: transactionDate:[2024-10-23T00:00:01.000Z..2024-11-09T00:00:01.000Z] (last 5 years, span up to 36 months), transactionType:{SALE}, buyerUsername:{buyer1234}, payoutId:{id}, orderId:{id} (sales), transactionId:{id} (non-sales, needs transactionType). Several can be combined: try a comma between them, as in the other eBay filters.',
           ),
       }),
     },
@@ -309,7 +313,7 @@ function registerTransferTools(server: McpServer, client: EbayClient): void {
         transferId: string()
           .min(1)
           .describe(
-            'This path parameter is used to specify the unique identifier of the TRANSFER transaction type you wish to retrieve.',
+            'The transactionId of a TRANSFER, from ebay_get_transactions with filter transactionType:{TRANSFER}.',
           ),
       }),
     },
@@ -340,14 +344,17 @@ function registerBillingActivityTools(
         filter: string()
           .optional()
           .describe(
-            'This required field specifies which results to return in the response.',
+            "Required, exactly one of: transactionDate:[2025-10-01T00:00:00Z..2025-10-31T23:59:59Z] (start at most 120 days ago), orderId:{id}, listingId:{id}, or activityId:{id} (a billingTransactionId from this tool's results).",
           ),
-        limit: string()
+        limit: int()
+          .min(1)
+          .max(200)
           .optional()
           .describe(
             'Sets the maximum number of records to return per page of data.',
           ),
-        offset: string()
+        offset: int()
+          .min(0)
           .optional()
           .describe(
             'Specifies the number of records to skip in the result set. This is used with the limit field to control the pagination of the output.',
@@ -355,7 +362,7 @@ function registerBillingActivityTools(
         sort: string()
           .optional()
           .describe(
-            'By default, transactions that match the input criteria are sorted in descending order according to the transaction date (most recent transactions returned…',
+            'Only by date: transactionDate gives oldest first. Left out, newest first.',
           ),
       }),
     },

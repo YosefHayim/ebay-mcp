@@ -15,7 +15,7 @@ export function registerDeveloperKeyManagementTools(
     'ebay_get_signing_keys',
     {
       description:
-        'This method returns the Public Key, Public Key as JWE, and metadata for all keypairs associated with the application key making the call.',
+        "Lists your application's signing keys: public key, its JWE form and metadata. eBay never returns private keys.",
       annotations: { readOnlyHint: true },
       inputSchema: object({}),
     },
@@ -35,7 +35,7 @@ export function registerDeveloperKeyManagementTools(
     'ebay_get_signing_key',
     {
       description:
-        'This method returns the Public Key, Public Key as JWE, and metadata for a specified signingKeyId associated with the application key making the call.',
+        'Returns one signing key by its ID: public key, its JWE form and metadata. eBay never returns the private key.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         signingKeyId: string()

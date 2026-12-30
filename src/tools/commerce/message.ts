@@ -1,5 +1,5 @@
 import type { McpServer } from '@modelcontextprotocol/server';
-import { looseObject, object, string } from 'zod';
+import { looseObject, object, string, int } from 'zod';
 
 import type { EbayClient } from '../../ebay/client.js';
 import { createToolReply } from '../tool-reply.js';
@@ -15,14 +15,12 @@ export function registerCommerceMessageTools(
     'ebay_bulk_update_conversation',
     {
       description:
-        'This method can be used to update the conversationStatus of up to 10 conversations.',
+        'Changes the status of up to 10 conversations in your live inbox, such as archiving or deleting them.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
-        bulkUpdateConversationsRequest: looseObject({})
-          .optional()
-          .describe(
-            'eBay BulkUpdateConversationsRequest. Required: conversations, each with conversationId, conversationType, conversationStatus. Such as {"conversations": [{"conversationId": "<conversation ID>", "conversationType": "FROM_MEMBERS", "conversationStatus": "ARCHIVE"}]}.',
-          ),
+        bulkUpdateConversationsRequest: looseObject({}).describe(
+          'eBay BulkUpdateConversationsRequest. Required: conversations, each with conversationId, conversationType, conversationStatus. Such as {"conversations": [{"conversationId": "<conversation ID>", "conversationType": "FROM_MEMBERS", "conversationStatus": "ARCHIVE"}]}.',
+        ),
       }),
     },
     async function bulkUpdateConversation({ bulkUpdateConversationsRequest }) {
@@ -40,24 +38,24 @@ export function registerCommerceMessageTools(
   server.registerTool(
     'ebay_get_conversation',
     {
-      description:
-        'This method can be used to retrieve messages within a specific conversation.',
+      description: 'Returns the messages of one conversation.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         conversationId: string()
           .min(1)
-          .describe(
-            'This path parameters specifies the unique identifier of the conversation that is to be retrieved.',
-          ),
-        conversationType: string().describe(
-          'This query parameter specifies the type of the conversation being retrieved.',
-        ),
-        limit: string()
+          .describe('The conversation ID, from ebay_get_conversations.'),
+        conversationType: string()
+          .min(1)
+          .describe("The conversation's type: FROM_MEMBERS or FROM_EBAY."),
+        limit: int()
+          .min(1)
+          .max(50)
           .optional()
           .describe(
             'The maximum number of entries that can be returned on each page of the paginated response.',
           ),
-        offset: string()
+        offset: int()
+          .min(0)
           .optional()
           .describe(
             'The number of reports to skip in the result set before returning the first entry in the paginated response.',
@@ -85,51 +83,50 @@ export function registerCommerceMessageTools(
     'ebay_get_conversations',
     {
       description:
-        'This method can be used to retrieve one or more conversations associated with a user.',
+        'Lists your message conversations with members or from eBay.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         conversationStatus: string()
           .optional()
           .describe(
-            'This query parameter specifies the status of the conversations being retrieved.',
+            'Only this status: ACTIVE, ARCHIVE, DELETE, READ or UNREAD.',
           ),
-        conversationType: string().describe(
-          'This query parameter specifies the type of the conversations being retrieved.',
-        ),
+        conversationType: string()
+          .min(1)
+          .describe('Required: FROM_MEMBERS or FROM_EBAY.'),
         endTime: string()
           .optional()
           .describe(
-            'This query parameter specifies the end time (in ISO 8601 format) for which to stop retrieving conversations.',
+            'Only messages sent before this time, such as 2024-11-06T10:00:00.000Z. Only for FROM_MEMBERS.',
           ),
-        limit: string()
+        limit: int()
+          .min(1)
+          .max(50)
           .optional()
           .describe(
             'The maximum number of entries that can be returned on each page of the paginated response.',
           ),
-        offset: string()
+        offset: int()
+          .min(0)
           .optional()
           .describe(
             'The number of reports to skip in the result set before returning the first entry in the paginated response.',
           ),
         otherPartyUsername: string()
           .optional()
-          .describe(
-            'This query parameter specifies the user name (login name) of an eBay user for which to retrieve conversations.',
-          ),
+          .describe('Only conversations with this eBay username.'),
         referenceId: string()
           .optional()
           .describe(
-            'This query parameter specifies the unique identifier of the reference (specified by the corresponding reference_type value) associated with the conversation.',
+            'The item ID of the listing the conversations are about. Also send referenceType.',
           ),
         referenceType: string()
           .optional()
-          .describe(
-            'This query parameter specifies the type of reference associated with a conversation.',
-          ),
+          .describe('What referenceId refers to. Only LISTING is supported.'),
         startTime: string()
           .optional()
           .describe(
-            'This query parameter specifies the start time (in ISO 8601 format) for which to start retrieving conversations.',
+            'Only messages sent after this time, such as 2024-11-06T10:00:00.000Z. Only for FROM_MEMBERS.',
           ),
       }),
     },
@@ -169,14 +166,12 @@ export function registerCommerceMessageTools(
     'ebay_send_message',
     {
       description:
-        'This method can be used to start a conversation with another user or send a message in an existing conversation with another user based on the information provided in the request.',
+        'Sends a real message to another eBay user, in a new or existing conversation.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
-        sendMessageRequest: looseObject({})
-          .optional()
-          .describe(
-            'eBay SendMessageRequest. Required: messageText, plus conversationId (existing conversation) or otherPartyUsername (new one). Such as {"conversationId": "<conversation ID>", "messageText": "Your item shipped today."}.',
-          ),
+        sendMessageRequest: looseObject({}).describe(
+          'eBay SendMessageRequest. Required: messageText, plus conversationId (existing conversation) or otherPartyUsername (new one). Such as {"conversationId": "<conversation ID>", "messageText": "Your item shipped today."}.',
+        ),
       }),
     },
     async function sendMessage({ sendMessageRequest }) {
@@ -195,14 +190,12 @@ export function registerCommerceMessageTools(
     'ebay_update_conversation',
     {
       description:
-        'This method can be used to update the conversationStatus or the read status of a specified conversation.',
+        "Changes one conversation's status (ACTIVE, ARCHIVE, DELETE) or its read state.",
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
-        updateConversationRequest: looseObject({})
-          .optional()
-          .describe(
-            'eBay UpdateConversationRequest. Required: conversationId, conversationType. Change conversationStatus or read, not both. Such as {"conversationId": "<conversation ID>", "conversationType": "FROM_MEMBERS", "read": true}.',
-          ),
+        updateConversationRequest: looseObject({}).describe(
+          'eBay UpdateConversationRequest. Required: conversationId, conversationType. Change conversationStatus or read, not both. Such as {"conversationId": "<conversation ID>", "conversationType": "FROM_MEMBERS", "read": true}.',
+        ),
       }),
     },
     async function updateConversation({ updateConversationRequest }) {

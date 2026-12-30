@@ -1,12 +1,5 @@
 import type { McpServer } from '@modelcontextprotocol/server';
-import {
-  boolean,
-  enum as choice,
-  looseObject,
-  number,
-  object,
-  string,
-} from 'zod';
+import { boolean, enum as choice, looseObject, object, string, int } from 'zod';
 
 import type { EbayClient } from '../../ebay/client.js';
 import { createToolReply } from '../tool-reply.js';
@@ -37,13 +30,12 @@ export function registerTradingBiddingTools(
           'Bid on an auction, Purchase at the fixed price, Offer a Best Offer, or Counter, Accept or Decline a counter offer.',
         ),
         maxBid: object({
-          amount: string().describe('The amount, such as 19.99.'),
-          currency: string().describe('The currency code, such as USD.'),
+          amount: string().min(1).describe('The amount, such as 19.99.'),
+          currency: string().min(1).describe('The currency code, such as USD.'),
         }).describe(
           'The most the buyer agrees to pay per item: the bid, offer or price.',
         ),
-        quantity: number()
-          .int()
+        quantity: int()
           .min(1)
           .describe('How many items. Always 1 for an auction.'),
         endUserIp: string()

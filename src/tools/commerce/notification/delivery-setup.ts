@@ -1,5 +1,5 @@
 import type { McpServer } from '@modelcontextprotocol/server';
-import { looseObject, object, string } from 'zod';
+import { looseObject, object, string, int } from 'zod';
 import type { EbayClient } from '../../../ebay/client.js';
 import { createToolReply } from '../../tool-reply.js';
 import { NOTIFICATION_API_PATH } from './api-path.js';
@@ -17,7 +17,7 @@ export function registerConfigTools(
     'ebay_get_config',
     {
       description:
-        'This method allows applications to retrieve a previously created configuration.',
+        "Returns your application's notification configuration, such as the alert email.",
       annotations: { readOnlyHint: true },
       inputSchema: object({}),
     },
@@ -36,18 +36,16 @@ export function registerConfigTools(
     'ebay_update_config',
     {
       description:
-        'This method allows applications to create a new configuration or update an existing configuration.',
+        "Creates or changes your application's notification configuration, which sets up alerts.",
       annotations: {
         readOnlyHint: false,
         destructiveHint: true,
         idempotentHint: true,
       },
       inputSchema: object({
-        config: looseObject({})
-          .optional()
-          .describe(
-            'eBay Config, such as {"alertEmail": "alerts@example.com"}.',
-          ),
+        config: looseObject({}).describe(
+          'eBay Config, such as {"alertEmail": "alerts@example.com"}.',
+        ),
       }),
     },
     async function updateConfig({ config }) {
@@ -71,11 +69,13 @@ export function registerDestinationTools(
     'ebay_get_destinations',
     {
       description:
-        'This method allows applications to retrieve a paginated collection of destination resources and related details.',
+        'Lists notification destinations with their status, endpoint and verification token.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         continuationToken: continuationTokenField,
-        limit: string()
+        limit: int()
+          .min(1)
+          .max(100)
           .optional()
           .describe(
             'The maximum number of destinations to return per page from the result set.',
@@ -98,12 +98,12 @@ export function registerDestinationTools(
     'ebay_create_destination',
     {
       description:
-        'This method allows applications to create a destination. A destination is an endpoint that receives HTTP push notifications.',
+        "Creates an endpoint that receives eBay's HTTP push notifications. It must already answer eBay's challenge request.",
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
-        destinationRequest: looseObject({})
-          .optional()
-          .describe(DESTINATION_REQUEST_DESCRIPTION),
+        destinationRequest: looseObject({}).describe(
+          DESTINATION_REQUEST_DESCRIPTION,
+        ),
       }),
     },
     async function createDestination({ destinationRequest }) {
@@ -122,14 +122,12 @@ export function registerDestinationTools(
     'ebay_get_destination',
     {
       description:
-        'This method allows applications to fetch the details for a destination.',
+        'Returns one notification destination with its status, endpoint and verification token.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         destinationId: string()
           .min(1)
-          .describe(
-            'The unique identifier of the destination to retrieve. Use getDestinations to retrieve destination IDs.',
-          ),
+          .describe('The destination ID, from ebay_get_destinations.'),
       }),
     },
     async function getDestination({ destinationId }) {
@@ -146,7 +144,8 @@ export function registerDestinationTools(
   server.registerTool(
     'ebay_update_destination',
     {
-      description: 'This method allows applications to update a destination.',
+      description:
+        "Changes a live notification destination. The endpoint must already answer eBay's challenge request.",
       annotations: {
         readOnlyHint: false,
         destructiveHint: true,
@@ -156,9 +155,9 @@ export function registerDestinationTools(
         destinationId: string()
           .min(1)
           .describe('The unique identifier for the destination.'),
-        destinationRequest: looseObject({})
-          .optional()
-          .describe(DESTINATION_REQUEST_DESCRIPTION),
+        destinationRequest: looseObject({}).describe(
+          DESTINATION_REQUEST_DESCRIPTION,
+        ),
       }),
     },
     async function updateDestination({ destinationId, destinationRequest }) {
@@ -177,7 +176,7 @@ export function registerDestinationTools(
     'ebay_delete_destination',
     {
       description:
-        'This method provides applications a way to delete a destination.',
+        'Deletes a notification destination. Fails while it is in use, so disable its subscriptions first.',
       annotations: {
         readOnlyHint: false,
         destructiveHint: true,
@@ -211,7 +210,7 @@ export function registerPublicKeyTools(
     'ebay_get_public_key',
     {
       description:
-        'This method allows users to retrieve a public key using a specified key ID.',
+        "Returns the public key that verifies an eBay notification's signature. Cache it, for about one hour.",
       annotations: { readOnlyHint: true },
       inputSchema: object({
         publicKeyId: string()

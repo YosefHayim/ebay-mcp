@@ -13,14 +13,12 @@ export function registerInventoryItemGroupTools(
     'ebay_get_inventory_item_group',
     {
       description:
-        'This call retrieves the inventory item group for a given inventoryItemGroupKey value.',
+        'Returns one inventory item group, the set of SKUs behind a multiple-variation listing.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         inventoryItemGroupKey: string()
           .min(1)
-          .describe(
-            'This path parameter specifies the unique identifier of the inventory item group being retrieved.',
-          ),
+          .describe('The key of the inventory item group to return.'),
       }),
     },
     async function getInventoryItemGroup({ inventoryItemGroupKey }) {
@@ -38,7 +36,7 @@ export function registerInventoryItemGroupTools(
     'ebay_create_or_replace_inventory_item_group',
     {
       description:
-        'This call creates a new inventory item group or updates an existing inventory item group.',
+        'Creates an inventory item group, or replaces it whole, on the live account. It groups SKUs into one multiple-variation listing.',
       annotations: {
         readOnlyHint: false,
         destructiveHint: true,
@@ -48,7 +46,7 @@ export function registerInventoryItemGroupTools(
         inventoryItemGroupKey: string()
           .min(1)
           .describe(
-            'This path parameter specifies the unique identifier of the inventory item group being created or updated.',
+            'Your key for the group. A new key creates a group, an existing key replaces that group.',
           ),
         inventoryItemGroup: looseObject({}).describe(
           'eBay InventoryItemGroup. Required: variantSKUs. Publishing also needs title, description and variesBy.specifications. An update replaces the whole group. Such as {"title": "T-shirt", "variantSKUs": ["TEE-S", "TEE-M"], "variesBy": {"specifications": [{"name": "Size", "values": ["S", "M"]}]}}.',
@@ -73,8 +71,7 @@ export function registerInventoryItemGroupTools(
   server.registerTool(
     'ebay_delete_inventory_item_group',
     {
-      description:
-        'This call deletes the inventory item group for a given inventoryItemGroupKey value.',
+      description: 'Deletes an inventory item group from the live account.',
       annotations: {
         readOnlyHint: false,
         destructiveHint: true,
@@ -83,9 +80,7 @@ export function registerInventoryItemGroupTools(
       inputSchema: object({
         inventoryItemGroupKey: string()
           .min(1)
-          .describe(
-            'This path parameter specifies the unique identifier of the inventory item group being deleted.',
-          ),
+          .describe('The key of the inventory item group to delete.'),
       }),
     },
     async function deleteInventoryItemGroup({ inventoryItemGroupKey }) {

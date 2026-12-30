@@ -15,7 +15,7 @@ export function registerSellStoresTools(
     'ebay_get_store_categories',
     {
       description:
-        "This method is used to retrieve the category hierarchy for an eBay user's store.",
+        "Returns the category tree of the seller's eBay store, up to three levels, with category IDs.",
       annotations: { readOnlyHint: true },
       inputSchema: object({}),
     },
@@ -34,14 +34,12 @@ export function registerSellStoresTools(
     'ebay_add_store_category',
     {
       description:
-        "This method is used to add a single new custom category to a user's eBay store through an asynchronous request.",
+        'Adds a category to the live eBay store. Runs in the background: check ebay_get_store_tasks and wait before the next category change.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
-        addStoreCategoryRequestType: looseObject({})
-          .optional()
-          .describe(
-            'eBay AddStoreCategoryRequestType, such as {"categoryName": "Shoes"}.',
-          ),
+        addStoreCategoryRequestType: looseObject({}).describe(
+          'eBay AddStoreCategoryRequestType, such as {"categoryName": "Shoes"}.',
+        ),
       }),
     },
     async function addStoreCategory({ addStoreCategoryRequestType }) {
@@ -60,7 +58,7 @@ export function registerSellStoresTools(
     'ebay_rename_store_category',
     {
       description:
-        "This method is used to rename the single category of a user's eBay store through an asynchronous request.",
+        'Renames a category in the live eBay store. Runs in the background: check ebay_get_store_tasks and wait before the next category change.',
       annotations: {
         readOnlyHint: false,
         destructiveHint: true,
@@ -72,11 +70,9 @@ export function registerSellStoresTools(
           .describe(
             'eBay auto-generates this identifier when a seller establishes a custom store category.',
           ),
-        renameStoreCategoryRequestType: looseObject({})
-          .optional()
-          .describe(
-            'eBay RenameStoreCategoryRequestType, such as {"categoryName": "Sneakers"}.',
-          ),
+        renameStoreCategoryRequestType: looseObject({}).describe(
+          'eBay RenameStoreCategoryRequestType, such as {"categoryName": "Sneakers"}.',
+        ),
       }),
     },
     async function renameStoreCategory({
@@ -98,7 +94,7 @@ export function registerSellStoresTools(
     'ebay_delete_store_category',
     {
       description:
-        "This method is used to delete one custom category of a user's eBay store through an asynchronous request.",
+        'Deletes a category from the live eBay store. Runs in the background: check ebay_get_store_tasks and wait before the next category change.',
       annotations: {
         readOnlyHint: false,
         destructiveHint: true,
@@ -135,8 +131,7 @@ export function registerSellStoresTools(
   server.registerTool(
     'ebay_get_store',
     {
-      description:
-        "This method is used to retrieve information for an eBay user's store such as store name, store URL, and description.",
+      description: "Returns the seller's eBay store name, URL and description.",
       annotations: { readOnlyHint: true },
       inputSchema: object({}),
     },
@@ -154,8 +149,7 @@ export function registerSellStoresTools(
   server.registerTool(
     'ebay_get_store_task',
     {
-      description:
-        'This method retrieves the current status of a recent store operation.',
+      description: 'Returns the status of one store category change task.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         taskId: string()
@@ -179,8 +173,7 @@ export function registerSellStoresTools(
   server.registerTool(
     'ebay_get_store_tasks',
     {
-      description:
-        'This method retrieves the status of all async store tasks for a store.',
+      description: 'Returns the status of all background store tasks.',
       annotations: { readOnlyHint: true },
       inputSchema: object({}),
     },
@@ -199,7 +192,7 @@ export function registerSellStoresTools(
     'ebay_move_store_category',
     {
       description:
-        "This method is used to move an existing user's eBay store custom category through an asynchronous request.",
+        'Moves a category in the live eBay store. Runs in the background: check ebay_get_store_tasks and wait before the next category change.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         moveStoreCategoryRequestType: looseObject({}).describe(

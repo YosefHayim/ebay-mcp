@@ -1,19 +1,11 @@
 import type { McpServer } from '@modelcontextprotocol/server';
-import {
-  array,
-  enum as choice,
-  looseObject,
-  number,
-  object,
-  string,
-} from 'zod';
+import { array, enum as choice, looseObject, object, string, int } from 'zod';
 
 import type { EbayClient } from '../../../ebay/client.js';
 import { createToolReply } from '../../tool-reply.js';
 import { pageNumberField } from '../page-number.js';
 
-const entriesPerPageField = number()
-  .int()
+const entriesPerPageField = int()
   .min(1)
   .max(200)
   .default(25)
@@ -109,7 +101,9 @@ export function registerTradingFeedbackTools(
           'UserIDDescending',
         ])
           .optional()
-          .describe('Sort order. EndTimeDescending is the default.'),
+          .describe(
+            'The order of the items. eBay uses EndTimeDescending when left out.',
+          ),
         pageNumber: pageNumberField,
         entriesPerPage: entriesPerPageField,
       }),
@@ -144,7 +138,7 @@ export function registerTradingFeedbackTools(
         commentType: choice(['Positive', 'Neutral', 'Negative']).describe(
           'The rating.',
         ),
-        commentText: string().max(500).describe('The public comment.'),
+        commentText: string().min(1).max(500).describe('The public comment.'),
         targetUser: string()
           .optional()
           .describe(
@@ -192,11 +186,13 @@ export function registerTradingFeedbackTools(
         'Replies to feedback left for you, or follows up on feedback you left. The text is public and cannot be undone, so ask the seller first. Prefer ebay_respond_to_feedback. Uses the Trading call RespondToFeedback.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
-        targetUserId: string().describe('The eBay user ID of your partner.'),
+        targetUserId: string()
+          .min(1)
+          .describe('The eBay user ID of your partner.'),
         responseType: choice(['Reply', 'FollowUp']).describe(
           'Reply to their comment, or follow up on yours.',
         ),
-        responseText: string().max(500).describe('The public text.'),
+        responseText: string().min(1).max(500).describe('The public text.'),
         feedbackId: string().optional().describe('The feedback record ID.'),
         itemId: string()
           .optional()

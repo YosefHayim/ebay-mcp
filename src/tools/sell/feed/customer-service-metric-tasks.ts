@@ -1,5 +1,5 @@
 import type { McpServer } from '@modelcontextprotocol/server';
-import { looseObject, object, string } from 'zod';
+import { looseObject, object, string, int } from 'zod';
 import type { EbayClient } from '../../../ebay/client.js';
 import { createToolReply } from '../../tool-reply.js';
 import { FEED_API_PATH } from './api-path.js';
@@ -19,19 +19,24 @@ export function registerCustomerServiceMetricTaskTools(
       inputSchema: object({
         dateRange: string()
           .optional()
-          .describe('The task creation date range.'),
+          .describe(
+            'Creation date range in UTC, up to 90 days, such as 2020-03-08T00:00:00.000Z..2020-03-09T00:00:00.000Z. Do not send with lookBackDays; with neither, the last 7 days.',
+          ),
         feedType: string()
           .optional()
           .describe(
             'The feed type associated with the tasks being retrieved. The only presently supported value is CUSTOMER_SERVICE_METRICS_REPORT.',
           ),
-        limit: string()
+        limit: int()
+          .min(1)
+          .max(500)
           .optional()
           .describe(
             'The number of customer service metric tasks to return per page of the result set.',
           ),
         lookBackDays: lookBackDaysField,
-        offset: string()
+        offset: int()
+          .min(0)
           .optional()
           .describe(
             'The number of customer service metric tasks to skip in the result set before returning the first task in the paginated response.',
@@ -98,7 +103,7 @@ export function registerCustomerServiceMetricTaskTools(
         taskId: string()
           .min(1)
           .describe(
-            'This path parameter is the unique identifier of the customer service metric task being retrieved.',
+            'The task ID, from ebay_get_customer_service_metric_tasks.',
           ),
       }),
     },

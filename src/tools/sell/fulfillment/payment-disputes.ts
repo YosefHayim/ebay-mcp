@@ -1,8 +1,9 @@
 import type { McpServer } from '@modelcontextprotocol/server';
-import { looseObject, object, string } from 'zod';
+import { looseObject, object, string, int } from 'zod';
 import type { EbayClient } from '../../../ebay/client.js';
 import { createToolReply } from '../../tool-reply.js';
 import { FULFILLMENT_API_PATH } from './api-path.js';
+import { uploadFilePathField } from '../../upload-file-path-field.js';
 
 export function registerPaymentDisputeTools(
   server: McpServer,
@@ -13,13 +14,13 @@ export function registerPaymentDisputeTools(
     'ebay_get_payment_dispute',
     {
       description:
-        'This method retrieves detailed information on a specific payment dispute.',
+        'Returns one payment dispute: status, amount, reason, line items, evidence and the responses open to the seller.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         paymentDisputeId: string()
           .min(1)
           .describe(
-            'This parameter is used to specify the unique identifier of the payment dispute being retrieved.',
+            'The payment dispute ID, from ebay_get_payment_dispute_summaries.',
           ),
       }),
     },
@@ -39,13 +40,13 @@ export function registerPaymentDisputeTools(
     'ebay_get_activities',
     {
       description:
-        'This method retrieve a log of activity for a payment dispute.',
+        'Returns the timestamped history of one payment dispute, from creation to resolution.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         paymentDisputeId: string()
           .min(1)
           .describe(
-            'This parameter is used to specify the unique identifier of the payment dispute associated with the activity log being retrieved.',
+            'The payment dispute ID, from ebay_get_payment_dispute_summaries.',
           ),
       }),
     },
@@ -65,7 +66,7 @@ export function registerPaymentDisputeTools(
     'ebay_get_payment_dispute_summaries',
     {
       description:
-        'This method is used retrieve one or more payment disputes filed against the seller.',
+        'Lists payment disputes filed against the seller. Without filters, all open and recently closed ones.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         orderId: string()
@@ -81,27 +82,28 @@ export function registerPaymentDisputeTools(
         openDateFrom: string()
           .optional()
           .describe(
-            'The open_date_from and/or open_date_to date filters are used if the seller wishes to retrieve payment disputes opened within a specific date range.',
+            'Disputes opened from this UTC time, such as 2019-08-04T19:09:02.768Z. Up to 18 months back; the range is at most 90 days.',
           ),
         openDateTo: string()
           .optional()
           .describe(
-            'The open_date_from and/or open_date_to date filters are used if the seller wishes to retrieve payment disputes opened within a specific date range.',
+            'Disputes opened up to this UTC time, such as 2019-08-04T19:09:02.768Z. At most 90 days after openDateFrom.',
           ),
         paymentDisputeStatus: string()
           .optional()
           .describe(
             'This filter is used if the seller wishes to only retrieve payment disputes in one or more specific states.',
           ),
-        limit: string()
+        limit: int()
+          .min(1)
+          .max(200)
+          .optional()
+          .describe('Disputes per page, from 1 to 200. Default 200.'),
+        offset: int()
+          .min(0)
           .optional()
           .describe(
-            'The value passed in this query parameter sets the maximum number of payment disputes to return per page of data.',
-          ),
-        offset: string()
-          .optional()
-          .describe(
-            'This field is used to specify the number of records to skip in the result set before returning the first payment dispute in the paginated response.',
+            'Number of disputes to skip before the first one. Default 0.',
           ),
       }),
     },
@@ -138,19 +140,17 @@ export function registerPaymentDisputeTools(
     'ebay_contest_payment_dispute',
     {
       description:
-        'This method is used if the seller wishes to contest a payment dispute initiated by the buyer.',
+        "Contests a buyer's payment dispute on the live account. Add all evidence first: none can be added or updated after this.",
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         paymentDisputeId: string()
           .min(1)
           .describe(
-            'This parameter is used to specify the unique identifier of the payment dispute being contested.',
+            'The ID of the dispute to contest, from ebay_get_payment_dispute_summaries.',
           ),
-        contestPaymentDisputeRequest: looseObject({})
-          .optional()
-          .describe(
-            'eBay ContestPaymentDisputeRequest. Required: revision (from the dispute), and returnAddress if the reason is SIGNIFICANTLY_NOT_AS_DESCRIBED. Such as {"revision": 1}.',
-          ),
+        contestPaymentDisputeRequest: looseObject({}).describe(
+          'eBay ContestPaymentDisputeRequest. Required: revision (from the dispute), and returnAddress if the reason is SIGNIFICANTLY_NOT_AS_DESCRIBED. Such as {"revision": 1}.',
+        ),
       }),
     },
     async function contestPaymentDispute({
@@ -173,19 +173,17 @@ export function registerPaymentDisputeTools(
     'ebay_accept_payment_dispute',
     {
       description:
-        'This method is used if the seller wishes to accept a payment dispute.',
+        "Accepts a buyer's payment dispute on the live account, instead of contesting it.",
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         paymentDisputeId: string()
           .min(1)
           .describe(
-            'This parameter is used to specify the unique identifier of the payment dispute being accepted.',
+            'The ID of the dispute to accept, from ebay_get_payment_dispute_summaries.',
           ),
-        acceptPaymentDisputeRequest: looseObject({})
-          .optional()
-          .describe(
-            'eBay AcceptPaymentDisputeRequest. Required: revision (from the dispute). Such as {"revision": 1}.',
-          ),
+        acceptPaymentDisputeRequest: looseObject({}).describe(
+          'eBay AcceptPaymentDisputeRequest. Required: revision (from the dispute). Such as {"revision": 1}.',
+        ),
       }),
     },
     async function acceptPaymentDispute({
@@ -208,19 +206,17 @@ export function registerPaymentDisputeTools(
     'ebay_add_evidence',
     {
       description:
-        'This method is used by the seller to add one or more evidence files to address a payment dispute initiated by the buyer.',
+        'Adds evidence files to a payment dispute as a new evidence set. Upload them first with ebay_upload_evidence_file. Not possible once contested.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         paymentDisputeId: string()
           .min(1)
           .describe(
-            'This parameter is used to specify the unique identifier of the contested payment dispute for which the seller wishes to add evidence files.',
+            'The payment dispute ID, from ebay_get_payment_dispute_summaries.',
           ),
-        addEvidencePaymentDisputeRequest: looseObject({})
-          .optional()
-          .describe(
-            'eBay AddEvidencePaymentDisputeRequest. Required: files. Such as {"evidenceType": "PROOF_OF_DELIVERY", "files": [{"fileId": "<id>"}], "lineItems": [{"itemId": "<id>", "lineItemId": "<id>"}]}.',
-          ),
+        addEvidencePaymentDisputeRequest: looseObject({}).describe(
+          'eBay AddEvidencePaymentDisputeRequest. Required: files. Such as {"evidenceType": "PROOF_OF_DELIVERY", "files": [{"fileId": "<id>"}], "lineItems": [{"itemId": "<id>", "lineItemId": "<id>"}]}.',
+        ),
       }),
     },
     async function addEvidence({
@@ -243,19 +239,17 @@ export function registerPaymentDisputeTools(
     'ebay_update_evidence',
     {
       description:
-        'This method is used by the seller to update an existing evidence set for a payment dispute with one or more evidence files.',
+        'Adds files to an existing evidence set of a payment dispute. Upload them first with ebay_upload_evidence_file. Not possible once contested.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         paymentDisputeId: string()
           .min(1)
           .describe(
-            'This parameter is used to specify the unique identifier of the contested payment dispute for which the user plans to update the evidence set.',
+            'The payment dispute ID, from ebay_get_payment_dispute_summaries.',
           ),
-        updateEvidencePaymentDisputeRequest: looseObject({})
-          .optional()
-          .describe(
-            'eBay UpdateEvidencePaymentDisputeRequest. Required: files, lineItems. Such as {"evidenceId": "<id>", "evidenceType": "PROOF_OF_DELIVERY", "files": [{"fileId": "<id>"}], "lineItems": [{"itemId": "<id>", "lineItemId": "<id>"}]}.',
-          ),
+        updateEvidencePaymentDisputeRequest: looseObject({}).describe(
+          'eBay UpdateEvidencePaymentDisputeRequest. Required: files, lineItems. Such as {"evidenceId": "<id>", "evidenceType": "PROOF_OF_DELIVERY", "files": [{"fileId": "<id>"}], "lineItems": [{"itemId": "<id>", "lineItemId": "<id>"}]}.',
+        ),
       }),
     },
     async function updateEvidence({
@@ -322,11 +316,7 @@ export function registerPaymentDisputeTools(
         paymentDisputeId: string()
           .min(1)
           .describe('The ID of the payment dispute.'),
-        filePath: string()
-          .min(1)
-          .describe(
-            'The path of the local file to upload. It must be inside a folder listed in EBAY_MCP_MEDIA_DIRS.',
-          ),
+        filePath: uploadFilePathField,
       }),
     },
     async function uploadEvidenceFile({ paymentDisputeId, filePath }) {

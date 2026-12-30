@@ -63,14 +63,14 @@ export const SELLER_REST_CALLS: RestCallExample[] = [
   },
   {
     toolName: 'ebay_get_cpsc_profiles',
-    toolArguments: { limit: '5', offset: '10' },
+    toolArguments: { limit: 5, offset: 10 },
     sentCall:
       'GET https://api.sandbox.ebay.com/sell/edelivery_international_shipping/v1/cpsc_profiles?limit=5&offset=10',
     sentDocument: null,
   },
   {
     toolName: 'ebay_get_most_watched_items',
-    toolArguments: { categoryId: '267', maxResults: '5' },
+    toolArguments: { categoryId: '267', maxResults: 5 },
     sentCall:
       'GET https://api.sandbox.ebay.com/buy/marketing/v1/most_watched_items?category_id=267&max_results=5',
     sentDocument: null,
@@ -81,7 +81,7 @@ export const SELLER_REST_CALLS: RestCallExample[] = [
       itemId: '110123456789',
       buyingOption: 'FIXED_PRICE',
       excludedCategoryIds: '267',
-      maxResults: '5',
+      maxResults: 5,
     },
     sentCall:
       'GET https://api.sandbox.ebay.com/buy/marketing/v1/similar_items?item_id=110123456789&buying_option=FIXED_PRICE&excluded_category_ids=267&max_results=5',
@@ -110,7 +110,7 @@ export const SELLER_REST_CALLS: RestCallExample[] = [
   },
   {
     toolName: 'ebay_get_vero_report_items',
-    toolArguments: { itemId: '110123456789', limit: '5' },
+    toolArguments: { itemId: '110123456789', limit: 5 },
     sentCall:
       'GET https://api.sandbox.ebay.com/commerce/vero/v2/vero_report_items?item_id=110123456789&limit=5',
     sentDocument: null,

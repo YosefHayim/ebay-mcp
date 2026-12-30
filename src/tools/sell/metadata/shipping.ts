@@ -13,14 +13,12 @@ export function registerShippingMarketplaceTools(
     'ebay_get_exclude_shipping_locations',
     {
       description:
-        'This method retrieves a list of locations that the seller can use as excluded shipping locations within their listings or in their fulfillment business policies for the specified marketplace.',
+        'Lists the locations a seller can exclude from shipping, in listings or fulfillment policies on a marketplace.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         marketplaceId: string()
           .min(1)
-          .describe(
-            'This path parameter specifies the eBay marketplace for which excluded shipping locations information is retrieved.',
-          ),
+          .describe('The marketplace ID, such as EBAY_US.'),
       }),
     },
     async function getExcludeShippingLocations({ marketplaceId }) {
@@ -38,14 +36,12 @@ export function registerShippingMarketplaceTools(
     'ebay_get_handling_times',
     {
       description:
-        'This method retrieves a list of supported handling times for the specified marketplace.',
+        'Lists the handling times a marketplace supports, in business days after payment clears.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         marketplaceId: string()
           .min(1)
-          .describe(
-            'This path parameter specifies the eBay marketplace for which handling times information is retrieved.',
-          ),
+          .describe('The marketplace ID, such as EBAY_US.'),
       }),
     },
     async function getHandlingTimes({ marketplaceId }) {
@@ -63,14 +59,12 @@ export function registerShippingMarketplaceTools(
     'ebay_get_shipping_carriers',
     {
       description:
-        'This method retrieves a list of supported shipping carriers for the specified marketplace.',
+        'Lists the shipping carriers a marketplace supports, with the values to send when adding tracking.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         marketplaceId: string()
           .min(1)
-          .describe(
-            'This path parameter specifies the eBay marketplace for which shipping carriers information is retrieved.',
-          ),
+          .describe('The marketplace ID, such as EBAY_US.'),
       }),
     },
     async function getShippingCarriers({ marketplaceId }) {
@@ -88,14 +82,12 @@ export function registerShippingMarketplaceTools(
     'ebay_get_shipping_locations',
     {
       description:
-        'This method retrieves a list of supported shipping locations for the specified marketplace.',
+        'Lists the locations a seller can ship to from a marketplace.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         marketplaceId: string()
           .min(1)
-          .describe(
-            'This path parameter specifies the eBay marketplace for which shipping locations information is retrieved.',
-          ),
+          .describe('The marketplace ID, such as EBAY_US.'),
       }),
     },
     async function getShippingLocations({ marketplaceId }) {
@@ -113,14 +105,12 @@ export function registerShippingMarketplaceTools(
     'ebay_get_shipping_services',
     {
       description:
-        'This method retrieves a list of shipping services supported for the specified marketplace, including valid shipping services, shipping times, and package constraints such as size and weight.',
+        'Lists the shipping services of a marketplace, with shipping times and limits on package size and weight.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         marketplaceId: string()
           .min(1)
-          .describe(
-            'This path parameter specifies the eBay marketplace for which shipping services information is retrieved.',
-          ),
+          .describe('The marketplace ID, such as EBAY_US.'),
       }),
     },
     async function getShippingServices({ marketplaceId }) {

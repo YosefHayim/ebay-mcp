@@ -4,6 +4,7 @@ import { looseObject, object, string } from 'zod';
 import type { EbayClient } from '../../ebay/client.js';
 import { createToolReply } from '../tool-reply.js';
 import type { UploadFileLimits } from '../../ebay/allowed-upload-file.js';
+import { uploadFilePathField } from '../upload-file-path-field.js';
 
 const MEDIA_API_PATH = '/commerce/media/v1_beta';
 
@@ -45,7 +46,7 @@ function registerImageTools(server: McpServer, client: EbayClient): void {
     'ebay_create_image_from_url',
     {
       description:
-        'This method uploads a picture to eBay Picture Services (EPS) from the specified URL.',
+        'Uploads a picture from an HTTPS URL to eBay Picture Services (EPS).',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         createImageFromUrlRequest: looseObject({}).describe(
@@ -70,13 +71,13 @@ function registerImageTools(server: McpServer, client: EbayClient): void {
     'ebay_get_image',
     {
       description:
-        'This method retrieves an EPS image URL and its expiration details for the unique identifier specified in the path parameter image_id.',
+        "Returns an uploaded picture's EPS URL, for use in a listing, and its expiry date. An expired image gives a 404.",
       annotations: { readOnlyHint: true },
       inputSchema: object({
         imageId: string()
           .min(1)
           .describe(
-            'This path parameter is the unique identifier of a created image.',
+            'The ID of an image uploaded to eBay, from ebay_create_image_from_url or ebay_create_image_from_file.',
           ),
       }),
     },
@@ -99,11 +100,7 @@ function registerImageTools(server: McpServer, client: EbayClient): void {
         'Uploads a local picture file to eBay and returns the Location of the new image.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
-        filePath: string()
-          .min(1)
-          .describe(
-            'The path of the local file to upload. It must be inside a folder listed in EBAY_MCP_MEDIA_DIRS.',
-          ),
+        filePath: uploadFilePathField,
       }),
     },
     async function createImageFromFile({ filePath }) {
@@ -127,14 +124,12 @@ function registerVideoTools(server: McpServer, client: EbayClient): void {
     'ebay_create_video',
     {
       description:
-        'This method creates a video resource. When using this method, specify the title, size, and classification of the video resource to be created.',
+        'Creates a video record from its title, size and classification. Then send the file with ebay_upload_video.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
-        createVideoRequest: looseObject({})
-          .optional()
-          .describe(
-            'eBay CreateVideoRequest. Required: title, size (bytes), classification. Such as {"title": "Product demo", "size": 1048576, "classification": ["ITEM"]}.',
-          ),
+        createVideoRequest: looseObject({}).describe(
+          'eBay CreateVideoRequest. Required: title, size (bytes), classification. Such as {"title": "Product demo", "size": 1048576, "classification": ["ITEM"]}.',
+        ),
       }),
     },
     async function createVideo({ createVideoRequest }) {
@@ -154,7 +149,7 @@ function registerVideoTools(server: McpServer, client: EbayClient): void {
     'ebay_get_video',
     {
       description:
-        "This method retrieves a video's metadata and content given a specified video ID.",
+        "Returns one video's details, status, expiry date, thumbnail and playback links.",
       annotations: { readOnlyHint: true },
       inputSchema: object({
         videoId: string()
@@ -184,11 +179,7 @@ function registerVideoTools(server: McpServer, client: EbayClient): void {
         videoId: string()
           .min(1)
           .describe('The video ID returned by ebay_create_video.'),
-        filePath: string()
-          .min(1)
-          .describe(
-            'The path of the local file to upload. It must be inside a folder listed in EBAY_MCP_MEDIA_DIRS.',
-          ),
+        filePath: uploadFilePathField,
       }),
     },
     async function uploadVideo({ videoId, filePath }) {
@@ -212,14 +203,12 @@ function registerDocumentTools(server: McpServer, client: EbayClient): void {
     'ebay_create_document',
     {
       description:
-        'This method stages a document to be uploaded, and requires the type of document to be uploaded, and the language(s) that the document contains.',
+        'Creates a document record from its type and languages. Then send the file with ebay_upload_document.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
-        createDocumentRequest: looseObject({})
-          .optional()
-          .describe(
-            'eBay CreateDocumentRequest. Required: documentType, languages. Such as {"documentType": "USER_GUIDE_OR_MANUAL", "languages": ["ENGLISH"]}.',
-          ),
+        createDocumentRequest: looseObject({}).describe(
+          'eBay CreateDocumentRequest. Required: documentType, languages. Such as {"documentType": "USER_GUIDE_OR_MANUAL", "languages": ["ENGLISH"]}.',
+        ),
       }),
     },
     async function createDocument({ createDocumentRequest }) {
@@ -238,14 +227,12 @@ function registerDocumentTools(server: McpServer, client: EbayClient): void {
     'ebay_create_document_from_url',
     {
       description:
-        "This method downloads a document from the provided URL and adds that document to the user's account.",
+        'Downloads a document from a URL and adds it to your eBay account.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
-        createDocumentFromUrlRequest: looseObject({})
-          .optional()
-          .describe(
-            'eBay CreateDocumentFromUrlRequest. Required: documentUrl, documentType, languages. Such as {"documentUrl": "https://example.com/manual.pdf", "documentType": "USER_GUIDE_OR_MANUAL", "languages": ["ENGLISH"]}.',
-          ),
+        createDocumentFromUrlRequest: looseObject({}).describe(
+          'eBay CreateDocumentFromUrlRequest. Required: documentUrl, documentType, languages. Such as {"documentUrl": "https://example.com/manual.pdf", "documentType": "USER_GUIDE_OR_MANUAL", "languages": ["ENGLISH"]}.',
+        ),
       }),
     },
     async function createDocumentFromUrl({ createDocumentFromUrlRequest }) {
@@ -263,8 +250,7 @@ function registerDocumentTools(server: McpServer, client: EbayClient): void {
   server.registerTool(
     'ebay_get_document',
     {
-      description:
-        'This method retrieves the current status and metadata of the specified document.',
+      description: "Returns a document's current status and metadata.",
       annotations: { readOnlyHint: true },
       inputSchema: object({
         documentId: string()
@@ -295,11 +281,7 @@ function registerDocumentTools(server: McpServer, client: EbayClient): void {
         documentId: string()
           .min(1)
           .describe('The document ID returned by ebay_create_document.'),
-        filePath: string()
-          .min(1)
-          .describe(
-            'The path of the local file to upload. It must be inside a folder listed in EBAY_MCP_MEDIA_DIRS.',
-          ),
+        filePath: uploadFilePathField,
       }),
     },
     async function uploadDocument({ documentId, filePath }) {
@@ -325,7 +307,7 @@ function registerPostOrderDocumentTools(
     'ebay_remove_post_order_document',
     {
       description:
-        'This method deletes a previously uploaded document by its document ID.',
+        'Deletes an uploaded post-order document. Only works while its status is SUBMITTED, not once PUBLISHED.',
       annotations: {
         readOnlyHint: false,
         destructiveHint: true,
@@ -335,7 +317,7 @@ function registerPostOrderDocumentTools(
         documentId: string()
           .min(1)
           .describe(
-            'This path parameter is the unique identifier of the document associated with the file to be deleted.',
+            'The ID of the post-order document to delete, from ebay_upload_post_order_document.',
           ),
       }),
     },
@@ -389,11 +371,7 @@ function registerPostOrderDocumentTools(
         'Uploads a local PDF, JPEG, BMP, GIF, or PNG file (up to 5 MB) for a post-order case, such as a return shipping label, and returns the Location of the new document.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
-        filePath: string()
-          .min(1)
-          .describe(
-            'The path of the local file to upload. It must be inside a folder listed in EBAY_MCP_MEDIA_DIRS.',
-          ),
+        filePath: uploadFilePathField,
         documentUsageType: string()
           .min(1)
           .describe(

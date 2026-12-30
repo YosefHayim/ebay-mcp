@@ -1,8 +1,9 @@
 import type { McpServer } from '@modelcontextprotocol/server';
-import { looseObject, object, string } from 'zod';
+import { looseObject, object, string, int } from 'zod';
 import type { EbayClient } from '../../../ebay/client.js';
 import { createToolReply } from '../../tool-reply.js';
 import { MARKETING_API_PATH } from './api-path.js';
+import { campaignIdField } from './campaign-id-field.js';
 
 export function registerKeywordTools(
   server: McpServer,
@@ -13,14 +14,10 @@ export function registerKeywordTools(
     'ebay_bulk_create_keyword',
     {
       description:
-        'This method adds keywords, in bulk, to an existing priority strategy ad group in a campaign that uses manual targeting.',
+        'Adds many keywords to ad groups of a manual targeting priority strategy campaign. Their bids affect ad spend.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
-        campaignId: string()
-          .min(1)
-          .describe(
-            'This path parameter specifies the unique eBay-assigned identifier of the ad campaign for which a set of keywords is being created.',
-          ),
+        campaignId: campaignIdField,
         bulkCreateKeywordRequest: looseObject({}).describe(
           'eBay BulkCreateKeywordRequest, such as {"requests": [{"adGroupId": "123", "keywordText": "red shoes", "matchType": "BROAD", "bid": {"currency": "USD", "value": "0.50"}}]}.',
         ),
@@ -42,14 +39,10 @@ export function registerKeywordTools(
     'ebay_bulk_update_keyword',
     {
       description:
-        'This method updates the bids and statuses of keywords, in bulk, for an existing priority strategy campaign.',
+        'Changes the bids and statuses of many keywords in a live priority strategy campaign.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
-        campaignId: string()
-          .min(1)
-          .describe(
-            'This path parameter specifies the unique eBay-assigned identifier of the ad campaign for which a set of keywords is being updated.',
-          ),
+        campaignId: campaignIdField,
         bulkUpdateKeywordRequest: looseObject({}).describe(
           'eBay BulkUpdateKeywordRequest, such as {"requests": [{"keywordId": "123", "bid": {"currency": "USD", "value": "0.60"}}]}.',
         ),
@@ -71,30 +64,29 @@ export function registerKeywordTools(
     'ebay_get_keywords',
     {
       description:
-        'This method can be used to retrieve all of the keywords for ad groups in priority strategy campaigns that use the Cost Per Click (CPC) funding model.',
+        'Lists the keywords of a cost-per-click (CPC) priority strategy campaign.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         adGroupIds: string()
           .optional()
           .describe(
-            'A comma-separated list of ad group IDs. This query parameter is used if the seller wants to retrieve keywords from one or more specific ad groups.',
+            'Comma-separated ad group IDs, from ebay_get_ad_groups. Leave out for all keywords of the campaign.',
           ),
-        campaignId: string()
-          .min(1)
-          .describe(
-            'This path parameter specifies the unique eBay-assigned identifier of the ad campaign associated with the keyword(s) being retrieved.',
-          ),
+        campaignId: campaignIdField,
         keywordStatus: string()
           .optional()
           .describe(
             'A comma-separated list of keyword statuses. The results will be filtered to only include the given statuses of the keyword.',
           ),
-        limit: string()
+        limit: int()
+          .min(1)
+          .max(500)
           .optional()
           .describe(
             'Specifies the maximum number of results to return on a page in the paginated response.',
           ),
-        offset: string()
+        offset: int()
+          .min(0)
           .optional()
           .describe(
             'Specifies the number of results to skip in the result set before returning the first report in the paginated response.',
@@ -128,14 +120,10 @@ export function registerKeywordTools(
     'ebay_create_keyword',
     {
       description:
-        'This method creates keywords using a specified campaign ID for an existing priority strategy campaign that uses manual targeting.',
+        'Adds one keyword to a manual targeting priority strategy campaign. Get ideas from ebay_suggest_keywords.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
-        campaignId: string()
-          .min(1)
-          .describe(
-            'This path parameter specifies the unique eBay-assigned identifier of the ad campaign for which a keyword is being created.',
-          ),
+        campaignId: campaignIdField,
         createKeywordRequest: looseObject({}).describe(
           'eBay CreateKeywordRequest, such as {"adGroupId": "123", "keywordText": "red shoes", "matchType": "BROAD", "bid": {"currency": "USD", "value": "0.50"}}.',
         ),
@@ -157,19 +145,13 @@ export function registerKeywordTools(
     'ebay_get_keyword',
     {
       description:
-        'This method retrieves details on a specific keyword from an ad group within a priority strategy campaign that uses the Cost Per Click (CPC) funding model.',
+        'Returns one keyword of a cost-per-click (CPC) priority strategy campaign.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
-        campaignId: string()
-          .min(1)
-          .describe(
-            'This path parameter specifies the unique eBay-assigned identifier of the ad campaign associated with the keyword being retrieved.',
-          ),
+        campaignId: campaignIdField,
         keywordId: string()
           .min(1)
-          .describe(
-            'This path parameter specifies the unique identifier of the keyword being retrieved.',
-          ),
+          .describe('The keyword ID, from ebay_get_keywords.'),
       }),
     },
     async function getKeyword({ campaignId, keywordId }) {
@@ -187,23 +169,17 @@ export function registerKeywordTools(
     'ebay_update_keyword',
     {
       description:
-        'This method updates keywords using a campaign ID and keyword ID for an existing priority strategy campaign.',
+        'Changes one keyword in a live priority strategy campaign, such as its bid.',
       annotations: {
         readOnlyHint: false,
         destructiveHint: true,
         idempotentHint: true,
       },
       inputSchema: object({
-        campaignId: string()
-          .min(1)
-          .describe(
-            'This path parameter specifies the unique eBay-assigned identifier of the ad campaign associated with the keyword being updated.',
-          ),
+        campaignId: campaignIdField,
         keywordId: string()
           .min(1)
-          .describe(
-            'This path parameter specifies the unique identifier of the keyword being updated.',
-          ),
+          .describe('The ID of the keyword to change, from ebay_get_keywords.'),
         updateKeywordRequest: looseObject({}).describe(
           'eBay UpdateKeywordRequest, such as {"bid": {"currency": "USD", "value": "0.60"}}.',
         ),
@@ -234,7 +210,7 @@ export function registerNegativeKeywordTools(
     'ebay_bulk_create_negative_keyword',
     {
       description:
-        'This method adds negative keywords, in bulk, to an existing ad group in a priority strategy campaign that uses manual targeting.',
+        'Adds many negative keywords to ad groups in manual targeting priority strategy campaigns.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         bulkCreateNegativeKeywordRequest: looseObject({}).describe(
@@ -260,7 +236,7 @@ export function registerNegativeKeywordTools(
     'ebay_bulk_update_negative_keyword',
     {
       description:
-        'This method updates the statuses of existing negative keywords, in bulk.',
+        'Changes the statuses of many negative keywords. ARCHIVED cannot be undone.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         bulkUpdateNegativeKeywordRequest: looseObject({}).describe(
@@ -286,20 +262,21 @@ export function registerNegativeKeywordTools(
     'ebay_get_negative_keywords',
     {
       description:
-        'This method can be used to retrieve all of the negative keywords for ad groups in priority strategy campaigns that use the Cost Per Click (CPC) funding model.',
+        'Lists negative keywords of cost-per-click (CPC) priority strategy campaigns.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         adGroupIds: string()
           .optional()
           .describe(
-            'A comma-separated list of ad group IDs. This query parameter is used if the seller wants to retrieve the negative keywords from one or more specific ad groups.',
+            'Comma-separated ad group IDs, from ebay_get_ad_groups. Required to include negative keywords set on ad groups.',
           ),
         campaignIds: string()
           .optional()
           .describe(
-            'This path parameter specifies the unique eBay-assigned identifier of the ad campaign associated with the negative keywords being retrieved.',
+            'One campaign ID, from ebay_get_campaigns. Only one is supported per request.',
           ),
-        limit: string()
+        limit: int()
+          .min(1)
           .optional()
           .describe(
             'The number of results, from the current result set, to be returned in a single page.',
@@ -307,7 +284,8 @@ export function registerNegativeKeywordTools(
         negativeKeywordStatus: string()
           .optional()
           .describe('A comma-separated list of negative keyword statuses.'),
-        offset: string()
+        offset: int()
+          .min(0)
           .optional()
           .describe(
             'The number of results that will be skipped in the result set.',
@@ -342,7 +320,7 @@ export function registerNegativeKeywordTools(
     'ebay_create_negative_keyword',
     {
       description:
-        'This method adds a negative keyword to an existing ad group in a priority strategy campaign that uses manual targeting.',
+        'Adds one negative keyword to an ad group in a manual targeting priority strategy campaign.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         createNegativeKeywordRequest: looseObject({}).describe(
@@ -365,14 +343,13 @@ export function registerNegativeKeywordTools(
   server.registerTool(
     'ebay_get_negative_keyword',
     {
-      description:
-        'This method retrieves details on a specific negative keyword.',
+      description: 'Returns one negative keyword by its ID.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         negativeKeywordId: string()
           .min(1)
           .describe(
-            'This path parameter specifies the unique identifier for the negative keyword being retrieved.',
+            'The negative keyword ID, from ebay_get_negative_keywords.',
           ),
       }),
     },
@@ -391,7 +368,7 @@ export function registerNegativeKeywordTools(
     'ebay_update_negative_keyword',
     {
       description:
-        'This method updates the status of an existing negative keyword.',
+        'Changes the status of one negative keyword. ARCHIVED cannot be undone.',
       annotations: {
         readOnlyHint: false,
         destructiveHint: true,
@@ -401,7 +378,7 @@ export function registerNegativeKeywordTools(
         negativeKeywordId: string()
           .min(1)
           .describe(
-            'The unique identifier for the negative keyword. This value is returned in the Location response header from the createNegativeKeyword method.',
+            'The ID of the negative keyword to change, from ebay_get_negative_keywords.',
           ),
         updateNegativeKeywordRequest: looseObject({}).describe(
           'eBay UpdateNegativeKeywordRequest. Required: negativeKeywordStatus. ARCHIVED cannot be undone. Such as {"negativeKeywordStatus": "ARCHIVED"}.',

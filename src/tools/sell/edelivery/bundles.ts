@@ -18,9 +18,7 @@ export function registerBundleTools(
       inputSchema: object({
         bundleId: string()
           .min(1)
-          .describe(
-            'This path parameter specifies the unique identifier of the bundle being canceled.',
-          ),
+          .describe('The bundle ID, from ebay_create_bundle.'),
       }),
     },
     async function cancelBundle({ bundleId }) {
@@ -41,11 +39,9 @@ export function registerBundleTools(
         'Groups several eDIS packages into one bundle, from their tracking numbers and a consign address, and returns its bundleId. Keep the bundleId: eBay has no call that looks it up later. Only for Greater China sellers with an active eDIS account.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
-        createBundleRequest: looseObject({})
-          .optional()
-          .describe(
-            'eBay CreateBundleRequest. Required: bundle with consignPreferenceId, trackingNumbers. Such as {"bundle": {"consignPreferenceId": "<ID>", "trackingNumbers": ["<tracking number>"]}}.',
-          ),
+        createBundleRequest: looseObject({}).describe(
+          'eBay CreateBundleRequest. Required: bundle with consignPreferenceId, trackingNumbers. Such as {"bundle": {"consignPreferenceId": "<ID>", "trackingNumbers": ["<tracking number>"]}}.',
+        ),
       }),
     },
     async function createBundle({ createBundleRequest }) {
@@ -69,9 +65,7 @@ export function registerBundleTools(
       inputSchema: object({
         bundleId: string()
           .min(1)
-          .describe(
-            'This path parameter specifies the unique identifier of the bundle being retrieved.',
-          ),
+          .describe('The bundle ID, from ebay_create_bundle.'),
       }),
     },
     async function getBundle({ bundleId }) {
@@ -94,9 +88,7 @@ export function registerBundleTools(
       inputSchema: object({
         bundleId: string()
           .min(1)
-          .describe(
-            'This path parameter specifies the unique identifier of the bundle for which to retrieve a label.',
-          ),
+          .describe('The bundle ID, from ebay_create_bundle.'),
       }),
     },
     async function getBundleLabel({ bundleId }) {

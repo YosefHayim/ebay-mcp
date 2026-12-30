@@ -26,6 +26,31 @@ export default defineConfig(
     files: ['**/*.js'],
     extends: [tseslint.configs.disableTypeChecked],
   },
+  {
+    files: ['src/tools/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: 'zod',
+              importNames: ['literal', 'union'],
+              message: "Use choice(['A', 'B']) for a fixed set of texts.",
+            },
+          ],
+        },
+      ],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            "CallExpression[callee.property.name='int'][callee.object.callee.name='number']",
+          message: 'Use int() for a whole number.',
+        },
+      ],
+    },
+  },
   // Biome already runs these checks, so this must stay last.
   biome,
 );

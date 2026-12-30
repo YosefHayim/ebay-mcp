@@ -1,5 +1,5 @@
 import type { McpServer } from '@modelcontextprotocol/server';
-import { looseObject, object, string } from 'zod';
+import { looseObject, object, string, int } from 'zod';
 import type { EbayClient } from '../../../ebay/client.js';
 import { createToolReply } from '../../tool-reply.js';
 import { INVENTORY_API_PATH } from './api-path.js';
@@ -14,11 +14,11 @@ export function registerOfferTools(
     'ebay_bulk_create_offer',
     {
       description:
-        'This call creates multiple offers (up to 25) for specific inventory items on a specific eBay marketplace.',
+        'Creates up to 25 unpublished offers for inventory items. Publish them with ebay_bulk_publish_offer.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         bulkEbayOfferDetailsWithKeys: looseObject({}).describe(
-          'eBay BulkEbayOfferDetailsWithKeys. Required per offer: sku, marketplaceId. Such as {"requests": [{"sku": "SHOE-1", "marketplaceId": "EBAY_US", "format": "FIXED_PRICE"}]}.',
+          'Up to 25 offers. Required per offer: sku, marketplaceId, format. Such as {"requests": [{"sku": "SHOE-1", "marketplaceId": "EBAY_US", "format": "FIXED_PRICE"}]}.',
         ),
       }),
     },
@@ -38,7 +38,7 @@ export function registerOfferTools(
     'ebay_bulk_publish_offer',
     {
       description:
-        'This call is used to convert unpublished offers (up to 25) into published offers, or live eBay listings.',
+        'Publishes up to 25 offers as live eBay listings, which may cost listing fees. Some can fail while others succeed.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         bulkOffer: looseObject({}).describe(
@@ -61,8 +61,7 @@ export function registerOfferTools(
   server.registerTool(
     'ebay_get_offers',
     {
-      description:
-        'This call retrieves all existing offers for the specified SKU value.',
+      description: 'Returns the offers of one SKU, published or not.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         format: string()
@@ -74,15 +73,16 @@ export function registerOfferTools(
         marketplaceId: string()
           .optional()
           .describe('The unique identifier of the eBay marketplace.'),
-        offset: string()
+        offset: int()
+          .min(0)
           .optional()
           .describe(
-            'The value passed in this query parameter sets the page number to retrieve.',
+            'The page number, not the number of offers to skip. The first page is 0, which is the default.',
           ),
         sku: string()
           .optional()
           .describe(
-            'The seller-defined SKU value is passed in as a query parameter.',
+            'Required. The SKU whose offers to return, from ebay_get_inventory_items.',
           ),
       }),
     },
@@ -102,11 +102,11 @@ export function registerOfferTools(
     'ebay_create_offer',
     {
       description:
-        'This call creates an offer for a specific inventory item on a specific eBay marketplace.',
+        'Creates one unpublished offer for an inventory item on one marketplace. Publish it with ebay_publish_offer.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         ebayOfferDetailsWithKeys: looseObject({}).describe(
-          'eBay EbayOfferDetailsWithKeys. Required: sku, marketplaceId. Publishing also needs categoryId, listingDescription, listingDuration, listingPolicies, merchantLocationKey and pricingSummary.price. Such as {"sku": "SHOE-1", "marketplaceId": "EBAY_US", "format": "FIXED_PRICE"}.',
+          'Required: sku, marketplaceId, format. Publishing also needs categoryId, listingDescription, listingDuration, listingPolicies, merchantLocationKey and pricingSummary.price. Such as {"sku": "SHOE-1", "marketplaceId": "EBAY_US", "format": "FIXED_PRICE"}.',
         ),
       }),
     },
@@ -125,15 +125,12 @@ export function registerOfferTools(
   server.registerTool(
     'ebay_get_offer',
     {
-      description:
-        'This call retrieves a specific published or unpublished offer.',
+      description: 'Returns one offer, published or not.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         offerId: string()
           .min(1)
-          .describe(
-            'This path parameter specifies the unique identifier of the offer that is to be retrieved.',
-          ),
+          .describe('The offer ID, from ebay_get_offers.'),
       }),
     },
     async function getOffer({ offerId }) {
@@ -151,7 +148,7 @@ export function registerOfferTools(
     'ebay_update_offer',
     {
       description:
-        'This call updates an existing offer. An existing offer may be in published state (active eBay listing), or in an unpublished state and yet to be published with the publishOffer call.',
+        'Replaces an offer whole. If the offer is published, this changes the live listing.',
       annotations: {
         readOnlyHint: false,
         destructiveHint: true,
@@ -160,9 +157,7 @@ export function registerOfferTools(
       inputSchema: object({
         offerId: string()
           .min(1)
-          .describe(
-            'This path parameter specifies the unique identifier of the offer being updated.',
-          ),
+          .describe('The ID of the offer to update, from ebay_get_offers.'),
         ebayOfferDetailsWithId: looseObject({}).describe(
           'eBay EbayOfferDetailsWithId. Replaces the whole offer, so send every current field, even unchanged ones. Such as {"categoryId": "15709", "availableQuantity": 5, "pricingSummary": {"price": {"currency": "USD", "value": "19.99"}}}.',
         ),
@@ -193,9 +188,7 @@ export function registerOfferTools(
       inputSchema: object({
         offerId: string()
           .min(1)
-          .describe(
-            'This path parameter specifies the unique identifier of the offer being deleted.',
-          ),
+          .describe('The ID of the offer to delete, from ebay_get_offers.'),
       }),
     },
     async function deleteOffer({ offerId }) {
@@ -213,14 +206,12 @@ export function registerOfferTools(
     'ebay_get_listing_fees',
     {
       description:
-        'This call is used to retrieve the expected listing fees for up to 250 unpublished offers.',
+        'Returns the expected listing fees for up to 250 unpublished offers, as totals per marketplace, not per offer.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
-        offerKeysWithId: looseObject({})
-          .optional()
-          .describe(
-            'eBay OfferKeysWithId, such as {"offers": [{"offerId": "123"}]}.',
-          ),
+        offerKeysWithId: looseObject({}).describe(
+          'eBay OfferKeysWithId, such as {"offers": [{"offerId": "123"}]}.',
+        ),
       }),
     },
     async function getListingFees({ offerKeysWithId }) {
@@ -239,13 +230,13 @@ export function registerOfferTools(
     'ebay_publish_offer',
     {
       description:
-        'This call is used to convert an unpublished offer into a published offer, or live eBay listing.',
+        'Publishes one offer as a live eBay listing, which may cost listing fees. For variations use ebay_publish_offer_by_inventory_item_group.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         offerId: string()
           .min(1)
           .describe(
-            'This path parameter specifies the unique identifier of the offer that is to be published.',
+            'The ID of the unpublished offer to publish, from ebay_get_offers.',
           ),
       }),
     },
@@ -264,7 +255,7 @@ export function registerOfferTools(
     'ebay_publish_offer_by_inventory_item_group',
     {
       description:
-        'This call is used to convert all unpublished offers associated with an inventory item group into an active, multiple-variation listing.',
+        'Publishes all offers of an inventory item group as one live multiple-variation listing, which may cost listing fees.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         publishByInventoryItemGroupRequest: looseObject({}).describe(
@@ -290,13 +281,13 @@ export function registerOfferTools(
     'ebay_withdraw_offer',
     {
       description:
-        'This call is used to end a single-variation listing that is associated with the specified offer.',
+        'Ends the live single-variation listing of an offer. The offer is kept as unpublished and can be published again.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         offerId: string()
           .min(1)
           .describe(
-            'This path parameter specifies the unique identifier of the offer that is to be withdrawn.',
+            'The ID of the published offer to withdraw, from ebay_get_offers.',
           ),
       }),
     },
@@ -315,7 +306,7 @@ export function registerOfferTools(
     'ebay_withdraw_offer_by_inventory_item_group',
     {
       description:
-        'This call is used to end a multiple-variation eBay listing that is associated with the specified inventory item group.',
+        'Ends the live multiple-variation listing of an inventory item group. The group and its offers are kept, unpublished.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         withdrawByInventoryItemGroupRequest: looseObject({}).describe(

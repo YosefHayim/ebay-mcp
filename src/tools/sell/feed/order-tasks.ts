@@ -1,5 +1,5 @@
 import type { McpServer } from '@modelcontextprotocol/server';
-import { looseObject, object, string } from 'zod';
+import { looseObject, object, string, int } from 'zod';
 import type { EbayClient } from '../../../ebay/client.js';
 import { createToolReply } from '../../tool-reply.js';
 import { FEED_API_PATH } from './api-path.js';
@@ -14,26 +14,29 @@ export function registerOrderTaskTools(
     'ebay_get_order_tasks',
     {
       description:
-        'This method returns the details and status for an array of order tasks based on a specified feed_type or schedule_id.',
+        'Lists order report tasks with their status. Send feedType or scheduleId, not both.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         dateRange: string()
           .optional()
           .describe(
-            'The order tasks creation date range. This range is used to filter the results.',
+            'Creation date range in UTC within the last 90 days, such as 2019-09-08T00:00:00.000Z..2019-09-09T00:00:00.000Z. Do not send with lookBackDays; with neither, the last 7 days.',
           ),
         feedType: string()
           .optional()
           .describe(
             'The feed type associated with the order tasks being retrieved.',
           ),
-        limit: string()
+        limit: int()
+          .min(1)
+          .max(500)
           .optional()
           .describe(
             'The maximum number of order tasks that can be returned on each page of the paginated response.',
           ),
         lookBackDays: lookBackDaysField,
-        offset: string()
+        offset: int()
+          .min(0)
           .optional()
           .describe(
             'The number of order tasks to skip in the result set before returning the first order in the paginated response.',
@@ -75,7 +78,7 @@ export function registerOrderTaskTools(
     'ebay_create_order_task',
     {
       description:
-        'This method creates an order download task with filter criteria for the order report.',
+        'Starts an order report download task. Without a creation date range it covers the last 10 days.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         createOrderTaskRequest: looseObject({}).describe(
@@ -98,15 +101,12 @@ export function registerOrderTaskTools(
   server.registerTool(
     'ebay_get_order_task',
     {
-      description:
-        'This method retrieves the task details and status of the specified task.',
+      description: 'Returns the status and details of one order report task.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         taskId: string()
           .min(1)
-          .describe(
-            'This path parameter is the unique identifier of the order task being retrieved.',
-          ),
+          .describe('The task ID, from ebay_get_order_tasks.'),
       }),
     },
     async function getOrderTask({ taskId }) {

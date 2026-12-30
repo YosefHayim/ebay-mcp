@@ -13,7 +13,7 @@ export function registerListingTools(
     'ebay_bulk_migrate_listing',
     {
       description:
-        'This call is used to convert existing eBay Listings to the corresponding Inventory API objects.',
+        'Converts live fixed-price listings into inventory items, offers and locations. The listings need SKUs and business policies.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         bulkMigrateListingRequest: looseObject({}).describe(
@@ -37,19 +37,15 @@ export function registerListingTools(
     'ebay_get_sku_location_mapping',
     {
       description:
-        'This method allows sellers to retrieve the locations mapped to a specific SKU within a listing.',
+        'Returns the fulfillment center locations mapped to one SKU of a listing. Replies 404 when none are mapped.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         listingId: string()
           .min(1)
-          .describe(
-            'This path parameter specifies the unique identifier of the listing that the SKU belongs to for which all mapped locations will be retrieved.',
-          ),
+          .describe('The listing ID that holds the SKU.'),
         sku: string()
           .min(1)
-          .describe(
-            'This path parameter specifies the seller-defined SKU value of the item/variation for which location mappings will be retrieved.',
-          ),
+          .describe('The SKU of the item or variation in that listing.'),
       }),
     },
     async function getSkuLocationMapping({ listingId, sku }) {
@@ -67,7 +63,7 @@ export function registerListingTools(
     'ebay_create_or_replace_sku_location_mapping',
     {
       description:
-        'This method allows sellers to map multiple fulfillment center locations to single-SKU listing, or to a single SKU within a multiple-variation listing.',
+        'Sets which fulfillment center locations one SKU of a live listing ships from, replacing earlier ones. Keep the listing ID and SKU: eBay cannot list mapped pairs.',
       annotations: {
         readOnlyHint: false,
         destructiveHint: true,
@@ -76,13 +72,11 @@ export function registerListingTools(
       inputSchema: object({
         listingId: string()
           .min(1)
-          .describe(
-            'This path parameter specifies the unique identifier of the listing for which multiple fulfillment center locations will be mapped to a SKU within that listing.',
-          ),
+          .describe('The listing ID that holds the SKU.'),
         sku: string()
           .min(1)
           .describe(
-            'This path parameter specifies the seller-defined SKU value of the item/variation for which multiple fulfillment center locations will be mapped.',
+            'The SKU of the item or variation to map. Call once for each variation.',
           ),
         locationMapping: looseObject({}).describe(
           'eBay LocationMapping. Replaces all mappings of the SKU. Such as {"locations": [{"merchantLocationKey": "warehouse-1"}]}.',
@@ -109,7 +103,7 @@ export function registerListingTools(
     'ebay_delete_sku_location_mapping',
     {
       description:
-        'This method allows sellers to remove all location mappings associated with a specific SKU within a listing.',
+        'Removes all location mappings of one SKU in a live listing.',
       annotations: {
         readOnlyHint: false,
         destructiveHint: true,
@@ -118,13 +112,11 @@ export function registerListingTools(
       inputSchema: object({
         listingId: string()
           .min(1)
-          .describe(
-            'This path parameter specifies the unique identifier of the listing that the SKU belongs to for which all mapped locations will be removed.',
-          ),
+          .describe('The listing ID that holds the SKU.'),
         sku: string()
           .min(1)
           .describe(
-            'This path parameter specifies the seller-defined SKU value of the item/variation for which location mappings will be removed.',
+            'The SKU whose mappings to remove. Call once for each variation.',
           ),
       }),
     },

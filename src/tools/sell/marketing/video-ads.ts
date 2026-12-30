@@ -3,10 +3,7 @@ import { array, boolean, object, string } from 'zod';
 import type { EbayClient } from '../../../ebay/client.js';
 import { createToolReply } from '../../tool-reply.js';
 import { MARKETING_API_PATH } from './api-path.js';
-
-const campaignIdField = string()
-  .min(1)
-  .describe('The ad campaign ID, from ebay_get_campaigns.');
+import { campaignIdField } from './campaign-id-field.js';
 
 const listingIdField = string()
   .min(1)

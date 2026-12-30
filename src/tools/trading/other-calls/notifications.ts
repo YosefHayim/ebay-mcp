@@ -83,7 +83,7 @@ export function registerTradingNotificationTools(
         'Returns delivery details of Platform Notifications for one item, for troubleshooting. Up to 50 calls an hour. Uses the Trading call GetNotificationsUsage.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
-        itemId: string().describe('The eBay item ID to look up.'),
+        itemId: string().min(1).describe('The eBay item ID to look up.'),
         startTime: string()
           .optional()
           .describe('Start time, in ISO 8601. The default is 24 hours ago.'),

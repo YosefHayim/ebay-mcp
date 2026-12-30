@@ -1,5 +1,5 @@
 import type { McpServer } from '@modelcontextprotocol/server';
-import { looseObject, object, string } from 'zod';
+import { looseObject, object, int } from 'zod';
 import type { EbayClient } from '../../../ebay/client.js';
 import { createToolReply } from '../../tool-reply.js';
 import { EDELIVERY_API_PATH } from './api-path.js';
@@ -35,11 +35,9 @@ export function registerAddressPreferenceTools(
         'Saves a ship-from or return address in the eDIS account and returns its addressId, which ebay_create_package uses. Only for Greater China sellers with an active eDIS account.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
-        createAddressPreferenceRequest: looseObject({})
-          .optional()
-          .describe(
-            'eBay CreateAddressPreferenceRequest. Required: shipFromAddress with every field shown; district, city and province are eDIS codes. Such as {"shipFromAddress": {"type": "SHIP_FROM_ADDRESS", "name": "Warehouse", "contact": "Jane Doe", "company": "Example Ltd", "phone": "13800000000", "street1": "1 Example Road", "district": "<code>", "city": "<code>", "province": "<code>", "postcode": "518000", "countryCode": "CN"}}.',
-          ),
+        createAddressPreferenceRequest: looseObject({}).describe(
+          'eBay CreateAddressPreferenceRequest. Required: shipFromAddress with every field shown; district, city and province are eDIS codes. Such as {"shipFromAddress": {"type": "SHIP_FROM_ADDRESS", "name": "Warehouse", "contact": "Jane Doe", "company": "Example Ltd", "phone": "13800000000", "street1": "1 Example Road", "district": "<code>", "city": "<code>", "province": "<code>", "postcode": "518000", "countryCode": "CN"}}.',
+        ),
       }),
     },
     async function createAddressPreference({ createAddressPreferenceRequest }) {
@@ -66,15 +64,16 @@ export function registerAgentsTools(
         "Lists the EU Authorized Representative agents in the seller's eDIS account, with their contact details, eBay IDs and the countries they support. Only for Greater China sellers with an active eDIS account.",
       annotations: { readOnlyHint: true },
       inputSchema: object({
-        limit: string()
+        limit: int()
+          .min(1)
+          .max(200)
+          .optional()
+          .describe('Agents per page. Default 50, maximum 200.'),
+        offset: int()
+          .min(0)
           .optional()
           .describe(
-            'This query parameter sets the maximum number of agents to return on each page of the paginated response.',
-          ),
-        offset: string()
-          .optional()
-          .describe(
-            'This query parameter specifies the number of agents to skip in the result set before returning the first agent in the paginated response.',
+            'Number of agents to skip before the first one. Default 0.',
           ),
       }),
     },
@@ -102,15 +101,16 @@ export function registerBatteryQualificationsTools(
         'Lists the battery qualifications in the eDIS account, with the type, qualification ID, name and expiration date of each. Only for Greater China sellers with an active eDIS account.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
-        limit: string()
+        limit: int()
+          .min(1)
+          .max(200)
+          .optional()
+          .describe('Qualifications per page. Default 50, maximum 200.'),
+        offset: int()
+          .min(0)
           .optional()
           .describe(
-            'This query parameter sets the maximum number of qualifications to return on each page of the paginated response.',
-          ),
-        offset: string()
-          .optional()
-          .describe(
-            'This query parameter specifies the number of qualifications to skip in the result set before returning the first qualification in the paginated response.',
+            'Number of qualifications to skip before the first one. Default 0.',
           ),
       }),
     },
@@ -157,11 +157,9 @@ export function registerConsignPreferenceTools(
         'Saves a consign address in the eDIS account, such as a pickup or drop-off address, and returns its addressId, which ebay_create_package uses. Only for Greater China sellers with an active eDIS account.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
-        createConsignPreferenceRequest: looseObject({})
-          .optional()
-          .describe(
-            'eBay CreateConsignPreferenceRequest. Required: consignAddress with consignPreferenceName, type. DROP_OFF needs dropoffSiteId; PICK_UP needs pickupAddress and pickupTime. Such as {"consignAddress": {"consignPreferenceName": "My drop-off", "type": "DROP_OFF", "dropoffSiteId": "<site ID>"}}.',
-          ),
+        createConsignPreferenceRequest: looseObject({}).describe(
+          'eBay CreateConsignPreferenceRequest. Required: consignAddress with consignPreferenceName, type. DROP_OFF needs dropoffSiteId; PICK_UP needs pickupAddress and pickupTime. Such as {"consignAddress": {"consignPreferenceName": "My drop-off", "type": "DROP_OFF", "dropoffSiteId": "<site ID>"}}.',
+        ),
       }),
     },
     async function createConsignPreference({ createConsignPreferenceRequest }) {
@@ -188,15 +186,16 @@ export function registerDropoffSitesTools(
         "Lists the drop-off sites of the seller's eDIS account, a page at a time. Only for Greater China sellers with an active eDIS account.",
       annotations: { readOnlyHint: true },
       inputSchema: object({
-        limit: string()
+        limit: int()
+          .min(1)
+          .max(200)
+          .optional()
+          .describe('Drop-off sites per page. Default 50, maximum 200.'),
+        offset: int()
+          .min(0)
           .optional()
           .describe(
-            'This query parameter sets the maximum number of drop-off site locations to return on each page of the paginated response.',
-          ),
-        offset: string()
-          .optional()
-          .describe(
-            'This query parameter specifies the number of drop-off site locations to skip in the result set before returning the first location in the paginated response.',
+            'Number of drop-off sites to skip before the first one. Default 0.',
           ),
       }),
     },
@@ -224,10 +223,12 @@ export function registerCpscProfileTools(
         'Lists the US product safety (CPSC) profiles saved in the eDIS account. Only for Greater China sellers with an active eDIS account.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
-        limit: string()
+        limit: int()
+          .min(1)
           .optional()
           .describe('The maximum number of profiles to return on each page.'),
-        offset: string()
+        offset: int()
+          .min(0)
           .optional()
           .describe('The number of profiles to skip before the first one.'),
       }),
@@ -256,15 +257,16 @@ export function registerServicesTools(
         'Lists the shipping services eDIS offers, with the name, description and directions of each. Only for Greater China sellers with an active eDIS account.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
-        limit: string()
+        limit: int()
+          .min(1)
+          .max(200)
+          .optional()
+          .describe('Shipping services per page. Default 50, maximum 200.'),
+        offset: int()
+          .min(0)
           .optional()
           .describe(
-            'This query parameter sets the maximum number of shipping services to return on each page of the paginated response.',
-          ),
-        offset: string()
-          .optional()
-          .describe(
-            'This query parameter specifies the number of shipping services to skip in the result set before returning the first shipping service in the paginated response.',
+            'Number of shipping services to skip before the first one. Default 0.',
           ),
       }),
     },

@@ -1,16 +1,19 @@
 import type { McpServer } from '@modelcontextprotocol/server';
-import { looseObject, object, string } from 'zod';
+import { looseObject, object, string, int } from 'zod';
 import type { EbayClient } from '../../../ebay/client.js';
 import { createToolReply } from '../../tool-reply.js';
 import { MARKETING_API_PATH } from './api-path.js';
 
-const limitField = string()
+const limitField = int()
+  .min(1)
+  .max(200)
   .optional()
   .describe(
     'Specifies the maximum number of discounts returned on a page from the result set.',
   );
 
-const offsetField = string()
+const offsetField = int()
+  .min(0)
   .optional()
   .describe(
     'Specifies the number of discounts to skip in the result set before returning the first discount in the paginated response.',
@@ -31,12 +34,12 @@ export function registerItemPriceMarkdownTools(
     'ebay_create_item_price_markdown_promotion',
     {
       description:
-        'This method creates an item price markdown discount (know simply as a "markdown discount") where a discount amount is applied directly to the items included in the discount.',
+        'Creates a markdown discount that lowers listing prices directly, with no purchase threshold. It changes what buyers pay.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
-        itemPriceMarkdown: looseObject({})
-          .optional()
-          .describe(ITEM_PRICE_MARKDOWN_DESCRIPTION),
+        itemPriceMarkdown: looseObject({}).describe(
+          ITEM_PRICE_MARKDOWN_DESCRIPTION,
+        ),
       }),
     },
     async function createItemPriceMarkdownPromotion({ itemPriceMarkdown }) {
@@ -54,14 +57,13 @@ export function registerItemPriceMarkdownTools(
   server.registerTool(
     'ebay_get_item_price_markdown_promotion',
     {
-      description:
-        "This method returns the complete details of the item price markdown discount that's indicated by the promotion_id path parameter.",
+      description: 'Returns the full details of one markdown discount.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         promotionId: string()
           .min(1)
           .describe(
-            'This path parameter takes a concatenation of the ID of the discount you want to retrieve plus the marketplace ID on which the discount is hosted.',
+            'The markdown discount ID, @ and marketplace ID, such as 1********5@EBAY_US. IDs come from ebay_get_promotions.',
           ),
       }),
     },
@@ -80,7 +82,7 @@ export function registerItemPriceMarkdownTools(
     'ebay_update_item_price_markdown_promotion',
     {
       description:
-        'This method updates the specified item price markdown discount with the new configuration that you supply in the payload of the request.',
+        'Replaces a markdown discount, changing live prices. Send every original field; what may change depends on its status.',
       annotations: {
         readOnlyHint: false,
         destructiveHint: true,
@@ -90,11 +92,11 @@ export function registerItemPriceMarkdownTools(
         promotionId: string()
           .min(1)
           .describe(
-            'This path parameter takes a concatenation of the ID of the discount you want to update plus the marketplace ID on which the discount is hosted.',
+            'The markdown discount to replace, written ID@marketplace, such as 1********5@EBAY_US. From ebay_get_promotions.',
           ),
-        itemPriceMarkdown: looseObject({})
-          .optional()
-          .describe(ITEM_PRICE_MARKDOWN_DESCRIPTION),
+        itemPriceMarkdown: looseObject({}).describe(
+          ITEM_PRICE_MARKDOWN_DESCRIPTION,
+        ),
       }),
     },
     async function updateItemPriceMarkdownPromotion({
@@ -116,7 +118,7 @@ export function registerItemPriceMarkdownTools(
     'ebay_delete_item_price_markdown_promotion',
     {
       description:
-        'This method deletes the item price markdown discount specified by the promotion_id path parameter.',
+        'Deletes a markdown discount. A RUNNING one cannot be deleted: change its endDate with ebay_update_item_price_markdown_promotion.',
       annotations: {
         readOnlyHint: false,
         destructiveHint: true,
@@ -126,7 +128,7 @@ export function registerItemPriceMarkdownTools(
         promotionId: string()
           .min(1)
           .describe(
-            'This path parameter takes a concatenation of the ID of the discount you want to delete plus the marketplace ID on which the discount is hosted.',
+            'The markdown discount to delete, written ID@marketplace, such as 1********5@EBAY_US. From ebay_get_promotions.',
           ),
       }),
     },
@@ -150,12 +152,10 @@ export function registerItemPromotionTools(
     'ebay_create_item_promotion',
     {
       description:
-        'This method creates an item discount, where the buyer receives a discount when they meet the specific buying criteria.',
+        'Creates a discount buyers get after meeting a condition: order discount, volume pricing or coupon code.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
-        itemPromotion: looseObject({})
-          .optional()
-          .describe(ITEM_PROMOTION_DESCRIPTION),
+        itemPromotion: looseObject({}).describe(ITEM_PROMOTION_DESCRIPTION),
       }),
     },
     async function createItemPromotion({ itemPromotion }) {
@@ -174,13 +174,13 @@ export function registerItemPromotionTools(
     'ebay_get_item_promotion',
     {
       description:
-        'This method returns the complete details of the threshold discount specified by the promotion_id path parameter.',
+        'Returns the full details of one threshold discount, such as an order discount, volume pricing or coupon.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         promotionId: string()
           .min(1)
           .describe(
-            'This path parameter takes a concatenation of the ID of the discount you want to retrieve plus the marketplace ID on which the discount is hosted.',
+            'The threshold discount ID, @ and marketplace ID, such as 1********5@EBAY_US. IDs come from ebay_get_promotions.',
           ),
       }),
     },
@@ -199,7 +199,7 @@ export function registerItemPromotionTools(
     'ebay_update_item_promotion',
     {
       description:
-        'This method updates the specified threshold discount with the new configuration that you supply in the request.',
+        'Replaces a threshold discount on a live account. Send every original field; what may change depends on its status.',
       annotations: {
         readOnlyHint: false,
         destructiveHint: true,
@@ -209,11 +209,9 @@ export function registerItemPromotionTools(
         promotionId: string()
           .min(1)
           .describe(
-            'This path parameter takes a concatenation of the ID of the discount you want to update plus the marketplace ID on which the discount is hosted.',
+            'The threshold discount to replace, written ID@marketplace, such as 1********5@EBAY_US. From ebay_get_promotions.',
           ),
-        itemPromotion: looseObject({})
-          .optional()
-          .describe(ITEM_PROMOTION_DESCRIPTION),
+        itemPromotion: looseObject({}).describe(ITEM_PROMOTION_DESCRIPTION),
       }),
     },
     async function updateItemPromotion({ promotionId, itemPromotion }) {
@@ -232,7 +230,7 @@ export function registerItemPromotionTools(
     'ebay_delete_item_promotion',
     {
       description:
-        'This method deletes the threshold discount specified by the promotion_id path parameter.',
+        'Deletes a threshold discount. A RUNNING one cannot be deleted: change its endDate with ebay_update_item_promotion.',
       annotations: {
         readOnlyHint: false,
         destructiveHint: true,
@@ -242,7 +240,7 @@ export function registerItemPromotionTools(
         promotionId: string()
           .min(1)
           .describe(
-            'This path parameter takes a concatenation of the ID of the discount you want to delete plus the marketplace ID on which the discount is hosted.',
+            'The threshold discount to delete, written ID@marketplace, such as 1********5@EBAY_US. From ebay_get_promotions.',
           ),
       }),
     },
@@ -265,8 +263,7 @@ export function registerPromotionTools(
   server.registerTool(
     'ebay_get_listing_set',
     {
-      description:
-        'This method returns the set of listings associated with the promotion_id specified in the path parameter.',
+      description: 'Lists the listings covered by one discount.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         limit: limitField,
@@ -274,34 +271,26 @@ export function registerPromotionTools(
         promotionId: string()
           .min(1)
           .describe(
-            'This path parameter takes a concatenation of the ID of the discount associated with the listing set plus the marketplace ID on which the discount is hosted.',
+            'The discount ID, @ and marketplace ID, such as 1********5@EBAY_US. IDs come from ebay_get_promotions.',
           ),
-        q: string().optional().describe('Reserved for future use.'),
         sort: string()
           .optional()
           .describe(
-            'Specifies the order in which to sort the associated listings in the response.',
+            'AVAILABLE, PRICE or TITLE. Put - in front to reverse, such as -TITLE.',
           ),
         status: string()
           .optional()
           .describe(
-            'This query parameter applies only to markdown discounts. It filters the response based on the indicated status of the discount.',
+            'Only for markdown discounts. The one supported value is MARKED_DOWN, meaning active markdowns.',
           ),
       }),
     },
-    async function getListingSet({
-      limit,
-      offset,
-      promotionId,
-      q,
-      sort,
-      status,
-    }) {
+    async function getListingSet({ limit, offset, promotionId, sort, status }) {
       const ebayReply = await client.sendRequest({
         method: 'GET',
         path: `${MARKETING_API_PATH}/promotion/${encodeURIComponent(promotionId)}/get_listing_set`,
         tokenKind: 'user',
-        query: { limit, offset, q, sort, status },
+        query: { limit, offset, sort, status },
       });
       return createToolReply(ebayReply);
     },
@@ -312,23 +301,25 @@ export function registerPromotionTools(
     'ebay_get_promotions',
     {
       description:
-        "This method returns a list of a seller's undeleted discounts.",
+        "Lists the seller's discounts on one marketplace that are not deleted, with their IDs.",
       annotations: { readOnlyHint: true },
       inputSchema: object({
         limit: limitField,
-        marketplaceId: string().describe(
-          'This parameter specifies eBay marketplace ID of the site where the discount is hosted.',
-        ),
+        marketplaceId: string()
+          .min(1)
+          .describe(
+            'The marketplace where the discounts are, such as EBAY_US.',
+          ),
         offset: offsetField,
         promotionStatus: string()
           .optional()
           .describe(
-            'This parameter specifies the discount state by which you want to filter the results.',
+            'Only one state, such as DRAFT, SCHEDULED, RUNNING, PAUSED or ENDED.',
           ),
         promotionType: string()
           .optional()
           .describe(
-            'This parameter specifies the campaign discounts type by which you want to filter the results.',
+            'CODED_COUPON, MARKDOWN_SALE, ORDER_DISCOUNT or VOLUME_DISCOUNT.',
           ),
         q: string()
           .optional()
@@ -338,7 +329,7 @@ export function registerPromotionTools(
         sort: string()
           .optional()
           .describe(
-            'Specifies the order for how to sort the response. If you precede the supplied value with a dash, the response is sorted in reverse order.',
+            'START_DATE, END_DATE or PROMOTION_NAME. Put - in front to reverse, such as -PROMOTION_NAME.',
           ),
       }),
     },
@@ -374,13 +365,13 @@ export function registerPromotionTools(
     'ebay_pause_promotion',
     {
       description:
-        'This method pauses a currently-active (RUNNING) threshold discount and changes the state of the discount from RUNNING to PAUSED.',
+        'Pauses a RUNNING threshold discount so buyers no longer get it. Markdown discounts cannot be paused.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         promotionId: string()
           .min(1)
           .describe(
-            'This path parameter takes a concatenation of the ID of the active discount being paused plus the marketplace ID on which the discount is hosted.',
+            'The running discount to pause, written ID@marketplace, such as 1********5@EBAY_US. From ebay_get_promotions.',
           ),
       }),
     },
@@ -399,7 +390,7 @@ export function registerPromotionTools(
     'ebay_resume_promotion',
     {
       description:
-        'This method restarts a threshold discount that was previously paused and changes the state of the discount from PAUSED to RUNNING.',
+        'Restarts a PAUSED threshold discount, so buyers get it again on the live account.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         promotionId: string()
@@ -429,23 +420,21 @@ export function registerPromotionReportTools(
     'ebay_get_promotion_reports',
     {
       description:
-        "This method generates a report that lists the seller's running, paused, and ended discounts for the specified eBay marketplace.",
+        "Returns a report of the seller's running, paused and ended discounts on one marketplace.",
       annotations: { readOnlyHint: true },
       inputSchema: object({
         limit: limitField,
-        marketplaceId: string().describe(
-          'This parameter specifies the eBay marketplace ID of the site for which you want the discounts report.',
-        ),
+        marketplaceId: string()
+          .min(1)
+          .describe('The marketplace to report on, such as EBAY_US.'),
         offset: offsetField,
         promotionStatus: string()
           .optional()
-          .describe(
-            'This parameter specifies the discount state by which you want to filter the results.',
-          ),
+          .describe('Report only one state, such as RUNNING, PAUSED or ENDED.'),
         promotionType: string()
           .optional()
           .describe(
-            'This parameter specifies the campaign discount type by which you want to filter the results.',
+            'Report only one type: CODED_COUPON, MARKDOWN_SALE, ORDER_DISCOUNT or VOLUME_DISCOUNT.',
           ),
         q: string()
           .optional()
@@ -489,12 +478,12 @@ export function registerPromotionSummaryReportTools(
     'ebay_get_promotion_summary_report',
     {
       description:
-        "This method generates a report that summarizes the seller's discounts for the specified eBay marketplace.",
+        "Returns summary results for all the seller's discounts on one marketplace.",
       annotations: { readOnlyHint: true },
       inputSchema: object({
-        marketplaceId: string().describe(
-          'This parameter specifies the eBay marketplace ID of the site for which you want a discount summary report.',
-        ),
+        marketplaceId: string()
+          .min(1)
+          .describe('The marketplace to summarize, such as EBAY_US.'),
       }),
     },
     async function getPromotionSummaryReport({ marketplaceId }) {

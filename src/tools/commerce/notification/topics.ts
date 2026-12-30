@@ -1,5 +1,5 @@
 import type { McpServer } from '@modelcontextprotocol/server';
-import { object, string } from 'zod';
+import { object, string, int } from 'zod';
 import type { EbayClient } from '../../../ebay/client.js';
 import { createToolReply } from '../../tool-reply.js';
 import { NOTIFICATION_API_PATH } from './api-path.js';
@@ -14,7 +14,7 @@ export function registerTopicTools(
     'ebay_get_topic',
     {
       description:
-        'This method allows applications to retrieve details for the specified topic.',
+        'Returns one notification topic: its supported schema versions, formats and required scopes.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         topicId: string()
@@ -39,11 +39,13 @@ export function registerTopicTools(
     'ebay_get_topics',
     {
       description:
-        'This method returns a paginated collection of all supported topics, along with the details for the topics.',
+        'Lists the notification topics you can subscribe to, with schema versions, formats and topic IDs.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         continuationToken: continuationTokenField,
-        limit: string()
+        limit: int()
+          .min(1)
+          .max(100)
           .optional()
           .describe(
             'The maximum number of notification topics to return per page from the result set.',

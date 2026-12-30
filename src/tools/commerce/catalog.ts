@@ -1,5 +1,5 @@
 import type { McpServer } from '@modelcontextprotocol/server';
-import { object, string } from 'zod';
+import { object, string, int } from 'zod';
 
 import type { EbayClient } from '../../ebay/client.js';
 import { createToolReply } from '../tool-reply.js';
@@ -15,7 +15,7 @@ export function registerCommerceCatalogTools(
     'ebay_get_product',
     {
       description:
-        'This method retrieves details of the catalog product identified by the eBay product identifier (ePID). It returns a product, not a listing; use ebay_get_item for a listing.',
+        'Returns one eBay catalog product by its ePID. This is a product, not a listing; use ebay_get_item for a listing.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         epid: string()
@@ -40,7 +40,7 @@ export function registerCommerceCatalogTools(
     'ebay_catalog_search',
     {
       description:
-        'This method searches the eBay product catalog by keyword, GTIN or MPN and returns product summaries with their ePID. It finds products, not listings or sales; use ebay_search for items for sale.',
+        'Searches the eBay product catalog by keyword, GTIN or MPN and returns products with their ePID, not listings or sales. Use ebay_search for items for sale.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         aspectFilter: string()
@@ -61,7 +61,8 @@ export function registerCommerceCatalogTools(
           .describe(
             'A string consisting of one or more comma-separated Global Trade Item Numbers (GTINs) that identify products to search for.',
           ),
-        limit: string()
+        limit: int()
+          .min(1)
           .optional()
           .describe('The number of product summaries to return.'),
         mpn: string()
@@ -69,9 +70,6 @@ export function registerCommerceCatalogTools(
           .describe(
             'A string consisting of one or more comma-separated Manufacturer Part Numbers (MPNs) that identify products to search for.',
           ),
-        offset: string()
-          .optional()
-          .describe('eBay reserves this for future use; leave it out.'),
         q: string()
           .optional()
           .describe(
@@ -86,7 +84,6 @@ export function registerCommerceCatalogTools(
       gtin,
       limit,
       mpn,
-      offset,
       q,
     }) {
       const ebayReply = await client.sendRequest({
@@ -100,7 +97,6 @@ export function registerCommerceCatalogTools(
           gtin,
           limit,
           mpn,
-          offset,
           q,
         },
       });

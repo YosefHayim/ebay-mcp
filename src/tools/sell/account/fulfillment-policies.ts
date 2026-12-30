@@ -16,7 +16,7 @@ export function registerFulfillmentPolicyTools(
     'ebay_create_fulfillment_policy',
     {
       description:
-        "This method creates a new fulfillment policy for an eBay marketplace where the policy encapsulates seller's terms for fulfilling item purchases.",
+        'Creates a fulfillment (shipping and handling) business policy for one marketplace on the live account.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         fulfillmentPolicyRequest: looseObject({}).describe(
@@ -39,14 +39,13 @@ export function registerFulfillmentPolicyTools(
   server.registerTool(
     'ebay_get_fulfillment_policy',
     {
-      description:
-        'This method retrieves the complete details of a fulfillment policy.',
+      description: 'Returns one fulfillment (shipping) policy by its ID.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         fulfillmentPolicyId: string()
           .min(1)
           .describe(
-            'This path parameter specifies the ID of the fulfillment policy you want to retrieve.',
+            'The fulfillment policy ID, from ebay_get_fulfillment_policies.',
           ),
       }),
     },
@@ -65,7 +64,7 @@ export function registerFulfillmentPolicyTools(
     'ebay_update_fulfillment_policy',
     {
       description:
-        'This method updates an existing fulfillment policy. Specify the policy you want to update using the fulfillment_policy_id path parameter.',
+        'Replaces a fulfillment (shipping) policy on the live account. Send the complete policy, not only the changes.',
       annotations: {
         readOnlyHint: false,
         destructiveHint: true,
@@ -75,7 +74,7 @@ export function registerFulfillmentPolicyTools(
         fulfillmentPolicyId: string()
           .min(1)
           .describe(
-            'This path parameter specifies the ID of the fulfillment policy you want to update.',
+            'ID of the policy to replace, from ebay_get_fulfillment_policies.',
           ),
         fulfillmentPolicyRequest: looseObject({}).describe(
           FULFILLMENT_POLICY_DESCRIPTION,
@@ -101,7 +100,7 @@ export function registerFulfillmentPolicyTools(
     'ebay_delete_fulfillment_policy',
     {
       description:
-        'This method deletes a fulfillment policy. Supply the ID of the policy you want to delete in the fulfillmentPolicyId path parameter.',
+        'Deletes a fulfillment (shipping) policy from the live account.',
       annotations: {
         readOnlyHint: false,
         destructiveHint: true,
@@ -111,7 +110,7 @@ export function registerFulfillmentPolicyTools(
         fulfillmentPolicyId: string()
           .min(1)
           .describe(
-            'This path parameter specifies the ID of the fulfillment policy to delete.',
+            'ID of the policy to delete, from ebay_get_fulfillment_policies.',
           ),
       }),
     },
@@ -130,12 +129,14 @@ export function registerFulfillmentPolicyTools(
     'ebay_get_fulfillment_policies',
     {
       description:
-        'This method retrieves all the fulfillment policies configured for the marketplace you specify using the marketplace_id query parameter.',
+        'Returns all fulfillment (shipping) policies for one marketplace.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
-        marketplaceId: string().describe(
-          'This query parameter specifies the eBay marketplace of the policies you want to retrieve.',
-        ),
+        marketplaceId: string()
+          .min(1)
+          .describe(
+            'The marketplace whose policies to return, such as EBAY_US.',
+          ),
       }),
     },
     async function getFulfillmentPolicies({ marketplaceId }) {
@@ -154,15 +155,17 @@ export function registerFulfillmentPolicyTools(
     'ebay_get_fulfillment_policy_by_name',
     {
       description:
-        'This method retrieves the details for a specific fulfillment policy.',
+        'Returns one fulfillment (shipping) policy, found by its name and marketplace.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
-        marketplaceId: string().describe(
-          'This query parameter specifies the eBay marketplace of the policy you want to retrieve.',
-        ),
-        name: string().describe(
-          'This query parameter specifies the seller-defined name of the fulfillment policy you want to retrieve.',
-        ),
+        marketplaceId: string()
+          .min(1)
+          .describe('The marketplace of the policy, such as EBAY_US.'),
+        name: string()
+          .min(1)
+          .describe(
+            "The seller's name for the policy, as listed by ebay_get_fulfillment_policies.",
+          ),
       }),
     },
     async function getFulfillmentPolicyByName({ marketplaceId, name }) {

@@ -1,5 +1,5 @@
 import type { McpServer } from '@modelcontextprotocol/server';
-import { looseObject, object, string } from 'zod';
+import { looseObject, object, string, int } from 'zod';
 import type { EbayClient } from '../../../ebay/client.js';
 import { createToolReply } from '../../tool-reply.js';
 import { FULFILLMENT_API_PATH } from './api-path.js';
@@ -19,13 +19,11 @@ export function registerOrderTools(
         fieldGroups: string()
           .optional()
           .describe(
-            'This parameter lets you control what is returned in the response.',
+            'Send TAX_BREAKDOWN to also get a breakdown of taxes and fees. No other value is supported.',
           ),
         orderId: string()
           .min(1)
-          .describe(
-            'This path parameter is used to specify the unique identifier of the order being retrieved.',
-          ),
+          .describe('The order ID, from ebay_get_orders.'),
       }),
     },
     async function getOrder({ fieldGroups, orderId }) {
@@ -50,19 +48,22 @@ export function registerOrderTools(
         fieldGroups: string()
           .optional()
           .describe(
-            'This parameter lets you control what is returned in the response.',
+            'Send TAX_BREAKDOWN to also get a breakdown of taxes and fees. No other value is supported.',
           ),
         filter: string()
           .optional()
           .describe(
-            'One or more comma-separated criteria for narrowing down the collection of orders returned by this call.',
+            'By creationdate:[2016-02-21T08:25:43.511Z..2016-04-21T08:25:43.511Z] or lastmodifieddate (same form), up to 2 years back. By orderfulfillmentstatus:{NOT_STARTED|IN_PROGRESS} or {FULFILLED|IN_PROGRESS}. Join with a comma. Without it, orders of the last 90 days. Ignored when orderIds is sent.',
           ),
-        limit: string()
+        limit: int()
+          .min(1)
+          .max(200)
           .optional()
           .describe(
             'The number of orders to return per page of the result set. Use this parameter in conjunction with the offset parameter to control the pagination of the output.',
           ),
-        offset: string()
+        offset: int()
+          .min(0)
           .optional()
           .describe(
             'Specifies the number of orders to skip in the result set before returning the first order in the paginated response.',
@@ -95,14 +96,10 @@ export function registerOrderTools(
       inputSchema: object({
         orderId: string()
           .min(1)
-          .describe(
-            'This path parameter is used to specify the unique identifier of the order associated with a refund.',
-          ),
-        issueRefundRequest: looseObject({})
-          .optional()
-          .describe(
-            'eBay IssueRefundRequest. Required: reasonForRefund, plus orderLevelRefundAmount (whole order) or refundItems (line items). Such as {"reasonForRefund": "BUYER_CANCEL", "orderLevelRefundAmount": {"currency": "USD", "value": "10.00"}}.',
-          ),
+          .describe('The ID of the order to refund, from ebay_get_orders.'),
+        issueRefundRequest: looseObject({}).describe(
+          'eBay IssueRefundRequest. Required: reasonForRefund, plus orderLevelRefundAmount (whole order) or refundItems (line items). Such as {"reasonForRefund": "BUYER_CANCEL", "orderLevelRefundAmount": {"currency": "USD", "value": "10.00"}}.',
+        ),
       }),
     },
     async function issueRefund({ orderId, issueRefundRequest }) {

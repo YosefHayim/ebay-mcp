@@ -1,8 +1,9 @@
 import type { McpServer } from '@modelcontextprotocol/server';
-import { looseObject, object, string } from 'zod';
+import { looseObject, object, string, int } from 'zod';
 import type { EbayClient } from '../../../ebay/client.js';
 import { createToolReply } from '../../tool-reply.js';
 import { MARKETING_API_PATH } from './api-path.js';
+import { campaignIdField } from './campaign-id-field.js';
 
 export function registerCampaignTools(
   server: McpServer,
@@ -13,14 +14,10 @@ export function registerCampaignTools(
     'ebay_clone_campaign',
     {
       description:
-        "This method clones (makes a copy of) the specified campaign's campaign criterion.",
+        'Creates a copy of an ENDED rules-based campaign, with its selection rules. Only for Cost Per Sale campaigns.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
-        campaignId: string()
-          .min(1)
-          .describe(
-            'This path parameter specifies the unique eBay-assigned identifier of the ad campaign being cloned.',
-          ),
+        campaignId: campaignIdField,
         cloneCampaignRequest: looseObject({}).describe(
           'eBay CloneCampaignRequest, such as {"campaignName": "Summer copy", "startDate": "2027-01-15T00:00:00Z", "fundingStrategy": {"fundingModel": "COST_PER_SALE", "bidPercentage": "5.0"}}.',
         ),
@@ -42,58 +39,55 @@ export function registerCampaignTools(
     'ebay_get_campaigns',
     {
       description:
-        "This method retrieves the details for all of the seller's defined campaigns.",
+        "Lists the seller's ad campaigns, with optional filters by name, status, dates, channel, funding model or targeting type.",
       annotations: { readOnlyHint: true },
       inputSchema: object({
         campaignName: string()
           .optional()
-          .describe(
-            'This query parameter specifies the name of the campaign being retrieved.',
-          ),
+          .describe('Return only the campaign with this name. One name only.'),
         campaignStatus: string()
           .optional()
           .describe(
-            'This query parameter specifies the status of the campaign(s) being retrieved.',
+            'Return only campaigns with this status, such as RUNNING, PAUSED or ENDED. One status only.',
           ),
         campaignTargetingTypes: string()
           .optional()
           .describe(
-            'This query parameter specifies the targeting type of the campaign(s) to be retrieved.',
+            'Return only campaigns with this targeting type: MANUAL or SMART. Left out, all types.',
           ),
         channels: string()
           .optional()
           .describe(
-            'This query parameter specifies the channel for the campaign(s) being retrieved.',
+            'Return only campaigns on this channel: ON_SITE or OFF_SITE. Left out, all channels.',
           ),
         endDateRange: string()
           .optional()
           .describe(
-            "This query parameter specifies the range of a campaign's end date.",
+            'End date range in UTC, such as 2026-09-08T00:00:00Z..2026-09-09T00:00:00Z. Open ends: 2026-09-08T00:00:00Z.. (on or after) or ..2026-09-09T00:00:00Z (on or before).',
           ),
         fundingStrategy: string()
           .optional()
           .describe(
-            'This query parameter specifies the funding strategy for the campaign(s) being retrieved.',
+            'Return only campaigns with this funding model: COST_PER_SALE or COST_PER_CLICK. Left out, all models.',
           ),
-        limit: string()
+        limit: int()
+          .min(1)
+          .max(500)
           .optional()
-          .describe(
-            'This query parameter specifies the maximum number of campaigns to return on a page in the paginated response.',
-          ),
+          .describe('Campaigns per page. Default 10, maximum 500.'),
         marketplaceId: string()
           .optional()
           .describe(
             'Return only the campaigns of this eBay marketplace, such as EBAY_US.',
           ),
-        offset: string()
+        offset: int()
+          .min(0)
           .optional()
-          .describe(
-            'This query parameter specifies the number of campaigns to skip in the result set before returning the first report in the paginated response.',
-          ),
+          .describe('Number of campaigns to skip. Default 0.'),
         startDateRange: string()
           .optional()
           .describe(
-            "This query parameter specifies the range of a campaign's start date in which to filter the results.",
+            'Start date range in UTC, such as 2026-09-08T00:00:00Z..2026-09-09T00:00:00Z. Open ends: 2026-09-08T00:00:00Z.. (on or after) or ..2026-09-09T00:00:00Z (on or before).',
           ),
       }),
     },
@@ -135,7 +129,7 @@ export function registerCampaignTools(
     'ebay_create_campaign',
     {
       description:
-        'This method can be used to create a Promoted Listings general, priority, or offsite campaign.',
+        'Creates a Promoted Listings general, priority or offsite ad campaign in the live account, which can charge ad fees.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         createCampaignRequest: looseObject({}).describe(
@@ -159,14 +153,10 @@ export function registerCampaignTools(
     'ebay_get_campaign',
     {
       description:
-        'This method retrieves the details of a single campaign, as specified with the campaign_id query parameter.',
+        'Returns one campaign by its ID, with its selection rules but not its listings (see ebay_get_ads).',
       annotations: { readOnlyHint: true },
       inputSchema: object({
-        campaignId: string()
-          .min(1)
-          .describe(
-            'This path parameter specifies the unique eBay-assigned identifier of the ad campaign being retrieved.',
-          ),
+        campaignId: campaignIdField,
       }),
     },
     async function getCampaign({ campaignId }) {
@@ -184,18 +174,14 @@ export function registerCampaignTools(
     'ebay_delete_campaign',
     {
       description:
-        'This method deletes the campaign specified by the campaign_id query parameter.',
+        'Deletes a campaign from the live account. Only ENDED campaigns can be deleted.',
       annotations: {
         readOnlyHint: false,
         destructiveHint: true,
         idempotentHint: true,
       },
       inputSchema: object({
-        campaignId: string()
-          .min(1)
-          .describe(
-            'This path parameter specifies the unique eBay-assigned identifier of the ad campaign being deleted.',
-          ),
+        campaignId: campaignIdField,
       }),
     },
     async function deleteCampaign({ campaignId }) {
@@ -212,15 +198,10 @@ export function registerCampaignTools(
   server.registerTool(
     'ebay_end_campaign',
     {
-      description:
-        'This method ends an active (RUNNING) or paused campaign. Specify the campaign you want to end by supplying its campaign ID in a query parameter.',
+      description: 'Ends a RUNNING or PAUSED campaign in the live account.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
-        campaignId: string()
-          .min(1)
-          .describe(
-            'This path parameter specifies the unique eBay-assigned identifier of the RUNNING or PAUSED ad campaign that is being ended.',
-          ),
+        campaignId: campaignIdField,
       }),
     },
     async function endCampaign({ campaignId }) {
@@ -238,18 +219,18 @@ export function registerCampaignTools(
     'ebay_find_campaign_by_ad_reference',
     {
       description:
-        'This method retrieves the campaigns containing the listing that is specified using either a listing ID, or an inventory reference ID and inventory reference type pair.',
+        'Finds the Cost Per Sale campaigns that contain a listing. Send listingId, or inventoryReferenceId with inventoryReferenceType.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         inventoryReferenceId: string()
           .optional()
           .describe(
-            'This query parameter specifies the unique identifier of a single-item listing or a multi-variation listing associated with the campaign being retrieved.',
+            'For INVENTORY_ITEM, an item ID or SKU. For INVENTORY_ITEM_GROUP, the multi-variation item ID or inventoryItemGroupKey. Send with inventoryReferenceType.',
           ),
         inventoryReferenceType: string()
           .optional()
           .describe(
-            "This query parameter specifies the type of the seller's inventory reference ID, which is a listing or group of items.",
+            'INVENTORY_ITEM or INVENTORY_ITEM_GROUP. Send with inventoryReferenceId.',
           ),
         listingId: string()
           .optional()
@@ -282,12 +263,14 @@ export function registerCampaignTools(
     'ebay_get_campaign_by_name',
     {
       description:
-        'This method retrieves the details of a single campaign, as specified with the campaign_name query parameter.',
+        'Returns one campaign found by its exact, case-sensitive name.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
-        campaignName: string().describe(
-          'This query parameter specifies name of the campaign being retrieved.',
-        ),
+        campaignName: string()
+          .min(1)
+          .describe(
+            'The exact campaign name, case-sensitive, from ebay_get_campaigns.',
+          ),
       }),
     },
     async function getCampaignByName({ campaignName }) {
@@ -306,14 +289,10 @@ export function registerCampaignTools(
     'ebay_pause_campaign',
     {
       description:
-        "This method pauses an active (RUNNING) campaign. You can restart the campaign by calling resumeCampaign, as long as the campaign's end date is in the future.",
+        'Pauses a RUNNING live campaign. Its listings cannot join another campaign meanwhile. Restart it with ebay_resume_campaign before its end date.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
-        campaignId: string()
-          .min(1)
-          .describe(
-            'This path parameter specifies the unique eBay-assigned identifier of the RUNNING ad campaign being paused.',
-          ),
+        campaignId: campaignIdField,
       }),
     },
     async function pauseCampaign({ campaignId }) {
@@ -331,14 +310,10 @@ export function registerCampaignTools(
     'ebay_resume_campaign',
     {
       description:
-        'This method resumes a paused campaign, as long as its end date is in the future.',
+        'Restarts a PAUSED campaign in the live account, if its end date is in the future.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
-        campaignId: string()
-          .min(1)
-          .describe(
-            'This path parameter specifies the unique eBay-assigned identifier of the paused ad campaign that is being resumed.',
-          ),
+        campaignId: campaignIdField,
       }),
     },
     async function resumeCampaign({ campaignId }) {
@@ -356,7 +331,7 @@ export function registerCampaignTools(
     'ebay_suggest_budget',
     {
       description:
-        'This method allows sellers to retrieve the suggested budget for an offsite campaign.',
+        "Returns eBay's suggested budget for an offsite campaign. Only for Promoted Offsite.",
       annotations: { readOnlyHint: true },
       inputSchema: object({}),
     },
@@ -375,29 +350,24 @@ export function registerCampaignTools(
     'ebay_suggest_items',
     {
       description:
-        'This method allows sellers to obtain ideas for listings, which can be targeted for Promoted Listings campaigns.',
+        'Returns listing ideas to promote in a Promoted Listings campaign.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
-        campaignId: string()
-          .min(1)
-          .describe(
-            'This path parameter specifies the unique eBay-assigned identifier of the ad campaign for which suggestions are being provided.',
-          ),
+        campaignId: campaignIdField,
         categoryIds: string()
           .optional()
           .describe(
-            'Specifies the category ID that is used to limit the results.',
+            'Up to 10 leaf category IDs, comma separated, to limit the suggestions.',
           ),
-        limit: string()
+        limit: int()
+          .min(1)
+          .max(1000)
           .optional()
-          .describe(
-            'Specifies the maximum number of campaigns to return on a page in the paginated response.',
-          ),
-        offset: string()
+          .describe('Suggestions per page. Default 10, from 1 to 1000.'),
+        offset: int()
+          .min(0)
           .optional()
-          .describe(
-            'Specifies the number of campaigns to skip in the result set before returning the first report in the paginated response.',
-          ),
+          .describe('Number of suggestions to skip. Default 0.'),
       }),
     },
     async function suggestItems({ campaignId, categoryIds, limit, offset }) {
@@ -416,7 +386,7 @@ export function registerCampaignTools(
     'ebay_suggest_max_cpc',
     {
       description:
-        'This method allows sellers to retrieve the suggested maximum cost-per-click value for a smart targeting campaign.',
+        'Returns the suggested maximum cost per click for a Smart Targeting campaign, needed to create one.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         suggestMaxCpcRequest: looseObject({}).describe(
@@ -440,14 +410,10 @@ export function registerCampaignTools(
     'ebay_update_ad_rate_strategy',
     {
       description:
-        'This method updates the ad rate strategy for an existing rules-based general strategy ad campaign that uses the Cost Per Sale (CPS) funding model.',
+        'Changes the ad rate strategy of a live rules-based Cost Per Sale campaign.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
-        campaignId: string()
-          .min(1)
-          .describe(
-            'This path parameter specifies the unique eBay-assigned identifier of the ad campaign for which the ad rate strategy is being updated.',
-          ),
+        campaignId: campaignIdField,
         updateAdrateStrategyRequest: looseObject({}).describe(
           'eBay UpdateAdrateStrategyRequest. Leave out bidPercentage for DYNAMIC. Such as {"adRateStrategy": "FIXED", "bidPercentage": "5.0"}.',
         ),
@@ -472,14 +438,10 @@ export function registerCampaignTools(
     'ebay_update_bidding_strategy',
     {
       description:
-        'This method allows sellers to change the bidding strategy for a specified Cost Per Click (CPC) campaign that uses manual targeting.',
+        "Changes the bidding strategy (FIXED or DYNAMIC) of a live Cost Per Click campaign, or a Smart Targeting campaign's maximum cost per click.",
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
-        campaignId: string()
-          .min(1)
-          .describe(
-            'This path parameter specifies the unique eBay-assigned identifier of the ad campaign for which the keyword bidding strategy is being updated.',
-          ),
+        campaignId: campaignIdField,
         updateBiddingStrategyRequest: looseObject({}).describe(
           'eBay UpdateBiddingStrategyRequest, such as {"biddingStrategy": "FIXED"}. For Smart Targeting, bidPreferences sets the maximum cost per click.',
         ),
@@ -504,14 +466,10 @@ export function registerCampaignTools(
     'ebay_update_campaign_budget',
     {
       description:
-        'This method updates the daily budget for a priority strategy campaign that uses the Cost Per Click (CPC) funding model.',
+        'Changes the daily budget of a live Cost Per Click campaign, which affects ad spend. Limit: 15 changes per day.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
-        campaignId: string()
-          .min(1)
-          .describe(
-            'This path parameter specifies the unique eBay-assigned identifier of the ad campaign for which the budget is being updated.',
-          ),
+        campaignId: campaignIdField,
         updateCampaignBudgetRequest: looseObject({}).describe(
           'eBay UpdateCampaignBudgetRequest, such as {"daily": {"amount": {"currency": "USD", "value": "50.00"}}}.',
         ),
@@ -536,14 +494,10 @@ export function registerCampaignTools(
     'ebay_update_campaign_identification',
     {
       description:
-        'This method can be used to change the name of a campaign, as well as modify the start or end dates.',
+        "Changes a live campaign's name, start date or end date. Leaving out endDate removes the current one.",
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
-        campaignId: string()
-          .min(1)
-          .describe(
-            'This path parameter specifies the unique eBay-assigned identifier of the ad campaign being updated.',
-          ),
+        campaignId: campaignIdField,
         updateCampaignIdentificationRequest: looseObject({}).describe(
           'eBay UpdateCampaignIdentificationRequest. Required: campaignName, startDate (the actual one if running or paused). Leaving out endDate removes it. Such as {"campaignName": "Shoes", "startDate": "2027-01-15T00:00:00Z"}.',
         ),

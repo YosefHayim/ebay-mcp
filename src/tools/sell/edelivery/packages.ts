@@ -16,11 +16,9 @@ export function registerPackageTools(
         'Cancels several eDIS packages and their tracking numbers. A package that is being processed cannot be canceled. Only for Greater China sellers with an active eDIS account.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
-        cancelPackagesRequest: looseObject({})
-          .optional()
-          .describe(
-            'eBay CancelPackagesRequest. Required: requests with packageIds. Such as {"requests": {"packageIds": ["<package ID>"]}}.',
-          ),
+        cancelPackagesRequest: looseObject({}).describe(
+          'eBay CancelPackagesRequest. Required: requests with packageIds. Such as {"requests": {"packageIds": ["<package ID>"]}}.',
+        ),
       }),
     },
     async function bulkCancelPackages({ cancelPackagesRequest }) {
@@ -42,11 +40,9 @@ export function registerPackageTools(
         "Confirms the shipping orders of several eDIS packages. This holds the estimated cost in the seller's wallet and sends the pickup request. Only for Greater China sellers with an active eDIS account.",
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
-        confirmPackagesRequest: looseObject({})
-          .optional()
-          .describe(
-            'eBay ConfirmPackagesRequest. Required: requests with packageIds. Such as {"requests": {"packageIds": ["<package ID>"]}}.',
-          ),
+        confirmPackagesRequest: looseObject({}).describe(
+          'eBay ConfirmPackagesRequest. Required: requests with packageIds. Such as {"requests": {"packageIds": ["<package ID>"]}}.',
+        ),
       }),
     },
     async function bulkConfirmPackages({ confirmPackagesRequest }) {
@@ -68,11 +64,9 @@ export function registerPackageTools(
         'Deletes several eDIS packages. Cancel them first with ebay_bulk_cancel_packages or ebay_cancel_package. Only for Greater China sellers with an active eDIS account.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
-        deletePackagesRequest: looseObject({})
-          .optional()
-          .describe(
-            'eBay DeletePackagesRequest. Required: requests with packageIds (cancelled packages without tracking numbers). Such as {"requests": {"packageIds": ["<package ID>"]}}.',
-          ),
+        deletePackagesRequest: looseObject({}).describe(
+          'eBay DeletePackagesRequest. Required: requests with packageIds (cancelled packages without tracking numbers). Such as {"requests": {"packageIds": ["<package ID>"]}}.',
+        ),
       }),
     },
     async function bulkDeletePackages({ deletePackagesRequest }) {
@@ -96,9 +90,7 @@ export function registerPackageTools(
       inputSchema: object({
         packageId: string()
           .min(1)
-          .describe(
-            'This path parameter specifies the unique identifier of the package being canceled.',
-          ),
+          .describe('The package ID to cancel, from ebay_create_package.'),
       }),
     },
     async function cancelPackage({ packageId }) {
@@ -121,9 +113,7 @@ export function registerPackageTools(
       inputSchema: object({
         packageId: string()
           .min(1)
-          .describe(
-            'This path parameter specifies the packageId value of the package to be cloned.',
-          ),
+          .describe('The ID of the package to copy, from ebay_create_package.'),
       }),
     },
     async function clonePackage({ packageId }) {
@@ -146,9 +136,7 @@ export function registerPackageTools(
       inputSchema: object({
         packageId: string()
           .min(1)
-          .describe(
-            'This path parameter specifies the unique identifier of the package you wish to be confirmed.',
-          ),
+          .describe('The package ID to confirm, from ebay_create_package.'),
       }),
     },
     async function confirmPackage({ packageId }) {
@@ -169,11 +157,9 @@ export function registerPackageTools(
         'Creates an eDIS package for an order, from its size, weight, addresses and items, and returns its packageId and tracking number. Keep the packageId. Only for Greater China sellers with an active eDIS account.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
-        addPackageRequest: looseObject({})
-          .optional()
-          .describe(
-            'eBay AddPackageRequest. Required: packageInfo with every field shown (grams, cm); each item also needs orderLineItem, or listingId and transactionId. Such as {"packageInfo": {"consignPreferenceId": "<ID>", "shipFromAddressId": "<ID>", "shippingServiceId": "<ID>", "packageWeight": 500, "packageLength": 20, "packageWidth": 15, "packageHeight": 5, "shipToAddress": {"contact": "John Doe", "street1": "123 Example Street", "city": "<city>", "province": "TX", "postcode": "78701", "countryCode": "US"}, "items": [{"orderId": "<order ID>", "orderLineItem": "<order line item>", "postedQuantity": 1, "soldQuantity": 1, "soldDate": "2026-01-15T10:00:00.000Z", "soldPrice": {"currency": "USD", "value": "20.00"}}]}}.',
-          ),
+        addPackageRequest: looseObject({}).describe(
+          'eBay AddPackageRequest. Required: packageInfo with every field shown (grams, cm); each item also needs orderLineItem, or listingId and transactionId. Such as {"packageInfo": {"consignPreferenceId": "<ID>", "shipFromAddressId": "<ID>", "shippingServiceId": "<ID>", "packageWeight": 500, "packageLength": 20, "packageWidth": 15, "packageHeight": 5, "shipToAddress": {"contact": "John Doe", "street1": "123 Example Street", "city": "<city>", "province": "TX", "postcode": "78701", "countryCode": "US"}, "items": [{"orderId": "<order ID>", "orderLineItem": "<order line item>", "postedQuantity": 1, "soldQuantity": 1, "soldDate": "2026-01-15T10:00:00.000Z", "soldPrice": {"currency": "USD", "value": "20.00"}}]}}.',
+        ),
       }),
     },
     async function createPackage({ addPackageRequest }) {
@@ -197,9 +183,7 @@ export function registerPackageTools(
       inputSchema: object({
         packageId: string()
           .min(1)
-          .describe(
-            'This path parameter specifies the unique identifier of the package being retrieved.',
-          ),
+          .describe('The package ID, from ebay_create_package.'),
       }),
     },
     async function getPackage({ packageId }) {
@@ -227,7 +211,7 @@ export function registerPackageTools(
         packageId: string()
           .min(1)
           .describe(
-            'This path parameter specifies the unique identifier of the package being deleted.',
+            'The ID of the package to delete, from ebay_create_package.',
           ),
       }),
     },
@@ -251,9 +235,7 @@ export function registerPackageTools(
       inputSchema: object({
         orderLineItemId: string()
           .min(1)
-          .describe(
-            'This path parameter can be used to specify the unique identifier of the line item that is part of the package being retrieved.',
-          ),
+          .describe('The order line item ID: lineItemId from ebay_get_orders.'),
       }),
     },
     async function getPackagesByLineItemID({ orderLineItemId }) {

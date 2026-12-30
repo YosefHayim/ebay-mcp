@@ -1,5 +1,5 @@
 import type { McpServer } from '@modelcontextprotocol/server';
-import { looseObject, object, string } from 'zod';
+import { looseObject, object, string, int } from 'zod';
 import type { EbayClient } from '../../../ebay/client.js';
 import { createToolReply } from '../../tool-reply.js';
 import { FEED_API_PATH } from './api-path.js';
@@ -13,18 +13,23 @@ export function registerScheduleTools(
     'ebay_get_schedules',
     {
       description:
-        'This method retrieves an array containing the details and status of all schedules based on the specified feed_type.',
+        "Lists the seller's report schedules for one feed type, with their details and status.",
       annotations: { readOnlyHint: true },
       inputSchema: object({
-        feedType: string().describe(
-          'The feed type associated with the schedules being retrieved.',
-        ),
-        limit: string()
+        feedType: string()
+          .min(1)
+          .describe(
+            'The feed type associated with the schedules being retrieved.',
+          ),
+        limit: int()
+          .min(1)
+          .max(500)
           .optional()
           .describe(
             'The maximum number of schedules that can be returned on each page of the paginated response.',
           ),
-        offset: string()
+        offset: int()
+          .min(0)
           .optional()
           .describe(
             'The number of schedules to skip in the result set before returning the first schedule in the paginated response.',
@@ -47,7 +52,7 @@ export function registerScheduleTools(
     'ebay_create_schedule',
     {
       description:
-        'This method creates a schedule, which is a subscription to the specified schedule template.',
+        "Subscribes the seller's account to a schedule template, so eBay makes that report regularly. Only LMS_ORDER_REPORT can be scheduled.",
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         createUserScheduleRequest: looseObject({}).describe(
@@ -70,15 +75,12 @@ export function registerScheduleTools(
   server.registerTool(
     'ebay_get_schedule',
     {
-      description:
-        'This method retrieves schedule details and status of the specified schedule.',
+      description: 'Returns the details and status of one report schedule.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         scheduleId: string()
           .min(1)
-          .describe(
-            'This path parameter is the unique identifier of the schedule for which to retrieve details.',
-          ),
+          .describe('The schedule ID, from ebay_get_schedules.'),
       }),
     },
     async function getSchedule({ scheduleId }) {
@@ -96,7 +98,7 @@ export function registerScheduleTools(
     'ebay_update_schedule',
     {
       description:
-        'This method updates an existing schedule. Specify the schedule to update using the schedule_id path parameter.',
+        "Changes a report schedule on the seller's account. Send every field its template requires.",
       annotations: {
         readOnlyHint: false,
         destructiveHint: true,
@@ -106,7 +108,7 @@ export function registerScheduleTools(
         scheduleId: string()
           .min(1)
           .describe(
-            'This path parameter is the unique identifier of the schedule being updated.',
+            'The ID of the schedule to change, from ebay_get_schedules.',
           ),
         updateUserScheduleRequest: looseObject({}).describe(
           'eBay UpdateUserScheduleRequest. Include every field the schedule template requires (see ebay_get_schedule_template). Such as {"scheduleName": "Daily orders", "preferredTriggerHour": "11Z"}.',
@@ -128,8 +130,7 @@ export function registerScheduleTools(
   server.registerTool(
     'ebay_delete_schedule',
     {
-      description:
-        'This method deletes an existing schedule. Specify the schedule to delete using the schedule_id path parameter.',
+      description: "Deletes a report schedule from the seller's account.",
       annotations: {
         readOnlyHint: false,
         destructiveHint: true,
@@ -139,7 +140,7 @@ export function registerScheduleTools(
         scheduleId: string()
           .min(1)
           .describe(
-            'This path parameter is the unique identifier of the schedule being deleted.',
+            'The ID of the schedule to delete, from ebay_get_schedules.',
           ),
       }),
     },
@@ -158,14 +159,12 @@ export function registerScheduleTools(
     'ebay_get_schedule_template',
     {
       description:
-        'This method retrieves the details of the specified template.',
+        'Returns one schedule template, with its frequency and feed type. Check it before creating or changing a schedule.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         scheduleTemplateId: string()
           .min(1)
-          .describe(
-            'This path parameter is the unique identifier of the schedule template being retrieved.',
-          ),
+          .describe('The template ID, from ebay_get_schedule_templates.'),
       }),
     },
     async function getScheduleTemplate({ scheduleTemplateId }) {
@@ -183,18 +182,21 @@ export function registerScheduleTools(
     'ebay_get_schedule_templates',
     {
       description:
-        'This method retrieves an array containing the details and status of all schedule templates based on the specified feed_type.',
+        'Lists the schedule templates for one feed type. Their IDs are needed by ebay_create_schedule.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
-        feedType: string().describe(
-          'The feed type of the schedule templates to retrieve.',
-        ),
-        limit: string()
+        feedType: string()
+          .min(1)
+          .describe('The feed type of the schedule templates to retrieve.'),
+        limit: int()
+          .min(1)
+          .max(500)
           .optional()
           .describe(
             'The maximum number of schedule templates that can be returned on each page of the paginated response.',
           ),
-        offset: string()
+        offset: int()
+          .min(0)
           .optional()
           .describe(
             'The number of schedule templates to skip in the result set before returning the first template in the paginated response.',

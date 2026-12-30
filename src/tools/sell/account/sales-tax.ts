@@ -13,7 +13,7 @@ export function registerSalesTaxTools(
     'ebay_bulk_create_or_replace_sales_tax',
     {
       description:
-        'This method creates or updates multiple sales-tax table entries.',
+        'Creates or replaces several sales tax table entries on the live account. US and Canada only; in the US only AS, GU, MP, PW and VI.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         bulkSalesTaxInput: looseObject({}).describe(
@@ -37,18 +37,16 @@ export function registerSalesTaxTools(
     'ebay_get_sales_tax',
     {
       description:
-        'This call retrieves the current sales-tax table entry for a specific tax jurisdiction.',
+        "Returns the seller's sales tax table entry for one jurisdiction.",
       annotations: { readOnlyHint: true },
       inputSchema: object({
         countryCode: string()
           .min(1)
-          .describe(
-            'This path parameter specifies the two-letter ISO 3166 code for the country whose sales tax table you want to retrieve.',
-          ),
+          .describe('Two-letter country code: US or CA.'),
         jurisdictionId: string()
           .min(1)
           .describe(
-            'This path parameter specifies the ID of the sales tax jurisdiction for the tax table entry to be retrieved.',
+            'Jurisdiction ID from ebay_get_sales_tax_jurisdictions. For US only AS, GU, MP, PW or VI.',
           ),
       }),
     },
@@ -67,7 +65,7 @@ export function registerSalesTaxTools(
     'ebay_create_or_replace_sales_tax',
     {
       description:
-        'This method creates or updates a sales-tax table entry for a jurisdiction.',
+        'Creates or replaces the sales tax rate of one jurisdiction on the live account. US and Canada only; in the US only AS, GU, MP, PW and VI.',
       annotations: {
         readOnlyHint: false,
         destructiveHint: true,
@@ -76,13 +74,11 @@ export function registerSalesTaxTools(
       inputSchema: object({
         countryCode: string()
           .min(1)
-          .describe(
-            'This path parameter specifies the two-letter ISO 3166 code for the country for which you want to create a sales tax table entry.',
-          ),
+          .describe('Two-letter country code: US or CA.'),
         jurisdictionId: string()
           .min(1)
           .describe(
-            'This path parameter specifies the ID of the tax jurisdiction for the table entry to be created.',
+            'Jurisdiction ID from ebay_get_sales_tax_jurisdictions. For US only AS, GU, MP, PW or VI.',
           ),
         salesTaxBase: looseObject({}).describe(
           'eBay SalesTaxBase, such as {"salesTaxPercentage": "4", "shippingAndHandlingTaxed": false}.',
@@ -109,7 +105,7 @@ export function registerSalesTaxTools(
     'ebay_delete_sales_tax',
     {
       description:
-        'This call deletes a sales-tax table entry for a jurisdiction.',
+        'Deletes the sales tax table entry of one jurisdiction from the live account.',
       annotations: {
         readOnlyHint: false,
         destructiveHint: true,
@@ -118,13 +114,11 @@ export function registerSalesTaxTools(
       inputSchema: object({
         countryCode: string()
           .min(1)
-          .describe(
-            'This path parameter specifies the two-letter ISO 3166 code for the country whose sales tax table entry you want to delete.',
-          ),
+          .describe('Two-letter country code: US or CA.'),
         jurisdictionId: string()
           .min(1)
           .describe(
-            'This path parameter specifies the ID of the sales tax jurisdiction whose table entry you want to delete.',
+            'Jurisdiction ID of the entry to delete, from ebay_get_sales_taxes.',
           ),
       }),
     },
@@ -146,9 +140,9 @@ export function registerSalesTaxTools(
         'Use this call to retrieve all sales tax table entries that the seller has defined for a specific country.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
-        countryCode: string().describe(
-          'This path parameter specifies the two-letter ISO 3166 code for the country whose tax table you want to retrieve.',
-        ),
+        countryCode: string()
+          .min(1)
+          .describe('Two-letter country code: US or CA.'),
       }),
     },
     async function getSalesTaxes({ countryCode }) {
