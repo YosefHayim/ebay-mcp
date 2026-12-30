@@ -1,5 +1,5 @@
 import type { McpServer } from '@modelcontextprotocol/server';
-import { looseObject, object, string } from 'zod';
+import { looseObject, object, string, int } from 'zod';
 
 import type { EbayClient } from '../../ebay/client.js';
 import { createToolReply } from '../tool-reply.js';
@@ -132,12 +132,14 @@ function registerVeroReportItemsTools(
           .describe(
             'This query parameter specifies the unique identifier of an eBay listing.',
           ),
-        limit: string()
+        limit: int()
+          .min(1)
           .optional()
           .describe(
             'The maximum number of entries that can be returned on each page of the paginated response.',
           ),
-        offset: string()
+        offset: int()
+          .min(0)
           .optional()
           .describe(
             'The number of reports to skip in the result set before returning the first report in the paginated response.',

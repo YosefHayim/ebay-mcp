@@ -1,5 +1,5 @@
 import type { McpServer } from '@modelcontextprotocol/server';
-import { looseObject, object, string } from 'zod';
+import { looseObject, object, string, int } from 'zod';
 
 import type { EbayClient } from '../../ebay/client.js';
 import { createToolReply } from '../tool-reply.js';
@@ -64,12 +64,15 @@ export function registerBuyBrowseTools(
           .describe(
             'This field lets you search for a product by specifying a Global Trade Item Number (GTIN) of the product: a UPC, EAN or ISBN.',
           ),
-        limit: string()
+        limit: int()
+          .min(1)
+          .max(200)
           .optional()
           .describe(
             'The number of items from the result set returned in a single page, from 1 to 200.',
           ),
-        offset: string()
+        offset: int()
+          .min(0)
           .optional()
           .describe(
             'Specifies the number of items to skip in the result set. It must be zero or a multiple of limit.',
@@ -160,20 +163,18 @@ export function registerBuyBrowseTools(
           .describe(
             'An array of field filters that can be used to limit/customize the result set.',
           ),
-        limit: string()
+        limit: int()
+          .min(1)
+          .max(200)
           .optional()
           .describe(
             'The number of items from the result set returned in a single page, from 1 to 200.',
           ),
-        offset: string()
+        offset: int()
+          .min(0)
           .optional()
           .describe(
             'Specifies the number of items to skip in the result set. It must be zero or a multiple of limit.',
-          ),
-        sort: string()
-          .optional()
-          .describe(
-            'This call currently returns results in a best-match order, so sort has no practical use.',
           ),
         searchByImageRequest: looseObject({}).describe(
           'eBay SearchByImageRequest, such as {"image": "<Base64 string of the image>"}.',
@@ -188,7 +189,6 @@ export function registerBuyBrowseTools(
       filter,
       limit,
       offset,
-      sort,
       searchByImageRequest,
     }) {
       const ebayReply = await client.sendRequest({
@@ -204,7 +204,6 @@ export function registerBuyBrowseTools(
           filter,
           limit,
           offset,
-          sort,
         },
         document: searchByImageRequest,
       });

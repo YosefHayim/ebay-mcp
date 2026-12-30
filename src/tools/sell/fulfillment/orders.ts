@@ -1,5 +1,5 @@
 import type { McpServer } from '@modelcontextprotocol/server';
-import { looseObject, object, string } from 'zod';
+import { looseObject, object, string, int } from 'zod';
 import type { EbayClient } from '../../../ebay/client.js';
 import { createToolReply } from '../../tool-reply.js';
 import { FULFILLMENT_API_PATH } from './api-path.js';
@@ -57,12 +57,15 @@ export function registerOrderTools(
           .describe(
             'One or more comma-separated criteria for narrowing down the collection of orders returned by this call.',
           ),
-        limit: string()
+        limit: int()
+          .min(1)
+          .max(200)
           .optional()
           .describe(
             'The number of orders to return per page of the result set. Use this parameter in conjunction with the offset parameter to control the pagination of the output.',
           ),
-        offset: string()
+        offset: int()
+          .min(0)
           .optional()
           .describe(
             'Specifies the number of orders to skip in the result set before returning the first order in the paginated response.',
@@ -98,11 +101,9 @@ export function registerOrderTools(
           .describe(
             'This path parameter is used to specify the unique identifier of the order associated with a refund.',
           ),
-        issueRefundRequest: looseObject({})
-          .optional()
-          .describe(
-            'eBay IssueRefundRequest. Required: reasonForRefund, plus orderLevelRefundAmount (whole order) or refundItems (line items). Such as {"reasonForRefund": "BUYER_CANCEL", "orderLevelRefundAmount": {"currency": "USD", "value": "10.00"}}.',
-          ),
+        issueRefundRequest: looseObject({}).describe(
+          'eBay IssueRefundRequest. Required: reasonForRefund, plus orderLevelRefundAmount (whole order) or refundItems (line items). Such as {"reasonForRefund": "BUYER_CANCEL", "orderLevelRefundAmount": {"currency": "USD", "value": "10.00"}}.',
+        ),
       }),
     },
     async function issueRefund({ orderId, issueRefundRequest }) {

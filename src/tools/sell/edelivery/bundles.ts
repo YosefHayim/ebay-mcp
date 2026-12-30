@@ -41,11 +41,9 @@ export function registerBundleTools(
         'Groups several eDIS packages into one bundle, from their tracking numbers and a consign address, and returns its bundleId. Keep the bundleId: eBay has no call that looks it up later. Only for Greater China sellers with an active eDIS account.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
-        createBundleRequest: looseObject({})
-          .optional()
-          .describe(
-            'eBay CreateBundleRequest. Required: bundle with consignPreferenceId, trackingNumbers. Such as {"bundle": {"consignPreferenceId": "<ID>", "trackingNumbers": ["<tracking number>"]}}.',
-          ),
+        createBundleRequest: looseObject({}).describe(
+          'eBay CreateBundleRequest. Required: bundle with consignPreferenceId, trackingNumbers. Such as {"bundle": {"consignPreferenceId": "<ID>", "trackingNumbers": ["<tracking number>"]}}.',
+        ),
       }),
     },
     async function createBundle({ createBundleRequest }) {

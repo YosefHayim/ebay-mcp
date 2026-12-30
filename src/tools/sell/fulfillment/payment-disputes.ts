@@ -1,5 +1,5 @@
 import type { McpServer } from '@modelcontextprotocol/server';
-import { looseObject, object, string } from 'zod';
+import { looseObject, object, string, int } from 'zod';
 import type { EbayClient } from '../../../ebay/client.js';
 import { createToolReply } from '../../tool-reply.js';
 import { FULFILLMENT_API_PATH } from './api-path.js';
@@ -93,12 +93,15 @@ export function registerPaymentDisputeTools(
           .describe(
             'This filter is used if the seller wishes to only retrieve payment disputes in one or more specific states.',
           ),
-        limit: string()
+        limit: int()
+          .min(1)
+          .max(200)
           .optional()
           .describe(
             'The value passed in this query parameter sets the maximum number of payment disputes to return per page of data.',
           ),
-        offset: string()
+        offset: int()
+          .min(0)
           .optional()
           .describe(
             'This field is used to specify the number of records to skip in the result set before returning the first payment dispute in the paginated response.',
@@ -146,11 +149,9 @@ export function registerPaymentDisputeTools(
           .describe(
             'This parameter is used to specify the unique identifier of the payment dispute being contested.',
           ),
-        contestPaymentDisputeRequest: looseObject({})
-          .optional()
-          .describe(
-            'eBay ContestPaymentDisputeRequest. Required: revision (from the dispute), and returnAddress if the reason is SIGNIFICANTLY_NOT_AS_DESCRIBED. Such as {"revision": 1}.',
-          ),
+        contestPaymentDisputeRequest: looseObject({}).describe(
+          'eBay ContestPaymentDisputeRequest. Required: revision (from the dispute), and returnAddress if the reason is SIGNIFICANTLY_NOT_AS_DESCRIBED. Such as {"revision": 1}.',
+        ),
       }),
     },
     async function contestPaymentDispute({
@@ -181,11 +182,9 @@ export function registerPaymentDisputeTools(
           .describe(
             'This parameter is used to specify the unique identifier of the payment dispute being accepted.',
           ),
-        acceptPaymentDisputeRequest: looseObject({})
-          .optional()
-          .describe(
-            'eBay AcceptPaymentDisputeRequest. Required: revision (from the dispute). Such as {"revision": 1}.',
-          ),
+        acceptPaymentDisputeRequest: looseObject({}).describe(
+          'eBay AcceptPaymentDisputeRequest. Required: revision (from the dispute). Such as {"revision": 1}.',
+        ),
       }),
     },
     async function acceptPaymentDispute({
@@ -216,11 +215,9 @@ export function registerPaymentDisputeTools(
           .describe(
             'This parameter is used to specify the unique identifier of the contested payment dispute for which the seller wishes to add evidence files.',
           ),
-        addEvidencePaymentDisputeRequest: looseObject({})
-          .optional()
-          .describe(
-            'eBay AddEvidencePaymentDisputeRequest. Required: files. Such as {"evidenceType": "PROOF_OF_DELIVERY", "files": [{"fileId": "<id>"}], "lineItems": [{"itemId": "<id>", "lineItemId": "<id>"}]}.',
-          ),
+        addEvidencePaymentDisputeRequest: looseObject({}).describe(
+          'eBay AddEvidencePaymentDisputeRequest. Required: files. Such as {"evidenceType": "PROOF_OF_DELIVERY", "files": [{"fileId": "<id>"}], "lineItems": [{"itemId": "<id>", "lineItemId": "<id>"}]}.',
+        ),
       }),
     },
     async function addEvidence({
@@ -251,11 +248,9 @@ export function registerPaymentDisputeTools(
           .describe(
             'This parameter is used to specify the unique identifier of the contested payment dispute for which the user plans to update the evidence set.',
           ),
-        updateEvidencePaymentDisputeRequest: looseObject({})
-          .optional()
-          .describe(
-            'eBay UpdateEvidencePaymentDisputeRequest. Required: files, lineItems. Such as {"evidenceId": "<id>", "evidenceType": "PROOF_OF_DELIVERY", "files": [{"fileId": "<id>"}], "lineItems": [{"itemId": "<id>", "lineItemId": "<id>"}]}.',
-          ),
+        updateEvidencePaymentDisputeRequest: looseObject({}).describe(
+          'eBay UpdateEvidencePaymentDisputeRequest. Required: files, lineItems. Such as {"evidenceId": "<id>", "evidenceType": "PROOF_OF_DELIVERY", "files": [{"fileId": "<id>"}], "lineItems": [{"itemId": "<id>", "lineItemId": "<id>"}]}.',
+        ),
       }),
     },
     async function updateEvidence({

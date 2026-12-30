@@ -183,19 +183,13 @@ export function registerSellerSubscriptionTools(
       description:
         'This method retrieves a list of subscriptions associated with the seller account.',
       annotations: { readOnlyHint: true },
-      inputSchema: object({
-        limit: string().optional().describe('This field is for future use.'),
-        continuationToken: string()
-          .optional()
-          .describe('This field is for future use.'),
-      }),
+      inputSchema: object({}),
     },
-    async function getSubscription({ limit, continuationToken }) {
+    async function getSubscription() {
       const ebayReply = await client.sendRequest({
         method: 'GET',
         path: `${ACCOUNT_API_PATH}/subscription`,
         tokenKind: 'user',
-        query: { limit, continuation_token: continuationToken },
       });
       return createToolReply(ebayReply);
     },

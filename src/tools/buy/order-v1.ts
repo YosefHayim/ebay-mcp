@@ -1,5 +1,5 @@
 import type { McpServer } from '@modelcontextprotocol/server';
-import { array, boolean, looseObject, number, object, string } from 'zod';
+import { array, boolean, looseObject, object, string, int } from 'zod';
 
 import type { EbayClient } from '../../ebay/client.js';
 import { createToolReply } from '../tool-reply.js';
@@ -32,8 +32,7 @@ export function registerBuyOrderV1Tools(
               .describe(
                 'The eBay RESTful item ID, such as v1|123456789012|0, from the Browse or Feed API.',
               ),
-            quantity: number()
-              .int()
+            quantity: int()
               .min(1)
               .describe('How many to buy. Must be 1 for a won auction.'),
           }),
@@ -206,8 +205,7 @@ export function registerBuyOrderV1Tools(
           .min(1)
           .describe(CHECKOUT_SESSION_ID_DESCRIPTION),
         lineItemId: string().min(1).describe(LINE_ITEM_ID_DESCRIPTION),
-        quantity: number()
-          .int()
+        quantity: int()
           .min(1)
           .describe('The new number of items in this line item.'),
       }),

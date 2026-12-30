@@ -296,7 +296,7 @@ describe('eBay MCP server', function describeEbayMcpServer() {
 
     await connection.sendMcpRequest('tools/call', {
       name: 'ebay_get_offers',
-      arguments: { sku: 'shoe-1', marketplaceId: 'EBAY_US', limit: '10' },
+      arguments: { sku: 'shoe-1', marketplaceId: 'EBAY_US', limit: 10 },
     });
 
     const [, offerCall] = calls;
@@ -912,8 +912,8 @@ describe('eBay MCP server', function describeEbayMcpServer() {
         categoryIds: '9355',
         filter: 'price:[10..50],priceCurrency:USD',
         sort: 'price',
-        limit: '20',
-        offset: '40',
+        limit: 20,
+        offset: 40,
       },
     });
 
@@ -975,7 +975,7 @@ describe('eBay MCP server', function describeEbayMcpServer() {
     {
       toolName: 'ebay_search_by_image',
       toolArguments: {
-        limit: '5',
+        limit: 5,
         searchByImageRequest: { image: 'aW1hZ2U=' },
       },
       expectedCall:
@@ -1018,7 +1018,7 @@ describe('eBay MCP server', function describeEbayMcpServer() {
     },
     {
       toolName: 'ebay_catalog_search',
-      toolArguments: { q: 'drone', limit: '5' },
+      toolArguments: { q: 'drone', limit: 5 },
       expectedCall:
         'GET https://api.sandbox.ebay.com/commerce/catalog/v1_beta/product_summary/search?limit=5&q=drone',
       expectedDocument: null,
@@ -1035,7 +1035,7 @@ describe('eBay MCP server', function describeEbayMcpServer() {
     },
     {
       toolName: 'ebay_get_deal_items',
-      toolArguments: { categoryIds: '9355', limit: '10' },
+      toolArguments: { categoryIds: '9355', limit: 10 },
       expectedCall:
         'GET https://api.sandbox.ebay.com/buy/deal/v1/deal_item?category_ids=9355&limit=10',
       expectedDocument: null,
@@ -1053,7 +1053,7 @@ describe('eBay MCP server', function describeEbayMcpServer() {
     },
     {
       toolName: 'ebay_get_events',
-      toolArguments: { limit: '5' },
+      toolArguments: { limit: 5 },
       expectedCall:
         'GET https://api.sandbox.ebay.com/buy/deal/v1/event?limit=5',
       expectedDocument: null,
@@ -1114,7 +1114,7 @@ describe('eBay MCP server', function describeEbayMcpServer() {
     },
     {
       toolName: 'ebay_marketplace_insights_search',
-      toolArguments: { q: 'drone', limit: '5' },
+      toolArguments: { q: 'drone', limit: 5 },
       expectedCall:
         'GET https://api.sandbox.ebay.com/buy/marketplace_insights/v1_beta/item_sales/search?limit=5&q=drone',
       expectedDocument: null,

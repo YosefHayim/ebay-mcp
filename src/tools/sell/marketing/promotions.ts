@@ -1,16 +1,19 @@
 import type { McpServer } from '@modelcontextprotocol/server';
-import { looseObject, object, string } from 'zod';
+import { looseObject, object, string, int } from 'zod';
 import type { EbayClient } from '../../../ebay/client.js';
 import { createToolReply } from '../../tool-reply.js';
 import { MARKETING_API_PATH } from './api-path.js';
 
-const limitField = string()
+const limitField = int()
+  .min(1)
+  .max(200)
   .optional()
   .describe(
     'Specifies the maximum number of discounts returned on a page from the result set.',
   );
 
-const offsetField = string()
+const offsetField = int()
+  .min(0)
   .optional()
   .describe(
     'Specifies the number of discounts to skip in the result set before returning the first discount in the paginated response.',
@@ -34,9 +37,9 @@ export function registerItemPriceMarkdownTools(
         'This method creates an item price markdown discount (know simply as a "markdown discount") where a discount amount is applied directly to the items included in the discount.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
-        itemPriceMarkdown: looseObject({})
-          .optional()
-          .describe(ITEM_PRICE_MARKDOWN_DESCRIPTION),
+        itemPriceMarkdown: looseObject({}).describe(
+          ITEM_PRICE_MARKDOWN_DESCRIPTION,
+        ),
       }),
     },
     async function createItemPriceMarkdownPromotion({ itemPriceMarkdown }) {
@@ -92,9 +95,9 @@ export function registerItemPriceMarkdownTools(
           .describe(
             'This path parameter takes a concatenation of the ID of the discount you want to update plus the marketplace ID on which the discount is hosted.',
           ),
-        itemPriceMarkdown: looseObject({})
-          .optional()
-          .describe(ITEM_PRICE_MARKDOWN_DESCRIPTION),
+        itemPriceMarkdown: looseObject({}).describe(
+          ITEM_PRICE_MARKDOWN_DESCRIPTION,
+        ),
       }),
     },
     async function updateItemPriceMarkdownPromotion({
@@ -153,9 +156,7 @@ export function registerItemPromotionTools(
         'This method creates an item discount, where the buyer receives a discount when they meet the specific buying criteria.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
-        itemPromotion: looseObject({})
-          .optional()
-          .describe(ITEM_PROMOTION_DESCRIPTION),
+        itemPromotion: looseObject({}).describe(ITEM_PROMOTION_DESCRIPTION),
       }),
     },
     async function createItemPromotion({ itemPromotion }) {
@@ -211,9 +212,7 @@ export function registerItemPromotionTools(
           .describe(
             'This path parameter takes a concatenation of the ID of the discount you want to update plus the marketplace ID on which the discount is hosted.',
           ),
-        itemPromotion: looseObject({})
-          .optional()
-          .describe(ITEM_PROMOTION_DESCRIPTION),
+        itemPromotion: looseObject({}).describe(ITEM_PROMOTION_DESCRIPTION),
       }),
     },
     async function updateItemPromotion({ promotionId, itemPromotion }) {
@@ -276,7 +275,6 @@ export function registerPromotionTools(
           .describe(
             'This path parameter takes a concatenation of the ID of the discount associated with the listing set plus the marketplace ID on which the discount is hosted.',
           ),
-        q: string().optional().describe('Reserved for future use.'),
         sort: string()
           .optional()
           .describe(
@@ -289,19 +287,12 @@ export function registerPromotionTools(
           ),
       }),
     },
-    async function getListingSet({
-      limit,
-      offset,
-      promotionId,
-      q,
-      sort,
-      status,
-    }) {
+    async function getListingSet({ limit, offset, promotionId, sort, status }) {
       const ebayReply = await client.sendRequest({
         method: 'GET',
         path: `${MARKETING_API_PATH}/promotion/${encodeURIComponent(promotionId)}/get_listing_set`,
         tokenKind: 'user',
-        query: { limit, offset, q, sort, status },
+        query: { limit, offset, sort, status },
       });
       return createToolReply(ebayReply);
     },
@@ -316,9 +307,11 @@ export function registerPromotionTools(
       annotations: { readOnlyHint: true },
       inputSchema: object({
         limit: limitField,
-        marketplaceId: string().describe(
-          'This parameter specifies eBay marketplace ID of the site where the discount is hosted.',
-        ),
+        marketplaceId: string()
+          .min(1)
+          .describe(
+            'This parameter specifies eBay marketplace ID of the site where the discount is hosted.',
+          ),
         offset: offsetField,
         promotionStatus: string()
           .optional()
@@ -433,9 +426,11 @@ export function registerPromotionReportTools(
       annotations: { readOnlyHint: true },
       inputSchema: object({
         limit: limitField,
-        marketplaceId: string().describe(
-          'This parameter specifies the eBay marketplace ID of the site for which you want the discounts report.',
-        ),
+        marketplaceId: string()
+          .min(1)
+          .describe(
+            'This parameter specifies the eBay marketplace ID of the site for which you want the discounts report.',
+          ),
         offset: offsetField,
         promotionStatus: string()
           .optional()
@@ -492,9 +487,11 @@ export function registerPromotionSummaryReportTools(
         "This method generates a report that summarizes the seller's discounts for the specified eBay marketplace.",
       annotations: { readOnlyHint: true },
       inputSchema: object({
-        marketplaceId: string().describe(
-          'This parameter specifies the eBay marketplace ID of the site for which you want a discount summary report.',
-        ),
+        marketplaceId: string()
+          .min(1)
+          .describe(
+            'This parameter specifies the eBay marketplace ID of the site for which you want a discount summary report.',
+          ),
       }),
     },
     async function getPromotionSummaryReport({ marketplaceId }) {

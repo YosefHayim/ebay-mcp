@@ -1,12 +1,5 @@
 import type { McpServer } from '@modelcontextprotocol/server';
-import {
-  boolean,
-  enum as choice,
-  looseObject,
-  number,
-  object,
-  string,
-} from 'zod';
+import { boolean, enum as choice, looseObject, object, string, int } from 'zod';
 
 import type { EbayClient } from '../../../ebay/client.js';
 import { createToolReply } from '../../tool-reply.js';
@@ -46,8 +39,7 @@ export function registerTradingAccountTools(
             'Only entries of this item; all other filters are then ignored.',
           ),
         pageNumber: pageNumberField,
-        entriesPerPage: number()
-          .int()
+        entriesPerPage: int()
           .min(1)
           .max(2000)
           .default(500)
@@ -123,9 +115,11 @@ export function registerTradingAccountTools(
         'Returns contact details of a user you share a bid or order with on one listing. Uses the Trading call GetUserContactDetails.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
-        itemId: string().describe('The listing you both took part in.'),
-        contactId: string().describe('The user ID whose details you want.'),
-        requesterId: string().describe('Your own user ID.'),
+        itemId: string().min(1).describe('The listing you both took part in.'),
+        contactId: string()
+          .min(1)
+          .describe('The user ID whose details you want.'),
+        requesterId: string().min(1).describe('Your own user ID.'),
       }),
     },
     async function getUserContactDetails({ itemId, contactId, requesterId }) {

@@ -146,9 +146,11 @@ export function registerSalesTaxTools(
         'Use this call to retrieve all sales tax table entries that the seller has defined for a specific country.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
-        countryCode: string().describe(
-          'This path parameter specifies the two-letter ISO 3166 code for the country whose tax table you want to retrieve.',
-        ),
+        countryCode: string()
+          .min(1)
+          .describe(
+            'This path parameter specifies the two-letter ISO 3166 code for the country whose tax table you want to retrieve.',
+          ),
       }),
     },
     async function getSalesTaxes({ countryCode }) {

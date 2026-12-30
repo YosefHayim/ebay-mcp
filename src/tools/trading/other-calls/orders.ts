@@ -4,9 +4,9 @@ import {
   boolean,
   enum as choice,
   looseObject,
-  number,
   object,
   string,
+  int,
 } from 'zod';
 
 import type { EbayClient } from '../../../ebay/client.js';
@@ -37,8 +37,7 @@ const modTimeToField = string()
   .optional()
   .describe('Latest change time, in ISO 8601.');
 
-const numberOfDaysField = number()
-  .int()
+const numberOfDaysField = int()
   .min(1)
   .max(30)
   .optional()
@@ -170,8 +169,7 @@ export function registerTradingOrderTools(
           .optional()
           .describe('Only orders from auctions (Chinese) or fixed price.'),
         pageNumber: pageNumberField,
-        entriesPerPage: number()
-          .int()
+        entriesPerPage: int()
           .min(1)
           .max(100)
           .default(25)
@@ -237,8 +235,7 @@ export function registerTradingOrderTools(
           .describe('True to also return the order ID and order status.'),
         includeFinalValueFee: includeFinalValueFeeField,
         pageNumber: pageNumberField,
-        entriesPerPage: number()
-          .int()
+        entriesPerPage: int()
           .min(1)
           .max(200)
           .default(25)

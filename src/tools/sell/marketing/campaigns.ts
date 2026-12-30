@@ -1,5 +1,5 @@
 import type { McpServer } from '@modelcontextprotocol/server';
-import { looseObject, object, string } from 'zod';
+import { looseObject, object, string, int } from 'zod';
 import type { EbayClient } from '../../../ebay/client.js';
 import { createToolReply } from '../../tool-reply.js';
 import { MARKETING_API_PATH } from './api-path.js';
@@ -75,7 +75,9 @@ export function registerCampaignTools(
           .describe(
             'This query parameter specifies the funding strategy for the campaign(s) being retrieved.',
           ),
-        limit: string()
+        limit: int()
+          .min(1)
+          .max(500)
           .optional()
           .describe(
             'This query parameter specifies the maximum number of campaigns to return on a page in the paginated response.',
@@ -85,7 +87,8 @@ export function registerCampaignTools(
           .describe(
             'Return only the campaigns of this eBay marketplace, such as EBAY_US.',
           ),
-        offset: string()
+        offset: int()
+          .min(0)
           .optional()
           .describe(
             'This query parameter specifies the number of campaigns to skip in the result set before returning the first report in the paginated response.',
@@ -285,9 +288,11 @@ export function registerCampaignTools(
         'This method retrieves the details of a single campaign, as specified with the campaign_name query parameter.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
-        campaignName: string().describe(
-          'This query parameter specifies name of the campaign being retrieved.',
-        ),
+        campaignName: string()
+          .min(1)
+          .describe(
+            'This query parameter specifies name of the campaign being retrieved.',
+          ),
       }),
     },
     async function getCampaignByName({ campaignName }) {
@@ -388,12 +393,15 @@ export function registerCampaignTools(
           .describe(
             'Specifies the category ID that is used to limit the results.',
           ),
-        limit: string()
+        limit: int()
+          .min(1)
+          .max(1000)
           .optional()
           .describe(
             'Specifies the maximum number of campaigns to return on a page in the paginated response.',
           ),
-        offset: string()
+        offset: int()
+          .min(0)
           .optional()
           .describe(
             'Specifies the number of campaigns to skip in the result set before returning the first report in the paginated response.',

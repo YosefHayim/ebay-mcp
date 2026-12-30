@@ -1,5 +1,5 @@
 import type { McpServer } from '@modelcontextprotocol/server';
-import { looseObject, object, string } from 'zod';
+import { looseObject, object, string, int } from 'zod';
 import type { EbayClient } from '../../../ebay/client.js';
 import { createToolReply } from '../../tool-reply.js';
 import { MARKETING_API_PATH } from './api-path.js';
@@ -89,12 +89,15 @@ export function registerKeywordTools(
           .describe(
             'A comma-separated list of keyword statuses. The results will be filtered to only include the given statuses of the keyword.',
           ),
-        limit: string()
+        limit: int()
+          .min(1)
+          .max(500)
           .optional()
           .describe(
             'Specifies the maximum number of results to return on a page in the paginated response.',
           ),
-        offset: string()
+        offset: int()
+          .min(0)
           .optional()
           .describe(
             'Specifies the number of results to skip in the result set before returning the first report in the paginated response.',
@@ -299,7 +302,8 @@ export function registerNegativeKeywordTools(
           .describe(
             'This path parameter specifies the unique eBay-assigned identifier of the ad campaign associated with the negative keywords being retrieved.',
           ),
-        limit: string()
+        limit: int()
+          .min(1)
           .optional()
           .describe(
             'The number of results, from the current result set, to be returned in a single page.',
@@ -307,7 +311,8 @@ export function registerNegativeKeywordTools(
         negativeKeywordStatus: string()
           .optional()
           .describe('A comma-separated list of negative keyword statuses.'),
-        offset: string()
+        offset: int()
+          .min(0)
           .optional()
           .describe(
             'The number of results that will be skipped in the result set.',

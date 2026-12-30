@@ -1,5 +1,5 @@
 import type { McpServer } from '@modelcontextprotocol/server';
-import { object, string } from 'zod';
+import { object, string, int } from 'zod';
 
 import type { EbayClient } from '../../ebay/client.js';
 import { createToolReply } from '../tool-reply.js';
@@ -49,12 +49,14 @@ export function registerBuyMarketplaceInsightsTools(
           .describe(
             'This field lets you search by the Global Trade Item Number of the item: a UPC, EAN or ISBN.',
           ),
-        limit: string()
+        limit: int()
+          .min(1)
           .optional()
           .describe(
             'The number of items, from the result set, returned in a single page.',
           ),
-        offset: string()
+        offset: int()
+          .min(0)
           .optional()
           .describe(
             'The number of items to skip in the result set. It must be zero or a multiple of limit.',

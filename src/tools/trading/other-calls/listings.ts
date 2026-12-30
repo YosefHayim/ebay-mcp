@@ -22,10 +22,12 @@ const BULK_RESULT_RULE =
 const itemIdDescription = 'The eBay item ID.';
 
 const secondChanceFields = {
-  itemId: string().describe('The item ID of the ended auction.'),
-  recipientBidderUserId: string().describe(
-    'The eBay user ID of the one bidder who did not win and gets the offer.',
-  ),
+  itemId: string().min(1).describe('The item ID of the ended auction.'),
+  recipientBidderUserId: string()
+    .min(1)
+    .describe(
+      'The eBay user ID of the one bidder who did not win and gets the offer.',
+    ),
   duration: choice(['Days_1', 'Days_3', 'Days_5', 'Days_7']).describe(
     'How long the bidder has to buy.',
   ),
@@ -142,7 +144,9 @@ export function registerTradingListingTools(
         'Checks a relist of an ended item and returns its fees without listing it. Run it before ebay_relist_item. Uses the Trading call VerifyRelistItem.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
-        itemId: string().describe('The eBay item ID of the ended listing.'),
+        itemId: string()
+          .min(1)
+          .describe('The eBay item ID of the ended listing.'),
         listing: looseObject({})
           .optional()
           .describe(`Fields to change while relisting. ${ITEM_RULES}`),
@@ -170,8 +174,8 @@ export function registerTradingListingTools(
         "Appends text to the end of a live listing's description, which buyers see; ask the seller first. Uses the Trading call AddToItemDescription.",
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
-        itemId: string().describe(itemIdDescription),
-        description: string().describe('The text to add.'),
+        itemId: string().min(1).describe(itemIdDescription),
+        description: string().min(1).describe('The text to add.'),
       }),
     },
     async function addToItemDescription({ itemId, description }) {
@@ -192,7 +196,7 @@ export function registerTradingListingTools(
       inputSchema: object({
         listings: array(
           object({
-            itemId: string().describe(itemIdDescription),
+            itemId: string().min(1).describe(itemIdDescription),
             endingReason: choice([
               'NotAvailable',
               'Incorrect',
@@ -361,6 +365,7 @@ export function registerTradingListingTools(
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         externalPictureUrl: string()
+          .min(1)
           .startsWith('https://')
           .max(1024)
           .describe('The https address of the picture.'),

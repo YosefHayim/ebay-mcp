@@ -1,5 +1,5 @@
 import type { McpServer } from '@modelcontextprotocol/server';
-import { looseObject, object, string } from 'zod';
+import { looseObject, object, string, int } from 'zod';
 
 import type { EbayClient } from '../../ebay/client.js';
 import { createToolReply } from '../tool-reply.js';
@@ -23,12 +23,15 @@ export function registerSellRecommendationTools(
           .describe(
             'Provide a list of key-value pairs to specify the criteria you want to use to filter the response.',
           ),
-        limit: string()
+        limit: int()
+          .min(1)
+          .max(500)
           .optional()
           .describe(
             'Use this query parameter to set the maximum number of ads to return on a page from the paginated response.',
           ),
-        offset: string()
+        offset: int()
+          .min(0)
           .optional()
           .describe(
             'Specifies the number of ads to skip in the result set before returning the first ad in the paginated response.',

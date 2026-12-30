@@ -1,5 +1,5 @@
 import type { McpServer } from '@modelcontextprotocol/server';
-import { looseObject, object, string } from 'zod';
+import { looseObject, object, string, int } from 'zod';
 import type { EbayClient } from '../../../ebay/client.js';
 import { createToolReply } from '../../tool-reply.js';
 import { INVENTORY_API_PATH } from './api-path.js';
@@ -74,7 +74,8 @@ export function registerOfferTools(
         marketplaceId: string()
           .optional()
           .describe('The unique identifier of the eBay marketplace.'),
-        offset: string()
+        offset: int()
+          .min(0)
           .optional()
           .describe(
             'The value passed in this query parameter sets the page number to retrieve.',
@@ -216,11 +217,9 @@ export function registerOfferTools(
         'This call is used to retrieve the expected listing fees for up to 250 unpublished offers.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
-        offerKeysWithId: looseObject({})
-          .optional()
-          .describe(
-            'eBay OfferKeysWithId, such as {"offers": [{"offerId": "123"}]}.',
-          ),
+        offerKeysWithId: looseObject({}).describe(
+          'eBay OfferKeysWithId, such as {"offers": [{"offerId": "123"}]}.',
+        ),
       }),
     },
     async function getListingFees({ offerKeysWithId }) {

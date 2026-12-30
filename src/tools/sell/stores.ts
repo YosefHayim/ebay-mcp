@@ -37,11 +37,9 @@ export function registerSellStoresTools(
         "This method is used to add a single new custom category to a user's eBay store through an asynchronous request.",
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
-        addStoreCategoryRequestType: looseObject({})
-          .optional()
-          .describe(
-            'eBay AddStoreCategoryRequestType, such as {"categoryName": "Shoes"}.',
-          ),
+        addStoreCategoryRequestType: looseObject({}).describe(
+          'eBay AddStoreCategoryRequestType, such as {"categoryName": "Shoes"}.',
+        ),
       }),
     },
     async function addStoreCategory({ addStoreCategoryRequestType }) {
@@ -72,11 +70,9 @@ export function registerSellStoresTools(
           .describe(
             'eBay auto-generates this identifier when a seller establishes a custom store category.',
           ),
-        renameStoreCategoryRequestType: looseObject({})
-          .optional()
-          .describe(
-            'eBay RenameStoreCategoryRequestType, such as {"categoryName": "Sneakers"}.',
-          ),
+        renameStoreCategoryRequestType: looseObject({}).describe(
+          'eBay RenameStoreCategoryRequestType, such as {"categoryName": "Sneakers"}.',
+        ),
       }),
     },
     async function renameStoreCategory({

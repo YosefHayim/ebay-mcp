@@ -1,9 +1,8 @@
 import type { McpServer } from '@modelcontextprotocol/server';
-import { looseObject, object, string } from 'zod';
+import { looseObject, object, string, int } from 'zod';
 import type { EbayClient } from '../../../ebay/client.js';
 import { createToolReply } from '../../tool-reply.js';
 import { INVENTORY_API_PATH } from './api-path.js';
-import { limitField } from './limit-field.js';
 
 export function registerInventoryItemTools(
   server: McpServer,
@@ -176,8 +175,15 @@ export function registerInventoryItemTools(
         "This call retrieves all inventory item records defined for the seller's account.",
       annotations: { readOnlyHint: true },
       inputSchema: object({
-        limit: limitField,
-        offset: string()
+        limit: int()
+          .min(1)
+          .max(200)
+          .optional()
+          .describe(
+            'The value passed in this query parameter sets the maximum number of records to return per page of data.',
+          ),
+        offset: int()
+          .min(0)
           .optional()
           .describe(
             'The value passed in this query parameter sets the page number to retrieve.',

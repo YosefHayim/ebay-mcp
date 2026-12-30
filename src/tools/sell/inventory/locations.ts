@@ -1,5 +1,5 @@
 import type { McpServer } from '@modelcontextprotocol/server';
-import { looseObject, object, string } from 'zod';
+import { looseObject, object, string, int } from 'zod';
 import type { EbayClient } from '../../../ebay/client.js';
 import { createToolReply } from '../../tool-reply.js';
 import { INVENTORY_API_PATH } from './api-path.js';
@@ -153,7 +153,8 @@ export function registerLocationTools(
       annotations: { readOnlyHint: true },
       inputSchema: object({
         limit: limitField,
-        offset: string()
+        offset: int()
+          .min(0)
           .optional()
           .describe(
             'Specifies the number of locations to skip in the result set before returning the first location in the paginated response.',
