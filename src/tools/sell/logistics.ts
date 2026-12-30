@@ -120,7 +120,7 @@ function registerShippingQuoteTools(
     'ebay_create_shipping_quote',
     {
       description:
-        '" Each rate represents an offer made by a shipping carrier for a specific service and each offer has a live quote for the base service cost.',
+        'Returns live shipping rates for one package, from its size, weight and two addresses. Only USPS rates are supported. It buys nothing: ebay_create_from_shipping_quote buys the label.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         shippingQuoteRequest: looseObject({}).describe(

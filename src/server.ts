@@ -1,9 +1,24 @@
+import { readFileSync } from 'node:fs';
+
 import { McpServer } from '@modelcontextprotocol/server';
-import { object } from 'zod';
+import { object, string } from 'zod';
 
 import type { EbayClient } from './ebay/client.js';
-import { registerListItemFromPhotoPrompt } from './prompts/list-item-from-photo.js';
+import {
+  PHOTO_COMMAND_FAMILY_NAMES,
+  registerListItemFromPhotoPrompt,
+} from './prompts/list-item-from-photo.js';
 import type { ToolFamily } from './tools/tool-families.js';
+
+// package.json sits one folder above this file, both in src and in the published build folder.
+const packageJsonText = readFileSync(
+  new URL('../package.json', import.meta.url),
+  'utf8',
+);
+const packageJsonContent: unknown = JSON.parse(packageJsonText);
+const { version: packageVersion } = object({ version: string() }).parse(
+  packageJsonContent,
+);
 
 export interface ToolSelection {
   toolFamilies: ToolFamily[];
@@ -40,7 +55,7 @@ export function createEbayMcpServer(
   client: EbayClient,
   toolSelection: ToolSelection,
 ): McpServer {
-  const server = new McpServer({ name: 'ebay', version: '4.6.0' });
+  const server = new McpServer({ name: 'ebay', version: packageVersion });
 
   if (toolSelection.isReadOnly) {
     keepOnlyReadTools(server);
@@ -62,13 +77,18 @@ export function createEbayMcpServer(
     toolFamily.registerTools(server, client);
   }
 
-  const hasListingTools = toolSelection.toolFamilies.some(
-    function isListingFamily(toolFamily) {
-      return toolFamily.familyName == 'sell-listing';
+  const loadedFamilyNames = toolSelection.toolFamilies.map(
+    function pickFamilyName(toolFamily) {
+      return toolFamily.familyName;
+    },
+  );
+  const hasPhotoCommandTools = PHOTO_COMMAND_FAMILY_NAMES.every(
+    function isLoaded(familyName) {
+      return loadedFamilyNames.includes(familyName);
     },
   );
 
-  if (hasListingTools && !toolSelection.isReadOnly) {
+  if (hasPhotoCommandTools && !toolSelection.isReadOnly) {
     registerListItemFromPhotoPrompt(server);
   }
 

@@ -178,7 +178,7 @@ describe('readToolFamilyNames', function describeReadToolFamilies() {
     vi.unstubAllEnvs();
   });
 
-  test('keeps every family when the setting is missing or all', function keepsEveryToolFamily() {
+  test('keeps the default families when the setting is missing or all', function keepsDefaultToolFamilies() {
     vi.stubEnv('EBAY_MCP_TOOLS', undefined);
     expect(readToolFamilyNames()).toBeNull();
 

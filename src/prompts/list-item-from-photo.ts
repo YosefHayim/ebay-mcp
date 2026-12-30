@@ -2,6 +2,17 @@
 import type { McpServer } from '@modelcontextprotocol/server';
 import { object, string } from 'zod';
 
+/** The tool families that hold every tool the steps below name. */
+export const PHOTO_COMMAND_FAMILY_NAMES = [
+  'commerce-media',
+  'sell-inventory-mapping',
+  'sell-listing',
+  'commerce-taxonomy',
+  'sell-metadata',
+  'sell-account',
+  'buy-browse',
+];
+
 const LISTING_STEPS = `Follow these steps in order. Never guess a fact about the item: ask the seller.
 
 1. Upload the photo with ebay_create_image_from_file and keep the imageUrl it returns. If uploads are off, tell the seller to set EBAY_MCP_MEDIA_DIRS to the photo's folder and restart.

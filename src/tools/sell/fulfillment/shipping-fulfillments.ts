@@ -38,7 +38,7 @@ export function registerShippingFulfillmentTools(
     'ebay_create_shipping_fulfillment',
     {
       description:
-        "When you group an order's line items into one or more packages, each package requires a corresponding plan for handling, addressing, and shipping; this is a shipping fulfillment.",
+        'Marks items of an order as shipped, with the carrier and tracking number. Call it once for each package.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         orderId: string()

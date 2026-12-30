@@ -417,7 +417,7 @@ export function registerCampaignTools(
     {
       description:
         'This method allows sellers to retrieve the suggested maximum cost-per-click value for a smart targeting campaign.',
-      annotations: { readOnlyHint: false, destructiveHint: true },
+      annotations: { readOnlyHint: true },
       inputSchema: object({
         suggestMaxCpcRequest: looseObject({}).describe(
           'eBay SuggestMaxCpcRequest, such as {"marketplaceId": "EBAY_US", "listingIds": ["123456789012"]}.',
