@@ -243,6 +243,16 @@ A call that hangs is stopped after 60 seconds, or 10 minutes for a file upload o
 
 Releases are published to npm with provenance from a `v*` tag only. The publish job runs in a protected `release` environment that a maintainer approves, and only admins can create `v*` tags.
 
+## Upgrading to 5.0.0
+
+AI apps read the new tool list on their own, so most people only need to restart theirs. Check these if you call the tools from your own code:
+
+- `limit`, `offset` and `maxResults` are whole numbers. Send `10`, not `"10"`.
+- A call that needs details is refused without them, before it reaches eBay. So is a required text that is empty.
+- Five fields that did nothing are gone: `sort` in `ebay_search_by_image`, `offset` in `ebay_catalog_search`, `limit` and `continuationToken` in `ebay_account_get_subscription`, and `q` in `ebay_get_listing_set`.
+- If you pick tool families, the photo command shows only when [all of its families](#sell-an-item-from-a-photo) are loaded.
+- Read-only mode now also offers 11 tools that only look things up, such as `ebay_translate` and `ebay_get_listing_fees`.
+
 ## Upgrading to 4.5.0
 
 - `ebay_create_vero_report` is now `ebay_report_vero_violations`. eBay replaced version 1 of its VeRO API with version 2, and the old address no longer answers.
