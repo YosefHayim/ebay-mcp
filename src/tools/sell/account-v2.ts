@@ -336,7 +336,7 @@ function registerUserPreferencesTools(
     'ebay_get_user_preferences',
     {
       description:
-        "This method retrieves the seller's preferences for a specific eBay marketplace, such as combined payment preferences, same-day shipping cutoff time, excluded shipping locations, and opt-in status for Business Policies…",
+        "Returns the seller's preferences on one marketplace, such as combined payments, the same-day shipping cutoff time, excluded shipping locations, and whether business policies and out-of-stock control are on.",
       annotations: { readOnlyHint: true },
       inputSchema: object({
         fieldgroups: string()

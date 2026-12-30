@@ -32,7 +32,7 @@ export function registerSellerPromotionalOfferTools(
     'ebay_activate_promotion',
     {
       description:
-        "Signs the seller up for one of eBay's promotions, which accepts its terms. Show the terms link to the seller and ask first.",
+        "Signs the seller up for one of eBay's own promotions for sellers, which accepts its terms. It is not a discount for buyers. Show the terms link to the seller and ask first.",
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         promotionId: string()
