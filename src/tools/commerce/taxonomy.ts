@@ -39,7 +39,7 @@ export function registerCommerceTaxonomyTools(
     'ebay_get_default_category_tree_id',
     {
       description:
-        'A given eBay marketplace might use multiple category trees, but one of those trees is considered to be the default for that marketplace.',
+        'Returns the category tree ID and version of an eBay marketplace. The other category tools need this ID first.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         marketplaceId: string().describe(
@@ -163,7 +163,7 @@ export function registerCommerceTaxonomyTools(
         categoryTreeId: string()
           .min(1)
           .describe(
-            'This is the unique identifier of category tree. The following is the list of category_tree_id values and the eBay marketplaces that they represent.',
+            'The category tree of a marketplace with car, truck or motorcycle parts: 0 US, 100 eBay Motors US, 2 Canada, 3 UK, 77 Germany, 15 Australia, 71 France, 101 Italy, 186 Spain.',
           ),
         categoryId: string().describe(
           'The unique identifier of an eBay category.',
@@ -192,7 +192,7 @@ export function registerCommerceTaxonomyTools(
         categoryTreeId: string()
           .min(1)
           .describe(
-            'This is the unique identifier of the category tree. The following is the list of category_tree_id values and the eBay marketplaces that they represent.',
+            'The category tree of a marketplace with car, truck or motorcycle parts: 0 US, 100 eBay Motors US, 2 Canada, 3 UK, 77 Germany, 15 Australia, 71 France, 101 Italy, 186 Spain.',
           ),
         compatibilityProperty: string().describe(
           'One compatible vehicle property applicable to the specified eBay marketplace and eBay category is specified in this required filter.',

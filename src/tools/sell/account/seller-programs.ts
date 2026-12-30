@@ -89,7 +89,7 @@ export function registerPrivilegeTools(
     'ebay_get_privileges',
     {
       description:
-        "This method retrieves the seller's current set of privileges, including whether or not the seller's eBay registration has been completed, as well as the details of their site-wide sellingLimit (the amount and quantity…",
+        "Returns whether the seller's eBay registration is complete, and their selling limit: how much and how many items they may sell.",
       annotations: { readOnlyHint: true },
       inputSchema: object({}),
     },
