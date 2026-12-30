@@ -24,6 +24,7 @@ const toolListReply = object({
             string(),
             looseObject({
               type: string().optional(),
+              description: string().default(''),
               minLength: number().optional(),
               maximum: number().optional(),
               enum: array(unknown()).optional(),
@@ -59,7 +60,45 @@ function findTool(toolName: string) {
   return tool;
 }
 
+/** eBay answers these without any details, or says when they are needed. */
+const TOOLS_WITH_OPTIONAL_DETAILS = [
+  'ebay_create_return_request',
+  'ebay_delete_store_category',
+  'ebay_find_listing_recommendations',
+  'ebay_suggest_keywords',
+];
+
 describe('tool inputs', function describeToolInputs() {
+  it('require the details of a request, except where eBay answers without them', function checkDetails() {
+    const toolsWithOptionalDetails: string[] = [];
+
+    for (const tool of tools) {
+      const fields = Object.entries(tool.inputSchema.properties);
+
+      const hasOptionalDetails = fields.some(function isOptionalRequest([
+        fieldName,
+        field,
+      ]) {
+        // Such as "eBay IssueRefundRequest. Required: ...".
+        const [company, typeName = ''] = field.description.split(' ');
+
+        return (
+          company == 'eBay' &&
+          typeName.includes('Request') &&
+          !tool.inputSchema.required.includes(fieldName)
+        );
+      });
+
+      if (hasOptionalDetails) {
+        toolsWithOptionalDetails.push(tool.name);
+      }
+    }
+
+    expect(toolsWithOptionalDetails.sort()).toEqual(
+      TOOLS_WITH_OPTIONAL_DETAILS,
+    );
+  });
+
   it('refuses an empty text in every required text field', function checkTexts() {
     const emptyAllowed: string[] = [];
 

@@ -60,7 +60,7 @@ export function registerInventoryItemTools(
     'ebay_bulk_update_price_quantity',
     {
       description:
-        'Changes the total quantity of one SKU and the price or quantity of up to 25 of its offers. Published offers change the live listing at once.',
+        'Changes the total quantity of one SKU and the price or quantity of up to 25 of its offers. Published offers change the live listing at once. eBay allows 250 changes per listing per day.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         bulkPriceQuantity: looseObject({}).describe(

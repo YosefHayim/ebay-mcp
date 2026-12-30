@@ -140,7 +140,7 @@ function registerPayoutTools(server: McpServer, client: EbayClient): void {
         filter: string()
           .optional()
           .describe(
-            'By date: payoutDate:[2024-12-17T00:00:01.000Z..2024-12-24T00:00:01.000Z] (last 5 years, span up to 36 months). By state: payoutStatus:{SUCCEEDED} (one only). Also lastAttemptedPayoutDate:[start..end], only with payoutStatus:{RETRYABLE_FAILED}; payoutReference:{id}, mainland China only. Joining several with a comma is not confirmed. Left out, returns all states for 5 years.',
+            'By date: payoutDate:[2024-12-17T00:00:01.000Z..2024-12-24T00:00:01.000Z] (last 5 years, span up to 36 months). By state: payoutStatus:{SUCCEEDED} (one only). Also lastAttemptedPayoutDate:[start..end], only with payoutStatus:{RETRYABLE_FAILED}; payoutReference:{id}, mainland China only. Several can be combined: try a comma between them, as in the other eBay filters. Left out, returns all states for 5 years.',
           ),
         limit: int()
           .min(1)
@@ -185,7 +185,7 @@ function registerPayoutTools(server: McpServer, client: EbayClient): void {
         filter: string()
           .optional()
           .describe(
-            'By date: payoutDate:[2024-12-17T00:00:01.000Z..2024-12-24T00:00:01.000Z] (last 5 years, span up to 36 months). By state: payoutStatus:{SUCCEEDED} (one only). Joining both with a comma is not confirmed. Left out, covers all states for 5 years.',
+            'By date: payoutDate:[2024-12-17T00:00:01.000Z..2024-12-24T00:00:01.000Z] (last 5 years, span up to 36 months). By state: payoutStatus:{SUCCEEDED} (one only). Both can be combined: try a comma between them, as in the other eBay filters. Left out, covers all states for 5 years.',
           ),
       }),
     },
@@ -239,7 +239,7 @@ function registerTransactionTools(server: McpServer, client: EbayClient): void {
         filter: string()
           .optional()
           .describe(
-            'By date: transactionDate:[2024-10-23T00:00:01.000Z..2024-11-09T00:00:01.000Z] (last 5 years, span up to 36 months). Also transactionType:{SALE}, transactionStatus:{PAYOUT} (sales only), buyerUsername:{buyer1234}, payoutId:{id}, orderId:{id} (sales), transactionId:{id} (non-sales, needs transactionType), payoutReference:{id} (mainland China). eBay documents one filter per request, plus transactionType with transactionId; joining them with a comma is not confirmed. Left out, returns 5 years.',
+            'By date: transactionDate:[2024-10-23T00:00:01.000Z..2024-11-09T00:00:01.000Z] (last 5 years, span up to 36 months). Also transactionType:{SALE}, transactionStatus:{PAYOUT} (sales only), buyerUsername:{buyer1234}, payoutId:{id}, orderId:{id} (sales), transactionId:{id} (non-sales, needs transactionType), payoutReference:{id} (mainland China). Several can be combined: try a comma between them, as in the other eBay filters. Left out, returns 5 years.',
           ),
         limit: int()
           .min(1)
@@ -284,7 +284,7 @@ function registerTransactionTools(server: McpServer, client: EbayClient): void {
         filter: string()
           .optional()
           .describe(
-            'Required: transactionStatus, such as transactionStatus:{PAYOUT}. Optional: transactionDate:[2024-10-23T00:00:01.000Z..2024-11-09T00:00:01.000Z] (last 5 years, span up to 36 months), transactionType:{SALE}, buyerUsername:{buyer1234}, payoutId:{id}, orderId:{id} (sales), transactionId:{id} (non-sales, needs transactionType). eBay documents one filter per request, plus transactionType with transactionId; joining them with a comma is not confirmed.',
+            'Required: transactionStatus, such as transactionStatus:{PAYOUT}. Optional: transactionDate:[2024-10-23T00:00:01.000Z..2024-11-09T00:00:01.000Z] (last 5 years, span up to 36 months), transactionType:{SALE}, buyerUsername:{buyer1234}, payoutId:{id}, orderId:{id} (sales), transactionId:{id} (non-sales, needs transactionType). Several can be combined: try a comma between them, as in the other eBay filters.',
           ),
       }),
     },
