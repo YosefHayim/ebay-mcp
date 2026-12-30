@@ -14,11 +14,11 @@ import {
   readRefreshToken,
   type SavedToken,
   type TokenKind,
-} from './access-token.js';
+} from './sign-in/access-token.js';
 import {
   type ClientRegistration,
   registerThirdPartyClient,
-} from './client-registration.js';
+} from './sign-in/client-registration.js';
 import {
   GRAPHQL_PATH,
   type GraphqlCall,
@@ -30,7 +30,7 @@ import {
   MERCHANDISING_PATH,
   readMerchandisingReply,
 } from './merchandising-call.js';
-import { BASE_APPLICATION_SCOPE } from './oauth-scopes.js';
+import { BASE_APPLICATION_SCOPE } from './sign-in/oauth-scopes.js';
 import {
   CALL_TIMEOUT_MILLISECONDS,
   calculateRetryWaitSeconds,
@@ -46,8 +46,11 @@ import {
   requireSuccessfulReply,
 } from './reply.js';
 import { createRequestHeaders, type EbayRequest } from './request.js';
-import { saveDownloadedFile } from './saved-download-file.js';
-import { createSignatureHeaders, type SignatureHeaders } from './signature.js';
+import { saveDownloadedFile } from './files/saved-download-file.js';
+import {
+  createSignatureHeaders,
+  type SignatureHeaders,
+} from './sign-in/signature.js';
 import {
   createTradingHeaders,
   createTradingRequestXml,
@@ -55,7 +58,7 @@ import {
   TRADING_PATH,
   type TradingReplyFields,
 } from './trading-call.js';
-import { type FileUpload, loadUploadBody } from './upload-body.js';
+import { type FileUpload, loadUploadBody } from './files/upload-body.js';
 import { createEbayUrl } from './url.js';
 
 const TOKEN_PATH = '/identity/v1/oauth2/token';

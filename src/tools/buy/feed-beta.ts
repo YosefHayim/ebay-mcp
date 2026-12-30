@@ -2,10 +2,12 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import { object, string } from 'zod';
 
 import type { EbayClient } from '../../ebay/client.js';
-import { BUY_ITEM_FEED_SCOPE } from '../../ebay/oauth-scopes.js';
+import { BUY_ITEM_FEED_SCOPE } from '../../ebay/sign-in/oauth-scopes.js';
+import { createSavedFileReply } from '../tool-reply.js';
 import { createFeedDownloadHeaders, feedByteRange } from './feed-byte-range.js';
 
 const FEED_BETA_API_PATH = '/buy/feed/v1_beta';
+const FEED_BETA_ACCEPT = 'application/json,text/tab-separated-values';
 
 export function registerBuyFeedBetaTools(
   server: McpServer,
@@ -49,14 +51,11 @@ export function registerBuyFeedBetaTools(
           tokenKind: 'application',
           applicationScope: BUY_ITEM_FEED_SCOPE,
           query: { feed_scope: feedScope, category_id: categoryId, date },
-          extraHeaders: createFeedDownloadHeaders(
-            range,
-            'application/json,text/tab-separated-values',
-          ),
+          extraHeaders: createFeedDownloadHeaders(range, FEED_BETA_ACCEPT),
         },
         `item-feed-${categoryId}.tsv.gz`,
       );
-      return { content: [{ type: 'text', text: savedFilePath }] };
+      return createSavedFileReply(savedFilePath);
     },
   );
 
@@ -98,14 +97,11 @@ export function registerBuyFeedBetaTools(
           tokenKind: 'application',
           applicationScope: BUY_ITEM_FEED_SCOPE,
           query: { feed_scope: feedScope, category_id: categoryId, date },
-          extraHeaders: createFeedDownloadHeaders(
-            range,
-            'application/json,text/tab-separated-values',
-          ),
+          extraHeaders: createFeedDownloadHeaders(range, FEED_BETA_ACCEPT),
         },
         `item-group-feed-${categoryId}.tsv.gz`,
       );
-      return { content: [{ type: 'text', text: savedFilePath }] };
+      return createSavedFileReply(savedFilePath);
     },
   );
 
@@ -140,14 +136,11 @@ export function registerBuyFeedBetaTools(
           tokenKind: 'application',
           applicationScope: BUY_ITEM_FEED_SCOPE,
           query: { category_id: categoryId, snapshot_date: snapshotDate },
-          extraHeaders: createFeedDownloadHeaders(
-            range,
-            'application/json,text/tab-separated-values',
-          ),
+          extraHeaders: createFeedDownloadHeaders(range, FEED_BETA_ACCEPT),
         },
         `item-snapshot-feed-${categoryId}.tsv.gz`,
       );
-      return { content: [{ type: 'text', text: savedFilePath }] };
+      return createSavedFileReply(savedFilePath);
     },
   );
 
@@ -180,14 +173,11 @@ export function registerBuyFeedBetaTools(
           tokenKind: 'application',
           applicationScope: BUY_ITEM_FEED_SCOPE,
           query: { category_id: categoryId, date },
-          extraHeaders: createFeedDownloadHeaders(
-            range,
-            'application/json,text/tab-separated-values',
-          ),
+          extraHeaders: createFeedDownloadHeaders(range, FEED_BETA_ACCEPT),
         },
         `item-priority-feed-${categoryId}.tsv.gz`,
       );
-      return { content: [{ type: 'text', text: savedFilePath }] };
+      return createSavedFileReply(savedFilePath);
     },
   );
 }

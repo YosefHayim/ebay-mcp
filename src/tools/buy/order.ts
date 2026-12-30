@@ -3,7 +3,7 @@ import { looseObject, object, string } from 'zod';
 
 import type { EbayClient } from '../../ebay/client.js';
 import { createToolReply } from '../tool-reply.js';
-import { BUY_GUEST_ORDER_SCOPE } from '../../ebay/oauth-scopes.js';
+import { BUY_GUEST_ORDER_SCOPE } from '../../ebay/sign-in/oauth-scopes.js';
 
 const ORDER_API_PATH = '/buy/order/v2';
 

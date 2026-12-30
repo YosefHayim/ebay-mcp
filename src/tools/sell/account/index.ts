@@ -9,12 +9,14 @@ import { registerSalesTaxTools } from './sales-tax.js';
 import {
   registerPaymentsProgramTools,
   registerOnboardingTools,
+} from './payments-program.js';
+import { registerProgramTools } from './programs.js';
+import {
   registerPrivilegeTools,
-  registerProgramTools,
-  registerSellerSubscriptionTools,
   registerKycTools,
   registerAdvertisingEligibilityTools,
-} from './seller-programs.js';
+} from './seller-status.js';
+import { registerSellerSubscriptionTools } from './subscription.js';
 
 export function registerSellAccountTools(
   server: McpServer,

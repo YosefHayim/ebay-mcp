@@ -3,6 +3,7 @@ import { array, boolean, enum as choice, object, string, int } from 'zod';
 
 import type { EbayClient } from '../../../ebay/client.js';
 import { createToolReply } from '../../tool-reply.js';
+import { createElementWhenGiven } from '../element-when-given.js';
 import { pageNumberField } from '../page-number.js';
 
 const itemIdField = string()
@@ -297,16 +298,11 @@ export function registerTradingMessageTools(
       pageNumber,
       entriesPerPage,
     }) {
-      let messageIdList: Record<string, string[]> | undefined;
-      let externalMessageIdList: Record<string, string[]> | undefined;
-
-      if (messageIds != null) {
-        messageIdList = { MessageID: messageIds };
-      }
-
-      if (externalMessageIds != null) {
-        externalMessageIdList = { ExternalMessageID: externalMessageIds };
-      }
+      const messageIdList = createElementWhenGiven('MessageID', messageIds);
+      const externalMessageIdList = createElementWhenGiven(
+        'ExternalMessageID',
+        externalMessageIds,
+      );
 
       const tradingReply = await client.sendTradingCall('GetMyMessages', {
         DetailLevel: detailLevel,

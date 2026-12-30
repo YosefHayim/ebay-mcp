@@ -7,7 +7,7 @@ import {
   LOWERCASE_LETTERS,
   UPPERCASE_LETTERS,
 } from './characters.js';
-import { isEbayScope } from './ebay/oauth-scopes.js';
+import { isEbayScope } from './ebay/sign-in/oauth-scopes.js';
 
 declare global {
   namespace NodeJS {

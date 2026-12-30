@@ -11,10 +11,8 @@ import {
 
 import type { EbayClient } from '../../../ebay/client.js';
 import { createToolReply } from '../../tool-reply.js';
+import { TRADING_ITEM_FORMAT } from '../item-format.js';
 import { createPriceElement, priceSchema } from '../price.js';
-
-const ITEM_RULES =
-  'Trading API Item fields with their eBay XML names, such as Title, Description, PrimaryCategory, StartPrice, Quantity, ConditionID, Country, Currency, ListingDuration, and SellerProfiles. Write an attribute with "@_", as in StartPrice: {"#text": "9.99", "@_currencyID": "USD"}.';
 
 const BULK_RESULT_RULE =
   'Some can fail while others succeed: check the errors of each one, and send again only the failed ones.';
@@ -57,7 +55,7 @@ export function registerTradingListingTools(
           .min(1)
           .max(5)
           .describe(
-            `One Item per new listing. ${ITEM_RULES} The reply's CorrelationID is the position of the item, starting at 1.`,
+            `One Item per new listing. Set ListingType in each one: FixedPriceItem for a fixed price, Chinese for an auction. ${TRADING_ITEM_FORMAT} The reply's CorrelationID is the position of the item, starting at 1.`,
           ),
       }),
     },
@@ -149,7 +147,7 @@ export function registerTradingListingTools(
           .describe('The eBay item ID of the ended listing.'),
         listing: looseObject({})
           .optional()
-          .describe(`Fields to change while relisting. ${ITEM_RULES}`),
+          .describe(`Fields to change while relisting. ${TRADING_ITEM_FORMAT}`),
         deletedFields: array(string())
           .optional()
           .describe(

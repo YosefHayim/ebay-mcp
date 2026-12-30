@@ -7,7 +7,7 @@ import {
   type CharacterRange,
   DIGITS,
   removeCharacters,
-} from '../characters.js';
+} from '../../characters.js';
 
 /** Leaves room under the usual 255-byte limit for a " (99)" suffix. */
 const MAX_FILE_NAME_BYTES = 200;

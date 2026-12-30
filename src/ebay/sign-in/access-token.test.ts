@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import type { EbayCredentials } from '../environment.js';
+import type { EbayCredentials } from '../../environment.js';
 import {
   createSavedToken,
   createSignInUrl,

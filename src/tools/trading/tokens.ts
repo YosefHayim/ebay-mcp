@@ -3,6 +3,7 @@ import { boolean, object, string } from 'zod';
 
 import type { EbayClient } from '../../ebay/client.js';
 import { createToolReply } from '../tool-reply.js';
+import { createElementWhenGiven } from './element-when-given.js';
 
 const sessionIdField = string()
   .min(1)
@@ -79,11 +80,7 @@ export function registerTradingTokenTools(
       }),
     },
     async function fetchToken({ sessionId, secretId, username }) {
-      let requesterCredentials: { Username: string } | undefined;
-
-      if (username != null) {
-        requesterCredentials = { Username: username };
-      }
+      const requesterCredentials = createElementWhenGiven('Username', username);
 
       const tradingReply = await client.sendTradingCall('FetchToken', {
         RequesterCredentials: requesterCredentials,

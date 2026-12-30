@@ -1,9 +1,9 @@
 import { Buffer } from 'node:buffer';
 import { number, object, string } from 'zod';
 
-import type { EbayCredentials } from '../environment.js';
+import type { EbayCredentials } from '../../environment.js';
 import { PRODUCTION_SCOPES, SANDBOX_SCOPES } from './oauth-scopes.js';
-import { requireEbayReplyShape } from './reply-shape.js';
+import { requireEbayReplyShape } from '../reply-shape.js';
 
 export type TokenKind = 'application' | 'user';
 

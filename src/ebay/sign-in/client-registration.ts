@@ -3,10 +3,10 @@ import { readFile } from 'node:fs/promises';
 import { request } from 'node:https';
 import { text } from 'node:stream/consumers';
 
-import type { EbayCredentials } from '../environment.js';
-import { cleanEbayErrorMessage } from './error-message.js';
-import { CALL_TIMEOUT_MILLISECONDS } from './reply.js';
-import { createEbayUrl } from './url.js';
+import type { EbayCredentials } from '../../environment.js';
+import { cleanEbayErrorMessage } from '../error-message.js';
+import { CALL_TIMEOUT_MILLISECONDS } from '../reply.js';
+import { createEbayUrl } from '../url.js';
 
 const REGISTRATION_PATH = '/developer/registration/v1/client/register';
 const CREATED_STATUS = 201;

@@ -3,6 +3,7 @@ import { array, looseObject, object, string, enum as choice, int } from 'zod';
 
 import type { EbayClient } from '../../ebay/client.js';
 import { createToolReply } from '../tool-reply.js';
+import { TRADING_ITEM_FORMAT } from './item-format.js';
 import { pageNumberField } from './page-number.js';
 import { createPriceElement, priceSchema } from './price.js';
 
@@ -14,9 +15,6 @@ const listingFormatField = choice(['FIXED_PRICE', 'AUCTION'])
   .describe(
     'FIXED_PRICE (the default) or AUCTION. AUCTION uses the auction calls (AddItem, ReviseItem, EndItem, RelistItem) and sets ListingType Chinese for you.',
   );
-
-const TRADING_ITEM_FORMAT =
-  'Trading API Item fields with their eBay XML names, such as Title, Description, PrimaryCategory, StartPrice, Quantity, ConditionID, Country, Currency, Location, PostalCode, DispatchTimeMax, ListingDuration, PictureDetails, ItemSpecifics, ShippingDetails, ReturnPolicy, or SellerProfiles. Write an attribute with "@_", as in StartPrice: {"#text": "9.99", "@_currencyID": "USD"}, and repeat an element with an array. FIXED_PRICE: StartPrice is the price and ListingDuration is GTC; ReservePrice and BuyItNowPrice are not allowed. AUCTION: StartPrice is the opening bid, ListingDuration is Days_1, Days_3, Days_5, Days_7, or Days_10 (never GTC), Quantity is 1, ReservePrice is optional, and BuyItNowPrice must be at least 30% above StartPrice.';
 
 const entriesPerPageField = int()
   .min(1)
@@ -214,7 +212,7 @@ export function registerTradingTools(
     'ebay_respond_to_best_offer',
     {
       description:
-        'Accepts, declines, or counters Best Offers on one listing. Accept sells the item at the offer price. Uses the Trading call RespondToBestOffer.',
+        'Accepts, declines, or counters Best Offers on one listing. Accept sells the item at the offer price. Prefer ebay_accept_offer, ebay_counter_offer, or ebay_decline_offer. Uses the Trading call RespondToBestOffer.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         itemId: string().min(1).describe('The eBay item ID the offers are on.'),
@@ -353,7 +351,7 @@ export function registerTradingTools(
     'ebay_end_listing',
     {
       description:
-        'Ends a live listing early. Uses the Trading call EndFixedPriceItem, or EndItem for an AUCTION.',
+        'Ends a live listing early. Prefer ebay_listing_end_listing. Uses the Trading call EndFixedPriceItem, or EndItem for an AUCTION.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         format: listingFormatField,
@@ -395,7 +393,7 @@ export function registerTradingTools(
     'ebay_relist_item',
     {
       description:
-        'Lists an ended item again as a new listing, with optional changes. Uses the Trading call RelistFixedPriceItem, or RelistItem for an AUCTION.',
+        'Lists an ended item again as a new listing, with optional changes. Prefer ebay_relist_listing. Uses the Trading call RelistFixedPriceItem, or RelistItem for an AUCTION.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         format: listingFormatField,

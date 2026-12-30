@@ -3,7 +3,7 @@ import { object, string, int } from 'zod';
 
 import type { EbayClient } from '../../ebay/client.js';
 import { createToolReply } from '../tool-reply.js';
-import { BUY_MARKETPLACE_INSIGHTS_SCOPE } from '../../ebay/oauth-scopes.js';
+import { BUY_MARKETPLACE_INSIGHTS_SCOPE } from '../../ebay/sign-in/oauth-scopes.js';
 
 const MARKETPLACE_INSIGHTS_API_PATH = '/buy/marketplace_insights/v1_beta';
 

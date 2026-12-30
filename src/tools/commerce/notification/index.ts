@@ -1,10 +1,8 @@
 import type { McpServer } from '@modelcontextprotocol/server';
 import type { EbayClient } from '../../../ebay/client.js';
-import {
-  registerConfigTools,
-  registerDestinationTools,
-  registerPublicKeyTools,
-} from './delivery-setup.js';
+import { registerConfigTools } from './config.js';
+import { registerDestinationTools } from './destinations.js';
+import { registerPublicKeyTools } from './public-keys.js';
 import { registerSubscriptionTools } from './subscriptions.js';
 import { registerTopicTools } from './topics.js';
 

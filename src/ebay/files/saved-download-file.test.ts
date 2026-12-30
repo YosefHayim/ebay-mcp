@@ -19,7 +19,7 @@ import {
 
 describe('createSafeFileName', function describeSafeFileName() {
   test.each([
-    ['../../x.tsv', 'x.tsv'],
+    ['../../../x.tsv', 'x.tsv'],
     ['..\\..\\x.tsv', 'x.tsv'],
     ['a:b.tsv', 'a_b.tsv'],
     ['re\u0000po\u202Ert.tsv', 'report.tsv'],
