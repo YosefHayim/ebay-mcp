@@ -121,7 +121,7 @@ function registerTrafficReportTools(
         filter: string()
           .optional()
           .describe(
-            'date_range is required, up to 90 days; marketplace_ids (one) is required for DAY; listing_ids takes up to 200, joined with |. Example: marketplace_ids:{EBAY_US},date_range:[20170601..20170828]',
+            'date_range is required, up to 90 days; marketplace_ids (one) is required for DAY; listing_ids takes up to 200, such as listing_ids:{<ID>|<ID>}. Example: marketplace_ids:{EBAY_US},date_range:[20170601..20170828]',
           ),
         metric: string()
           .optional()

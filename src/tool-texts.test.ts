@@ -96,6 +96,17 @@ describe('texts of tools that change a live account', () => {
   });
 });
 
+describe("texts of tools that spend the buyer's money", () => {
+  it.each(['ebay_place_order', 'ebay_place_proxy_bid'])(
+    '%s runs only when the user asked for it',
+    async function needsTheUser(toolName) {
+      const toolText = await findToolText(toolName);
+
+      expect(toolText).toContain('only when the user asked for it');
+    },
+  );
+});
+
 describe('texts of all tools', () => {
   it('are whole sentences, not cut in the middle', async () => {
     const tools = await listEveryTool();

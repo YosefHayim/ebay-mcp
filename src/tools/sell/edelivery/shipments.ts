@@ -19,7 +19,7 @@ export function registerActualCostsTools(
         trackingNumbers: string()
           .optional()
           .describe(
-            'Tracking numbers from ebay_create_package, up to 200. Required unless transBeginTime and transEndTime are sent.',
+            'Tracking numbers from ebay_create_package. Required unless transBeginTime and transEndTime are sent.',
           ),
         transBeginTime: string()
           .optional()
