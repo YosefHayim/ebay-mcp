@@ -176,7 +176,7 @@ const toolListReply = looseObject({
               enum: array(unknown()).optional(),
               anyOf: array(unknown()).optional(),
             }),
-          ).default({}),
+          ),
           required: array(string()).default([]),
         }),
       }),
