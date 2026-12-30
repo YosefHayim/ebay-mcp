@@ -8,58 +8,6 @@ import { continuationTokenField } from './continuation-token-field.js';
 const DESTINATION_REQUEST_DESCRIPTION =
   'eBay DestinationRequest, such as {"name": "my-endpoint", "status": "ENABLED", "deliveryConfig": {"endpoint": "https://example.com/ebay", "verificationToken": "<32 to 80 letters, digits, _ or ->"}}.';
 
-export function registerConfigTools(
-  server: McpServer,
-  client: EbayClient,
-): void {
-  /** @see https://developer.ebay.com/api-docs/commerce/notification/resources/config/methods/getConfig */
-  server.registerTool(
-    'ebay_get_config',
-    {
-      description:
-        "Returns your application's notification configuration, such as the alert email.",
-      annotations: { readOnlyHint: true },
-      inputSchema: object({}),
-    },
-    async function getConfig() {
-      const ebayReply = await client.sendRequest({
-        method: 'GET',
-        path: `${NOTIFICATION_API_PATH}/config`,
-        tokenKind: 'application',
-      });
-      return createToolReply(ebayReply);
-    },
-  );
-
-  /** @see https://developer.ebay.com/api-docs/commerce/notification/resources/config/methods/updateConfig */
-  server.registerTool(
-    'ebay_update_config',
-    {
-      description:
-        "Creates or changes your application's notification configuration, which sets up alerts.",
-      annotations: {
-        readOnlyHint: false,
-        destructiveHint: true,
-        idempotentHint: true,
-      },
-      inputSchema: object({
-        config: looseObject({}).describe(
-          'eBay Config, such as {"alertEmail": "alerts@example.com"}.',
-        ),
-      }),
-    },
-    async function updateConfig({ config }) {
-      const ebayReply = await client.sendRequest({
-        method: 'PUT',
-        path: `${NOTIFICATION_API_PATH}/config`,
-        tokenKind: 'application',
-        document: config,
-      });
-      return createToolReply(ebayReply);
-    },
-  );
-}
-
 export function registerDestinationTools(
   server: McpServer,
   client: EbayClient,
@@ -194,36 +142,6 @@ export function registerDestinationTools(
       const ebayReply = await client.sendRequest({
         method: 'DELETE',
         path: `${NOTIFICATION_API_PATH}/destination/${encodeURIComponent(destinationId)}`,
-        tokenKind: 'application',
-      });
-      return createToolReply(ebayReply);
-    },
-  );
-}
-
-export function registerPublicKeyTools(
-  server: McpServer,
-  client: EbayClient,
-): void {
-  /** @see https://developer.ebay.com/api-docs/commerce/notification/resources/public_key/methods/getPublicKey */
-  server.registerTool(
-    'ebay_get_public_key',
-    {
-      description:
-        "Returns the public key that verifies an eBay notification's signature. Cache it, for about one hour.",
-      annotations: { readOnlyHint: true },
-      inputSchema: object({
-        publicKeyId: string()
-          .min(1)
-          .describe(
-            'The unique key ID that is used to retrieve the public key.',
-          ),
-      }),
-    },
-    async function getPublicKey({ publicKeyId }) {
-      const ebayReply = await client.sendRequest({
-        method: 'GET',
-        path: `${NOTIFICATION_API_PATH}/public_key/${encodeURIComponent(publicKeyId)}`,
         tokenKind: 'application',
       });
       return createToolReply(ebayReply);

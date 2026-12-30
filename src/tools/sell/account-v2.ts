@@ -6,7 +6,10 @@ import { createToolReply } from '../tool-reply.js';
 
 const ACCOUNT_V2_API_PATH = '/sell/account/v2';
 
-function registerRateTableTools(server: McpServer, client: EbayClient): void {
+function registerShippingCostTools(
+  server: McpServer,
+  client: EbayClient,
+): void {
   /** @see https://developer.ebay.com/api-docs/sell/account/v2/resources/rate_table/methods/getRateTable */
   server.registerTool(
     'ebay_get_rate_table',
@@ -367,7 +370,7 @@ export function registerSellAccountV2Tools(
   server: McpServer,
   client: EbayClient,
 ): void {
-  registerRateTableTools(server, client);
+  registerShippingCostTools(server, client);
   registerPayoutSettingsTools(server, client);
   registerCombinedShippingRulesTools(server, client);
   registerUserPreferencesTools(server, client);
