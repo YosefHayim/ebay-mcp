@@ -42,9 +42,11 @@ export function registerCommerceTaxonomyTools(
         'Returns the category tree ID and version of an eBay marketplace. The other category tools need this ID first.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
-        marketplaceId: string().describe(
-          'The unique identifier of the eBay marketplace for which the category tree ID is requested.',
-        ),
+        marketplaceId: string()
+          .min(1)
+          .describe(
+            'The unique identifier of the eBay marketplace for which the category tree ID is requested.',
+          ),
       }),
     },
     async function getDefaultCategoryTreeId({ marketplaceId }) {
@@ -85,9 +87,11 @@ export function registerCommerceTaxonomyTools(
         'This call retrieves the details of all nodes of the category tree hierarchy (the subtree) below a specified category of a category tree.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
-        categoryId: string().describe(
-          'The unique identifier of the category at the top of the subtree being requested.',
-        ),
+        categoryId: string()
+          .min(1)
+          .describe(
+            'The unique identifier of the category at the top of the subtree being requested.',
+          ),
         categoryTreeId: categoryTreeIdField,
       }),
     },
@@ -111,9 +115,11 @@ export function registerCommerceTaxonomyTools(
       annotations: { readOnlyHint: true },
       inputSchema: object({
         categoryTreeId: categoryTreeIdField,
-        q: string().describe(
-          'A quoted string that describes or characterizes the item being offered for sale.',
-        ),
+        q: string()
+          .min(1)
+          .describe(
+            'A quoted string that describes or characterizes the item being offered for sale.',
+          ),
       }),
     },
     async function getCategorySuggestions({ categoryTreeId, q }) {
@@ -135,9 +141,11 @@ export function registerCommerceTaxonomyTools(
         'This call returns a list of aspects that are appropriate or necessary for accurately describing items in the specified leaf category.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
-        categoryId: string().describe(
-          'The unique identifier of the leaf category for which aspects are being requested.',
-        ),
+        categoryId: string()
+          .min(1)
+          .describe(
+            'The unique identifier of the leaf category for which aspects are being requested.',
+          ),
         categoryTreeId: categoryTreeIdField,
       }),
     },
@@ -165,9 +173,9 @@ export function registerCommerceTaxonomyTools(
           .describe(
             'The category tree of a marketplace with car, truck or motorcycle parts: 0 US, 100 eBay Motors US, 2 Canada, 3 UK, 77 Germany, 15 Australia, 71 France, 101 Italy, 186 Spain.',
           ),
-        categoryId: string().describe(
-          'The unique identifier of an eBay category.',
-        ),
+        categoryId: string()
+          .min(1)
+          .describe('The unique identifier of an eBay category.'),
       }),
     },
     async function getCompatibilityProperties({ categoryTreeId, categoryId }) {
@@ -194,12 +202,14 @@ export function registerCommerceTaxonomyTools(
           .describe(
             'The category tree of a marketplace with car, truck or motorcycle parts: 0 US, 100 eBay Motors US, 2 Canada, 3 UK, 77 Germany, 15 Australia, 71 France, 101 Italy, 186 Spain.',
           ),
-        compatibilityProperty: string().describe(
-          'One compatible vehicle property applicable to the specified eBay marketplace and eBay category is specified in this required filter.',
-        ),
-        categoryId: string().describe(
-          'The unique identifier of an eBay category.',
-        ),
+        compatibilityProperty: string()
+          .min(1)
+          .describe(
+            'One compatible vehicle property applicable to the specified eBay marketplace and eBay category is specified in this required filter.',
+          ),
+        categoryId: string()
+          .min(1)
+          .describe('The unique identifier of an eBay category.'),
         filter: string()
           .optional()
           .describe(

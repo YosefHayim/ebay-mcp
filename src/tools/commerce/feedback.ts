@@ -1,5 +1,5 @@
 import type { McpServer } from '@modelcontextprotocol/server';
-import { looseObject, object, string } from 'zod';
+import { looseObject, object, string, int } from 'zod';
 
 import type { EbayClient } from '../../ebay/client.js';
 import { createToolReply } from '../tool-reply.js';
@@ -23,12 +23,15 @@ function registerAwaitingFeedbackTools(
           .describe(
             'Use this parameter to limit the response based on the specified filter parameters.',
           ),
-        limit: string()
+        limit: int()
+          .min(1)
+          .max(200)
           .optional()
           .describe(
             'This parameter sets the maximum number of line items to return per page of data.',
           ),
-        offset: string()
+        offset: int()
+          .min(0)
           .optional()
           .describe(
             'Use this parameter to specify the number of items to skip in the result set.',
@@ -66,15 +69,19 @@ function registerFeedbackTools(server: McpServer, client: EbayClient): void {
           .describe(
             'Use this field to only return a specific feedback record by its feedback ID.',
           ),
-        feedbackType: string().describe(
-          'Use this field to specify the type of feedback records to return.',
-        ),
+        feedbackType: string()
+          .min(1)
+          .describe(
+            'Use this field to specify the type of feedback records to return.',
+          ),
         filter: string()
           .optional()
           .describe(
             'Use this parameter to limit the response based on the specified filter parameters as follows: commentType: Return only feedback with the set type of comments.',
           ),
-        limit: string()
+        limit: int()
+          .min(1)
+          .max(200)
           .optional()
           .describe(
             'Use this parameter to set the maximum number of items to return per page of data.',
@@ -84,7 +91,8 @@ function registerFeedbackTools(server: McpServer, client: EbayClient): void {
           .describe(
             'Use this field to limit feedback entries to those associated with a specified listing.',
           ),
-        offset: string()
+        offset: int()
+          .min(0)
           .optional()
           .describe(
             'Use this field to specify the number of line items to skip in the result set.',
@@ -104,9 +112,11 @@ function registerFeedbackTools(server: McpServer, client: EbayClient): void {
           .describe(
             'Use this field to limit feedback entries to those associated with the specified transaction ID.',
           ),
-        userId: string().describe(
-          'Use this field to specify the unique identifier user ID (eBay username of the user) of the account for which feedback is being retrieved.',
-        ),
+        userId: string()
+          .min(1)
+          .describe(
+            'Use this field to specify the unique identifier user ID (eBay username of the user) of the account for which feedback is being retrieved.',
+          ),
       }),
     },
     async function getFeedback({
@@ -150,11 +160,9 @@ function registerFeedbackTools(server: McpServer, client: EbayClient): void {
         "This method creates and submits feedback to the user's order partner for a line item in the order.",
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
-        leaveFeedbackRequest: looseObject({})
-          .optional()
-          .describe(
-            'eBay LeaveFeedbackRequest, such as {"orderLineItemId": "<order line item ID>", "commentType": "POSITIVE", "commentText": "Fast payment, great buyer."}. Sellers can only leave POSITIVE.',
-          ),
+        leaveFeedbackRequest: looseObject({}).describe(
+          'eBay LeaveFeedbackRequest, such as {"orderLineItemId": "<order line item ID>", "commentType": "POSITIVE", "commentText": "Fast payment, great buyer."}. Sellers can only leave POSITIVE.',
+        ),
       }),
     },
     async function leaveFeedback({ leaveFeedbackRequest }) {
@@ -181,12 +189,16 @@ function registerFeedbackRatingSummaryTools(
         'This method provides a detailed overview of feedback ratings associated with a user in the eBay marketplace.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
-        filter: string().describe(
-          'Use this parameter to limit the response based on specified filter values: ratingType: Specifies the type of rating being summarized and returned (Required).',
-        ),
-        userId: string().describe(
-          'Use this parameter to specify the unique identifier (the eBay username associated with the account) for the eBay user whose feedback summary is being retrieved.',
-        ),
+        filter: string()
+          .min(1)
+          .describe(
+            'Use this parameter to limit the response based on specified filter values: ratingType: Specifies the type of rating being summarized and returned (Required).',
+          ),
+        userId: string()
+          .min(1)
+          .describe(
+            'Use this parameter to specify the unique identifier (the eBay username associated with the account) for the eBay user whose feedback summary is being retrieved.',
+          ),
       }),
     },
     async function getFeedbackRatingSummary({ filter, userId }) {
@@ -213,11 +225,9 @@ function registerRespondToFeedbackTools(
         'This method allows users to respond to feedback provided by the order partner for a specific line item in an order.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
-        respondToFeedbackRequest: looseObject({})
-          .optional()
-          .describe(
-            'eBay RespondToFeedbackRequest, such as {"feedbackId": "<feedback ID>", "recipientUserId": "<username>", "responseType": "REPLY", "responseText": "Thank you!"}.',
-          ),
+        respondToFeedbackRequest: looseObject({}).describe(
+          'eBay RespondToFeedbackRequest, such as {"feedbackId": "<feedback ID>", "recipientUserId": "<username>", "responseType": "REPLY", "responseText": "Thank you!"}.',
+        ),
       }),
     },
     async function respondToFeedback({ respondToFeedbackRequest }) {

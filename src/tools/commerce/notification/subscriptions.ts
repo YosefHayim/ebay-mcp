@@ -1,5 +1,5 @@
 import type { McpServer } from '@modelcontextprotocol/server';
-import { looseObject, object, string } from 'zod';
+import { looseObject, object, string, int } from 'zod';
 import type { EbayClient } from '../../../ebay/client.js';
 import { createToolReply } from '../../tool-reply.js';
 import { NOTIFICATION_API_PATH } from './api-path.js';
@@ -18,7 +18,9 @@ export function registerSubscriptionTools(
       annotations: { readOnlyHint: true },
       inputSchema: object({
         continuationToken: continuationTokenField,
-        limit: string()
+        limit: int()
+          .min(1)
+          .max(100)
           .optional()
           .describe(
             'The maximum number of subscriptions to return per page from the result set.',
@@ -44,11 +46,9 @@ export function registerSubscriptionTools(
         'This method allows applications to create a subscription for a topic and supported schema version.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
-        createSubscriptionRequest: looseObject({})
-          .optional()
-          .describe(
-            'eBay CreateSubscriptionRequest, such as {"topicId": "<ID from ebay_get_topics>", "destinationId": "<destination ID>", "status": "ENABLED", "payload": {"format": "JSON", "deliveryProtocol": "HTTPS", "schemaVersion": "1.0"}}.',
-          ),
+        createSubscriptionRequest: looseObject({}).describe(
+          'eBay CreateSubscriptionRequest, such as {"topicId": "<ID from ebay_get_topics>", "destinationId": "<destination ID>", "status": "ENABLED", "payload": {"format": "JSON", "deliveryProtocol": "HTTPS", "schemaVersion": "1.0"}}.',
+        ),
       }),
     },
     async function createSubscription({ createSubscriptionRequest }) {
@@ -75,11 +75,9 @@ export function registerSubscriptionTools(
           .describe(
             'The unique identifier of the subscription for which a filter will be created.',
           ),
-        createSubscriptionFilterRequest: looseObject({})
-          .optional()
-          .describe(
-            'eBay CreateSubscriptionFilterRequest. Required: filterSchema, a JSON Schema (2020-12 or later) for the notification payload. Such as {"filterSchema": {"type": "object", "properties": {"<payload field>": {"const": "<value>"}}}}.',
-          ),
+        createSubscriptionFilterRequest: looseObject({}).describe(
+          'eBay CreateSubscriptionFilterRequest. Required: filterSchema, a JSON Schema (2020-12 or later) for the notification payload. Such as {"filterSchema": {"type": "object", "properties": {"<payload field>": {"const": "<value>"}}}}.',
+        ),
       }),
     },
     async function createSubscriptionFilter({
@@ -138,11 +136,9 @@ export function registerSubscriptionTools(
           .describe(
             'The unique identifier for the subscription to update. Use getSubscriptions to retrieve subscription IDs.',
           ),
-        updateSubscriptionRequest: looseObject({})
-          .optional()
-          .describe(
-            'eBay UpdateSubscriptionRequest, such as {"destinationId": "<destination ID>", "status": "DISABLED", "payload": {"format": "JSON", "deliveryProtocol": "HTTPS", "schemaVersion": "1.0"}}.',
-          ),
+        updateSubscriptionRequest: looseObject({}).describe(
+          'eBay UpdateSubscriptionRequest, such as {"destinationId": "<destination ID>", "status": "DISABLED", "payload": {"format": "JSON", "deliveryProtocol": "HTTPS", "schemaVersion": "1.0"}}.',
+        ),
       }),
     },
     async function updateSubscription({

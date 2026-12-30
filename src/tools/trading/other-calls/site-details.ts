@@ -115,7 +115,7 @@ export function registerTradingSiteDetailTools(
         'Estimates the shipping cost of one unshipped listing to a destination, for each offered service. Give a destination postal code, country code, or both. Uses the Trading call GetItemShipping.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
-        itemId: string().describe(itemIdDescription),
+        itemId: string().min(1).describe(itemIdDescription),
         quantitySold: int()
           .min(1)
           .optional()
@@ -191,9 +191,9 @@ export function registerTradingSiteDetailTools(
         'Returns the status of a store category change made with ebay_set_store_categories. Uses the Trading call GetStoreCategoryUpdateStatus.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
-        taskId: string().describe(
-          'The TaskID that ebay_set_store_categories returned.',
-        ),
+        taskId: string()
+          .min(1)
+          .describe('The TaskID that ebay_set_store_categories returned.'),
       }),
     },
     async function getStoreCategoryUpdateStatus({ taskId }) {
@@ -303,7 +303,7 @@ export function registerTradingSiteDetailTools(
         'Lists the bidders of an active or recently ended auction. An active auction allows only the ViewAll mode. Uses the Trading call GetAllBidders.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
-        itemId: string().describe('The item ID of the auction.'),
+        itemId: string().min(1).describe('The item ID of the auction.'),
         callMode: choice([
           'ViewAll',
           'EndedListing',

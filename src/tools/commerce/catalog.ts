@@ -1,5 +1,5 @@
 import type { McpServer } from '@modelcontextprotocol/server';
-import { object, string } from 'zod';
+import { object, string, int } from 'zod';
 
 import type { EbayClient } from '../../ebay/client.js';
 import { createToolReply } from '../tool-reply.js';
@@ -61,7 +61,8 @@ export function registerCommerceCatalogTools(
           .describe(
             'A string consisting of one or more comma-separated Global Trade Item Numbers (GTINs) that identify products to search for.',
           ),
-        limit: string()
+        limit: int()
+          .min(1)
           .optional()
           .describe('The number of product summaries to return.'),
         mpn: string()
@@ -69,9 +70,6 @@ export function registerCommerceCatalogTools(
           .describe(
             'A string consisting of one or more comma-separated Manufacturer Part Numbers (MPNs) that identify products to search for.',
           ),
-        offset: string()
-          .optional()
-          .describe('eBay reserves this for future use; leave it out.'),
         q: string()
           .optional()
           .describe(
@@ -86,7 +84,6 @@ export function registerCommerceCatalogTools(
       gtin,
       limit,
       mpn,
-      offset,
       q,
     }) {
       const ebayReply = await client.sendRequest({
@@ -100,7 +97,6 @@ export function registerCommerceCatalogTools(
           gtin,
           limit,
           mpn,
-          offset,
           q,
         },
       });

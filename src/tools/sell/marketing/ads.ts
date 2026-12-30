@@ -1,5 +1,5 @@
 import type { McpServer } from '@modelcontextprotocol/server';
-import { looseObject, object, string } from 'zod';
+import { looseObject, object, string, int } from 'zod';
 import type { EbayClient } from '../../../ebay/client.js';
 import { createToolReply } from '../../tool-reply.js';
 import { MARKETING_API_PATH } from './api-path.js';
@@ -295,7 +295,9 @@ export function registerAdTools(server: McpServer, client: EbayClient): void {
             'This path parameter specifies the unique eBay-assigned identifier of the ad campaign associated with the ads being retrieved.',
           ),
         fieldgroups: fieldgroupsField,
-        limit: string()
+        limit: int()
+          .min(1)
+          .max(500)
           .optional()
           .describe(
             'Specifies the maximum number of ads to return on a page in the paginated response.',
@@ -303,7 +305,8 @@ export function registerAdTools(server: McpServer, client: EbayClient): void {
         listingIds: string()
           .optional()
           .describe('A comma-separated list of listing IDs.'),
-        offset: string()
+        offset: int()
+          .min(0)
           .optional()
           .describe(
             'Specifies the number of ads to skip in the result set before returning the first ad in the paginated response.',
@@ -508,12 +511,16 @@ export function registerAdTools(server: McpServer, client: EbayClient): void {
           .describe(
             'This path parameter specifies the unique eBay-assigned identifier of the ad campaign associated with the ads being retrieved.',
           ),
-        inventoryReferenceId: string().describe(
-          'This query parameter specifies the unique identifier of a single-item listing or a multi-variation listing.',
-        ),
-        inventoryReferenceType: string().describe(
-          'This query parameter specifies the type of the item the inventory_reference_id references.',
-        ),
+        inventoryReferenceId: string()
+          .min(1)
+          .describe(
+            'This query parameter specifies the unique identifier of a single-item listing or a multi-variation listing.',
+          ),
+        inventoryReferenceType: string()
+          .min(1)
+          .describe(
+            'This query parameter specifies the type of the item the inventory_reference_id references.',
+          ),
       }),
     },
     async function getAdsByInventoryReference({

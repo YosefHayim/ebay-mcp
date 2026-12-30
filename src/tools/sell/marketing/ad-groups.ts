@@ -1,5 +1,5 @@
 import type { McpServer } from '@modelcontextprotocol/server';
-import { looseObject, object, string } from 'zod';
+import { looseObject, object, string, int } from 'zod';
 import type { EbayClient } from '../../../ebay/client.js';
 import { createToolReply } from '../../tool-reply.js';
 import { MARKETING_API_PATH } from './api-path.js';
@@ -26,12 +26,14 @@ export function registerAdGroupTools(
           .describe(
             'This path parameter specifies the unique eBay-assigned identifier of the ad campaign associated with the ad groups being retrieved.',
           ),
-        limit: string()
+        limit: int()
+          .min(1)
           .optional()
           .describe(
             'The number of results, from the current result set, to be returned in a single page.',
           ),
-        offset: string()
+        offset: int()
+          .min(0)
           .optional()
           .describe(
             'The number of results that will be skipped in the result set.',
@@ -202,11 +204,9 @@ export function registerAdGroupTools(
           .describe(
             'This path parameter specifies the unique eBay-assigned identifier of the ad campaign for which keyword suggestions will be provided.',
           ),
-        targetedKeywordRequest: looseObject({})
-          .optional()
-          .describe(
-            'eBay TargetedKeywordRequest, such as {"listingIds": ["123456789012"], "matchType": "BROAD"}.',
-          ),
+        targetedKeywordRequest: looseObject({}).describe(
+          'eBay TargetedKeywordRequest, such as {"listingIds": ["123456789012"], "matchType": "BROAD"}.',
+        ),
       }),
     },
     async function suggestKeywords({

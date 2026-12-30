@@ -1,5 +1,5 @@
 import type { McpServer } from '@modelcontextprotocol/server';
-import { looseObject, object, string } from 'zod';
+import { looseObject, object, string, int } from 'zod';
 
 import type { EbayClient } from '../../ebay/client.js';
 import { createToolReply } from '../tool-reply.js';
@@ -18,11 +18,9 @@ export function registerCommerceMessageTools(
         'This method can be used to update the conversationStatus of up to 10 conversations.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
-        bulkUpdateConversationsRequest: looseObject({})
-          .optional()
-          .describe(
-            'eBay BulkUpdateConversationsRequest. Required: conversations, each with conversationId, conversationType, conversationStatus. Such as {"conversations": [{"conversationId": "<conversation ID>", "conversationType": "FROM_MEMBERS", "conversationStatus": "ARCHIVE"}]}.',
-          ),
+        bulkUpdateConversationsRequest: looseObject({}).describe(
+          'eBay BulkUpdateConversationsRequest. Required: conversations, each with conversationId, conversationType, conversationStatus. Such as {"conversations": [{"conversationId": "<conversation ID>", "conversationType": "FROM_MEMBERS", "conversationStatus": "ARCHIVE"}]}.',
+        ),
       }),
     },
     async function bulkUpdateConversation({ bulkUpdateConversationsRequest }) {
@@ -49,15 +47,20 @@ export function registerCommerceMessageTools(
           .describe(
             'This path parameters specifies the unique identifier of the conversation that is to be retrieved.',
           ),
-        conversationType: string().describe(
-          'This query parameter specifies the type of the conversation being retrieved.',
-        ),
-        limit: string()
+        conversationType: string()
+          .min(1)
+          .describe(
+            'This query parameter specifies the type of the conversation being retrieved.',
+          ),
+        limit: int()
+          .min(1)
+          .max(50)
           .optional()
           .describe(
             'The maximum number of entries that can be returned on each page of the paginated response.',
           ),
-        offset: string()
+        offset: int()
+          .min(0)
           .optional()
           .describe(
             'The number of reports to skip in the result set before returning the first entry in the paginated response.',
@@ -93,20 +96,25 @@ export function registerCommerceMessageTools(
           .describe(
             'This query parameter specifies the status of the conversations being retrieved.',
           ),
-        conversationType: string().describe(
-          'This query parameter specifies the type of the conversations being retrieved.',
-        ),
+        conversationType: string()
+          .min(1)
+          .describe(
+            'This query parameter specifies the type of the conversations being retrieved.',
+          ),
         endTime: string()
           .optional()
           .describe(
             'This query parameter specifies the end time (in ISO 8601 format) for which to stop retrieving conversations.',
           ),
-        limit: string()
+        limit: int()
+          .min(1)
+          .max(50)
           .optional()
           .describe(
             'The maximum number of entries that can be returned on each page of the paginated response.',
           ),
-        offset: string()
+        offset: int()
+          .min(0)
           .optional()
           .describe(
             'The number of reports to skip in the result set before returning the first entry in the paginated response.',
@@ -172,11 +180,9 @@ export function registerCommerceMessageTools(
         'This method can be used to start a conversation with another user or send a message in an existing conversation with another user based on the information provided in the request.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
-        sendMessageRequest: looseObject({})
-          .optional()
-          .describe(
-            'eBay SendMessageRequest. Required: messageText, plus conversationId (existing conversation) or otherPartyUsername (new one). Such as {"conversationId": "<conversation ID>", "messageText": "Your item shipped today."}.',
-          ),
+        sendMessageRequest: looseObject({}).describe(
+          'eBay SendMessageRequest. Required: messageText, plus conversationId (existing conversation) or otherPartyUsername (new one). Such as {"conversationId": "<conversation ID>", "messageText": "Your item shipped today."}.',
+        ),
       }),
     },
     async function sendMessage({ sendMessageRequest }) {
@@ -198,11 +204,9 @@ export function registerCommerceMessageTools(
         'This method can be used to update the conversationStatus or the read status of a specified conversation.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
-        updateConversationRequest: looseObject({})
-          .optional()
-          .describe(
-            'eBay UpdateConversationRequest. Required: conversationId, conversationType. Change conversationStatus or read, not both. Such as {"conversationId": "<conversation ID>", "conversationType": "FROM_MEMBERS", "read": true}.',
-          ),
+        updateConversationRequest: looseObject({}).describe(
+          'eBay UpdateConversationRequest. Required: conversationId, conversationType. Change conversationStatus or read, not both. Such as {"conversationId": "<conversation ID>", "conversationType": "FROM_MEMBERS", "read": true}.',
+        ),
       }),
     },
     async function updateConversation({ updateConversationRequest }) {

@@ -4,9 +4,9 @@ import { boolean, object, string } from 'zod';
 import type { EbayClient } from '../../ebay/client.js';
 import { createToolReply } from '../tool-reply.js';
 
-const sessionIdField = string().describe(
-  'The session ID that ebay_get_session_id returned.',
-);
+const sessionIdField = string()
+  .min(1)
+  .describe('The session ID that ebay_get_session_id returned.');
 const authTokenField = string()
   .min(1)
   .describe(
@@ -25,9 +25,11 @@ export function registerTradingTokenTools(
         "Returns a session ID that starts eBay's Auth'n'Auth consent flow for your application. Uses the Trading call GetSessionID.",
       annotations: { readOnlyHint: true },
       inputSchema: object({
-        ruName: string().describe(
-          "The application's RuName (eBay Registered URL) from developer.ebay.com.",
-        ),
+        ruName: string()
+          .min(1)
+          .describe(
+            "The application's RuName (eBay Registered URL) from developer.ebay.com.",
+          ),
       }),
     },
     async function getSessionId({ ruName }) {

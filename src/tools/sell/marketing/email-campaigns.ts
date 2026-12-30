@@ -1,5 +1,5 @@
 import type { McpServer } from '@modelcontextprotocol/server';
-import { looseObject, object, string } from 'zod';
+import { looseObject, object, string, int } from 'zod';
 import type { EbayClient } from '../../../ebay/client.js';
 import { createToolReply } from '../../tool-reply.js';
 import { MARKETING_API_PATH } from './api-path.js';
@@ -16,12 +16,15 @@ export function registerEmailCampaignTools(
         "This method retrieves a list of email campaigns from a seller's eBay store.",
       annotations: { readOnlyHint: true },
       inputSchema: object({
-        limit: string()
+        limit: int()
+          .min(1)
+          .max(200)
           .optional()
           .describe(
             'The maximum number of email campaigns returned in a page. Min value: 1 Max value: 200.',
           ),
-        offset: string()
+        offset: int()
+          .min(0)
           .optional()
           .describe(
             'The number of results to skip in a pagination query. This value cannot be less than zero.',
@@ -171,15 +174,20 @@ export function registerEmailCampaignTools(
         'This method retrieves all available email newsletter audiences for the email campaign type specified by the emailCampaignType path parameter.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
-        emailCampaignType: string().describe(
-          'The email campaign type to search against. See CampaignTypeEnum for the full list of available email campaign types and associated enum values.',
-        ),
-        limit: string()
+        emailCampaignType: string()
+          .min(1)
+          .describe(
+            'The email campaign type to search against. See CampaignTypeEnum for the full list of available email campaign types and associated enum values.',
+          ),
+        limit: int()
+          .min(1)
+          .max(200)
           .optional()
           .describe(
             'The maximum number of audience groups returned per page in the results set.',
           ),
-        offset: string()
+        offset: int()
+          .min(0)
           .optional()
           .describe(
             'The number of results to skip in a pagination query. This value cannot be less than 0.',
@@ -230,12 +238,16 @@ export function registerEmailCampaignTools(
         "This method returns the seller's email campaign performance report for a time period specified by the startDate and endDate path parameters.",
       annotations: { readOnlyHint: true },
       inputSchema: object({
-        endDate: string().describe(
-          'The end date for the report, given in UTC format. The maximum date range for a report retrieved by this method is one year.',
-        ),
-        startDate: string().describe(
-          'The start date for the report, given in UTC format. The maximum date range for a report retrieved by this method is one year.',
-        ),
+        endDate: string()
+          .min(1)
+          .describe(
+            'The end date for the report, given in UTC format. The maximum date range for a report retrieved by this method is one year.',
+          ),
+        startDate: string()
+          .min(1)
+          .describe(
+            'The start date for the report, given in UTC format. The maximum date range for a report retrieved by this method is one year.',
+          ),
       }),
     },
     async function getEmailReport({ endDate, startDate }) {

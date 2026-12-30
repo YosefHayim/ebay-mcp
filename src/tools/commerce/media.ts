@@ -130,11 +130,9 @@ function registerVideoTools(server: McpServer, client: EbayClient): void {
         'This method creates a video resource. When using this method, specify the title, size, and classification of the video resource to be created.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
-        createVideoRequest: looseObject({})
-          .optional()
-          .describe(
-            'eBay CreateVideoRequest. Required: title, size (bytes), classification. Such as {"title": "Product demo", "size": 1048576, "classification": ["ITEM"]}.',
-          ),
+        createVideoRequest: looseObject({}).describe(
+          'eBay CreateVideoRequest. Required: title, size (bytes), classification. Such as {"title": "Product demo", "size": 1048576, "classification": ["ITEM"]}.',
+        ),
       }),
     },
     async function createVideo({ createVideoRequest }) {
@@ -215,11 +213,9 @@ function registerDocumentTools(server: McpServer, client: EbayClient): void {
         'This method stages a document to be uploaded, and requires the type of document to be uploaded, and the language(s) that the document contains.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
-        createDocumentRequest: looseObject({})
-          .optional()
-          .describe(
-            'eBay CreateDocumentRequest. Required: documentType, languages. Such as {"documentType": "USER_GUIDE_OR_MANUAL", "languages": ["ENGLISH"]}.',
-          ),
+        createDocumentRequest: looseObject({}).describe(
+          'eBay CreateDocumentRequest. Required: documentType, languages. Such as {"documentType": "USER_GUIDE_OR_MANUAL", "languages": ["ENGLISH"]}.',
+        ),
       }),
     },
     async function createDocument({ createDocumentRequest }) {
@@ -241,11 +237,9 @@ function registerDocumentTools(server: McpServer, client: EbayClient): void {
         "This method downloads a document from the provided URL and adds that document to the user's account.",
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
-        createDocumentFromUrlRequest: looseObject({})
-          .optional()
-          .describe(
-            'eBay CreateDocumentFromUrlRequest. Required: documentUrl, documentType, languages. Such as {"documentUrl": "https://example.com/manual.pdf", "documentType": "USER_GUIDE_OR_MANUAL", "languages": ["ENGLISH"]}.',
-          ),
+        createDocumentFromUrlRequest: looseObject({}).describe(
+          'eBay CreateDocumentFromUrlRequest. Required: documentUrl, documentType, languages. Such as {"documentUrl": "https://example.com/manual.pdf", "documentType": "USER_GUIDE_OR_MANUAL", "languages": ["ENGLISH"]}.',
+        ),
       }),
     },
     async function createDocumentFromUrl({ createDocumentFromUrlRequest }) {

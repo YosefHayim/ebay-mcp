@@ -1,5 +1,5 @@
 import type { McpServer } from '@modelcontextprotocol/server';
-import { looseObject, object, string } from 'zod';
+import { looseObject, object, string, int } from 'zod';
 import type { EbayClient } from '../../../ebay/client.js';
 import { createToolReply } from '../../tool-reply.js';
 import { FEED_API_PATH } from './api-path.js';
@@ -16,15 +16,20 @@ export function registerScheduleTools(
         'This method retrieves an array containing the details and status of all schedules based on the specified feed_type.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
-        feedType: string().describe(
-          'The feed type associated with the schedules being retrieved.',
-        ),
-        limit: string()
+        feedType: string()
+          .min(1)
+          .describe(
+            'The feed type associated with the schedules being retrieved.',
+          ),
+        limit: int()
+          .min(1)
+          .max(500)
           .optional()
           .describe(
             'The maximum number of schedules that can be returned on each page of the paginated response.',
           ),
-        offset: string()
+        offset: int()
+          .min(0)
           .optional()
           .describe(
             'The number of schedules to skip in the result set before returning the first schedule in the paginated response.',
@@ -186,15 +191,18 @@ export function registerScheduleTools(
         'This method retrieves an array containing the details and status of all schedule templates based on the specified feed_type.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
-        feedType: string().describe(
-          'The feed type of the schedule templates to retrieve.',
-        ),
-        limit: string()
+        feedType: string()
+          .min(1)
+          .describe('The feed type of the schedule templates to retrieve.'),
+        limit: int()
+          .min(1)
+          .max(500)
           .optional()
           .describe(
             'The maximum number of schedule templates that can be returned on each page of the paginated response.',
           ),
-        offset: string()
+        offset: int()
+          .min(0)
           .optional()
           .describe(
             'The number of schedule templates to skip in the result set before returning the first template in the paginated response.',

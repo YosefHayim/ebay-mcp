@@ -1,5 +1,5 @@
 import type { McpServer } from '@modelcontextprotocol/server';
-import { object, string } from 'zod';
+import { object, string, int } from 'zod';
 
 import type { EbayClient } from '../../ebay/client.js';
 import { createToolReply } from '../tool-reply.js';
@@ -23,12 +23,16 @@ function registerOrderEarningsTools(
           .describe(
             'This parameter can be used to filter orders created within a specified date range.',
           ),
-        limit: string()
+        limit: int()
+          .min(1)
+          .max(200)
           .optional()
           .describe(
             'This parameter configures the number of orders to return per page of the result set.',
           ),
-        offset: string()
+        offset: int()
+          .min(0)
+          .max(10_000)
           .optional()
           .describe(
             'This parameter can be used to specify the number of records to skip before returning results.',
@@ -146,12 +150,15 @@ function registerPayoutTools(server: McpServer, client: EbayClient): void {
           .describe(
             'The filter types that can be used here are discussed below.',
           ),
-        limit: string()
+        limit: int()
+          .min(1)
+          .max(200)
           .optional()
           .describe(
             'The number of payouts to return per page of the result set. Use this parameter in conjunction with the offset parameter to control the pagination of the output.',
           ),
-        offset: string()
+        offset: int()
+          .min(0)
           .optional()
           .describe(
             'This integer value indicates the actual position that the first payout returned on the current page has in the results set.',
@@ -240,12 +247,15 @@ function registerTransactionTools(server: McpServer, client: EbayClient): void {
           .describe(
             'Numerous filters are available for the getTransactions method, and these filters are discussed below.',
           ),
-        limit: string()
+        limit: int()
+          .min(1)
+          .max(1000)
           .optional()
           .describe(
             'The number of monetary transactions to return per page of the result set.',
           ),
-        offset: string()
+        offset: int()
+          .min(0)
           .optional()
           .describe(
             'This integer value indicates the actual position that the first monetary transaction returned on the current page has in the results set.',
@@ -342,12 +352,15 @@ function registerBillingActivityTools(
           .describe(
             'This required field specifies which results to return in the response.',
           ),
-        limit: string()
+        limit: int()
+          .min(1)
+          .max(200)
           .optional()
           .describe(
             'Sets the maximum number of records to return per page of data.',
           ),
-        offset: string()
+        offset: int()
+          .min(0)
           .optional()
           .describe(
             'Specifies the number of records to skip in the result set. This is used with the limit field to control the pagination of the output.',

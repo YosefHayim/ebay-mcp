@@ -1,5 +1,5 @@
 import type { McpServer } from '@modelcontextprotocol/server';
-import { looseObject, object, string } from 'zod';
+import { looseObject, object, string, int } from 'zod';
 import type { EbayClient } from '../../../ebay/client.js';
 import { createToolReply } from '../../tool-reply.js';
 import { MARKETING_API_PATH } from './api-path.js';
@@ -127,12 +127,15 @@ export function registerAdReportTaskTools(
         'This method returns information on all the existing report tasks related to a seller.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
-        limit: string()
+        limit: int()
+          .min(1)
+          .max(500)
           .optional()
           .describe(
             'Specifies the maximum number of report tasks to return on a page in the paginated response.',
           ),
-        offset: string()
+        offset: int()
+          .min(0)
           .optional()
           .describe(
             'Specifies the number of report tasks to skip in the result set before returning the first report in the paginated response.',

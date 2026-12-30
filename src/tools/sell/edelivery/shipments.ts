@@ -65,11 +65,9 @@ export function registerComplaintTools(
         'Files a complaint about an eDIS shipment, for a late pickup or an item lost in transit. Only for Greater China sellers with an active eDIS account.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
-        addComplaintRequest: looseObject({})
-          .optional()
-          .describe(
-            'eBay AddComplaintRequest. Required: complaintRequest with complaintDate, complaintReason, complaintType; a lost package also needs affectedPackages. Such as {"complaintRequest": {"complaintDate": "2026-01-15T10:00:00.000Z", "complaintReason": "Package not picked up", "complaintType": "ABNORMAL_PICKUP_COMPLAINT"}}.',
-          ),
+        addComplaintRequest: looseObject({}).describe(
+          'eBay AddComplaintRequest. Required: complaintRequest with complaintDate, complaintReason, complaintType; a lost package also needs affectedPackages. Such as {"complaintRequest": {"complaintDate": "2026-01-15T10:00:00.000Z", "complaintReason": "Package not picked up", "complaintType": "ABNORMAL_PICKUP_COMPLAINT"}}.',
+        ),
       }),
     },
     async function createComplaint({ addComplaintRequest }) {
@@ -96,9 +94,11 @@ export function registerHandoverSheetTools(
         'Returns one handover sheet, as base64 text, for the eDIS packages in a pickup request, to confirm with the pickup contact. Only for Greater China sellers with an active eDIS account.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
-        trackingNumbers: string().describe(
-          'This query parameter specifies an array of tracking numbers for the packages for which to retrieve a handover sheet.',
-        ),
+        trackingNumbers: string()
+          .min(1)
+          .describe(
+            'This query parameter specifies an array of tracking numbers for the packages for which to retrieve a handover sheet.',
+          ),
       }),
     },
     async function getHandoverSheet({ trackingNumbers }) {
@@ -135,9 +135,11 @@ export function registerLabelsTools(
           .describe(
             'This query parameter specifies one or more printing preferences to be set when retrieving shipping labels.',
           ),
-        trackingNumbers: string().describe(
-          'This query parameter specifies an array of tracking numbers of the packages for which to retrieve shipping labels.',
-        ),
+        trackingNumbers: string()
+          .min(1)
+          .describe(
+            'This query parameter specifies an array of tracking numbers of the packages for which to retrieve shipping labels.',
+          ),
       }),
     },
     async function getLabels({ pageSize, printPreference, trackingNumbers }) {
@@ -168,9 +170,11 @@ export function registerTrackingTools(
         'Returns the tracking events of one eDIS package, with the description, location, time and status of each. Only for Greater China sellers with an active eDIS account.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
-        trackingNumber: string().describe(
-          'This query parameter specifies the tracking number for which to retrieve current tracking event details.',
-        ),
+        trackingNumber: string()
+          .min(1)
+          .describe(
+            'This query parameter specifies the tracking number for which to retrieve current tracking event details.',
+          ),
       }),
     },
     async function getTracking({ trackingNumber }) {

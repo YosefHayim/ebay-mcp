@@ -19,9 +19,11 @@ export function registerReturnPolicyTools(
         'This method retrieves all the return policies configured for the marketplace you specify using the marketplace_id query parameter.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
-        marketplaceId: string().describe(
-          'This query parameter specifies the ID of the eBay marketplace of the policies you want to retrieve.',
-        ),
+        marketplaceId: string()
+          .min(1)
+          .describe(
+            'This query parameter specifies the ID of the eBay marketplace of the policies you want to retrieve.',
+          ),
       }),
     },
     async function getReturnPolicies({ marketplaceId }) {
@@ -154,12 +156,16 @@ export function registerReturnPolicyTools(
         'This method retrieves the details of a specific return policy.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
-        marketplaceId: string().describe(
-          'This query parameter specifies the ID of the eBay marketplace of the policy you want to retrieve.',
-        ),
-        name: string().describe(
-          'This query parameter specifies the seller-defined name of the return policy you want to retrieve.',
-        ),
+        marketplaceId: string()
+          .min(1)
+          .describe(
+            'This query parameter specifies the ID of the eBay marketplace of the policy you want to retrieve.',
+          ),
+        name: string()
+          .min(1)
+          .describe(
+            'This query parameter specifies the seller-defined name of the return policy you want to retrieve.',
+          ),
       }),
     },
     async function getReturnPolicyByName({ marketplaceId, name }) {

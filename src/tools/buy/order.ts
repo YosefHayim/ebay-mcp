@@ -21,11 +21,9 @@ export function registerBuyOrderTools(
         'This method creates an eBay guest checkout session, the first step of a guest purchase. The session is not an order and nothing is bought by this call: the buyer pays later in the Checkout with eBay widget.',
       annotations: { readOnlyHint: false, destructiveHint: false },
       inputSchema: object({
-        createGuestCheckoutSessionRequestV2: looseObject({})
-          .optional()
-          .describe(
-            'eBay CreateGuestCheckoutSessionRequestV2, such as {"contactEmail": "jane@example.com", "lineItemInputs": [{"itemId": "v1|<item number>|0", "quantity": 1}], "shippingAddress": {"recipient": {"firstName": "Jane", "lastName": "Doe"}, "addressLine1": "123 Example Street", "city": "Austin", "stateOrProvince": "TX", "postalCode": "78701", "country": "US"}}.',
-          ),
+        createGuestCheckoutSessionRequestV2: looseObject({}).describe(
+          'eBay CreateGuestCheckoutSessionRequestV2, such as {"contactEmail": "jane@example.com", "lineItemInputs": [{"itemId": "v1|<item number>|0", "quantity": 1}], "shippingAddress": {"recipient": {"firstName": "Jane", "lastName": "Doe"}, "addressLine1": "123 Example Street", "city": "Austin", "stateOrProvince": "TX", "postalCode": "78701", "country": "US"}}.',
+        ),
       }),
     },
     async function initiateGuestCheckoutSession({
@@ -85,9 +83,7 @@ export function registerBuyOrderTools(
           .describe(
             'This path parameter specifies the unique eBay-assigned session identifier for a specific eBay marketplace.',
           ),
-        couponRequest: looseObject({})
-          .optional()
-          .describe(COUPON_REQUEST_DESCRIPTION),
+        couponRequest: looseObject({}).describe(COUPON_REQUEST_DESCRIPTION),
       }),
     },
     async function applyGuestCoupon({ checkoutSessionId, couponRequest }) {
@@ -117,9 +113,7 @@ export function registerBuyOrderTools(
           .describe(
             'This path parameter specifies the unique eBay-assigned session identifier for a specific eBay marketplace.',
           ),
-        couponRequest: looseObject({})
-          .optional()
-          .describe(COUPON_REQUEST_DESCRIPTION),
+        couponRequest: looseObject({}).describe(COUPON_REQUEST_DESCRIPTION),
       }),
     },
     async function removeGuestCoupon({ checkoutSessionId, couponRequest }) {
@@ -149,11 +143,9 @@ export function registerBuyOrderTools(
           .describe(
             'This path parameter specifies the unique eBay-assigned session identifier for a specific eBay marketplace.',
           ),
-        updateQuantity: looseObject({})
-          .optional()
-          .describe(
-            'eBay UpdateQuantity, such as {"lineItemId": "<line item ID>", "quantity": 2}.',
-          ),
+        updateQuantity: looseObject({}).describe(
+          'eBay UpdateQuantity, such as {"lineItemId": "<line item ID>", "quantity": 2}.',
+        ),
       }),
     },
     async function updateGuestQuantity({ checkoutSessionId, updateQuantity }) {
@@ -183,11 +175,9 @@ export function registerBuyOrderTools(
           .describe(
             'This path parameter specifies the unique eBay-assigned session identifier for a specific eBay marketplace.',
           ),
-        shippingAddress: looseObject({})
-          .optional()
-          .describe(
-            'eBay ShippingAddressImpl, such as {"recipient": {"firstName": "Jane", "lastName": "Doe"}, "addressLine1": "123 Example Street", "city": "Austin", "stateOrProvince": "TX", "postalCode": "78701", "country": "US"}.',
-          ),
+        shippingAddress: looseObject({}).describe(
+          'eBay ShippingAddressImpl, such as {"recipient": {"firstName": "Jane", "lastName": "Doe"}, "addressLine1": "123 Example Street", "city": "Austin", "stateOrProvince": "TX", "postalCode": "78701", "country": "US"}.',
+        ),
       }),
     },
     async function updateGuestShippingAddress({
@@ -220,11 +210,9 @@ export function registerBuyOrderTools(
           .describe(
             'This path parameter specifies the unique eBay-assigned session identifier for a specific eBay marketplace.',
           ),
-        updateShippingOption: looseObject({})
-          .optional()
-          .describe(
-            'eBay UpdateShippingOption, such as {"lineItemId": "<line item ID>", "shippingOptionId": "<shipping option ID>"}.',
-          ),
+        updateShippingOption: looseObject({}).describe(
+          'eBay UpdateShippingOption, such as {"lineItemId": "<line item ID>", "shippingOptionId": "<shipping option ID>"}.',
+        ),
       }),
     },
     async function updateGuestShippingOption({
