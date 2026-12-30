@@ -1,3 +1,4 @@
+import { credentials as sharedCredentials } from '../testing/mcp-connection.js';
 import { Buffer } from 'node:buffer';
 import { generateKeyPairSync } from 'node:crypto';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
@@ -9,13 +10,8 @@ import { EbayClient } from './client.js';
 import type { EbayCredentials } from '../environment.js';
 
 const credentials: EbayCredentials = {
-  clientId: 'client-id',
-  clientSecret: 'client-secret',
-  site: 'sandbox',
+  ...sharedCredentials,
   refreshToken: 'refresh+token',
-  marketplaceId: 'EBAY_US',
-  contentLanguage: 'en-US',
-  buyerLocation: null,
 };
 
 function getEbayDocument(

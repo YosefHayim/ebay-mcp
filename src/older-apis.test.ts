@@ -1,11 +1,12 @@
 /** The Trading, Post-Order and Merchandising tools, which load only when EBAY_MCP_TOOLS names them. */
 import { XMLParser } from 'fast-xml-parser';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { array, looseObject, record, string, unknown } from 'zod';
+import { record, string, unknown } from 'zod';
 
 import { createMerchandisingHeaders } from './ebay/merchandising-call.js';
 import {
   connectToEbayServer,
+  listTools,
   EVERY_TOOL,
   stubEbayFetch,
 } from './testing/mcp-connection.js';
@@ -24,19 +25,6 @@ const requestXmlParser = new XMLParser({
   parseTagValue: false,
 });
 const requestXmlShape = record(string(), record(string(), unknown()));
-const toolListShape = looseObject({
-  result: looseObject({
-    tools: array(
-      looseObject({
-        name: string(),
-        inputSchema: looseObject({
-          properties: record(string(), unknown()).optional(),
-        }),
-      }),
-    ),
-  }),
-});
-
 const OLDER_TOOLS: ToolSelection = {
   toolFamilies: pickToolFamilies([
     'older-apis',
@@ -279,9 +267,7 @@ describe('older eBay APIs', function describeOlderApis() {
       isReadOnly: true,
     });
 
-    const listReply = await connection.sendMcpRequest('tools/list', {});
-
-    const { tools } = toolListShape.parse(listReply).result;
+    const tools = await listTools(connection);
     const olderTools = tools.filter(function isOlderTool(tool) {
       return tool.name != 'ebay_ping';
     });
@@ -306,9 +292,7 @@ describe('older eBay APIs', function describeOlderApis() {
       ...MERCHANDISING_CALLS,
     ];
 
-    const listReply = await connection.sendMcpRequest('tools/list', {});
-
-    const { tools } = toolListShape.parse(listReply).result;
+    const tools = await listTools(connection);
     const untriedArguments: string[] = [];
 
     for (const tool of tools) {
@@ -316,9 +300,7 @@ describe('older eBay APIs', function describeOlderApis() {
         return example.toolName == tool.name;
       });
 
-      for (const argumentName of Object.keys(
-        tool.inputSchema.properties ?? {},
-      )) {
+      for (const argumentName of Object.keys(tool.inputSchema.properties)) {
         const isTried = toolExamples.some(function hasArgument(example) {
           return argumentName in example.toolArguments;
         });

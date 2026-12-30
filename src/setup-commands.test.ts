@@ -1,7 +1,7 @@
+import { credentials as sharedCredentials } from './testing/mcp-connection.js';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { EbayClient } from './ebay/client.js';
-import type { EbayCredentials } from './environment.js';
 import {
   checkSetup,
   pickBrowserOpener,
@@ -10,15 +10,7 @@ import {
 
 const SIGN_IN_STATE = 'state-from-this-sign-in';
 
-const signedInCredentials: EbayCredentials = {
-  clientId: 'client-id',
-  clientSecret: 'client-secret',
-  site: 'sandbox',
-  refreshToken: 'refresh-token',
-  marketplaceId: 'EBAY_US',
-  contentLanguage: 'en-US',
-  buyerLocation: null,
-};
+const signedInCredentials = sharedCredentials;
 
 describe('checkSetup', function describeCheckSetup() {
   let printedLines: string[] = [];

@@ -1,10 +1,10 @@
 /** Makes up arguments that fit a tool's input schema, so a test can call every tool. */
 
 export interface InputSchema {
-  type?: string;
-  enum?: unknown[];
+  type?: string | undefined;
+  enum?: unknown[] | undefined;
   const?: unknown;
-  anyOf?: InputSchema[];
+  anyOf?: unknown[] | undefined;
   properties?: Record<string, InputSchema>;
   required?: string[];
   items?: InputSchema;

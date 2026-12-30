@@ -15,6 +15,7 @@ A local MCP server for the eBay REST and Trading APIs.
 | The text that explains a Trading `Item` | `TRADING_ITEM_FORMAT` in `src/tools/trading/item-format.ts` |
 | A reply with the path of a downloaded file | `createSavedFileReply` in `src/tools/tool-reply.ts` |
 | A connected server and test sign-in values | `connectToEbayServer` and `credentials` in `src/testing/mcp-connection.ts` |
+| The tools a connected server lists | `listTools(connection)` in `src/testing/mcp-connection.ts` |
 
 ## How to write a tool text
 

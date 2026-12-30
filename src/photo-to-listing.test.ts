@@ -1,3 +1,4 @@
+import { credentials } from './testing/mcp-connection.js';
 import {
   InMemoryTransport,
   LATEST_PROTOCOL_VERSION,
@@ -72,15 +73,7 @@ async function connectSeller(
   familyNames: string[] | null = null,
 ): Promise<SendMcpRequest> {
   const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
-  const client = new EbayClient({
-    clientId: 'client-id',
-    clientSecret: 'client-secret',
-    site: 'sandbox',
-    refreshToken: 'refresh-token',
-    marketplaceId: 'EBAY_US',
-    contentLanguage: 'en-US',
-    buyerLocation: null,
-  });
+  const client = new EbayClient(credentials);
   const server = createEbayMcpServer(client, {
     toolFamilies: pickToolFamilies(familyNames),
     isReadOnly,

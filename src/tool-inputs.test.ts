@@ -1,51 +1,20 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import {
-  array,
-  type infer as Infer,
-  looseObject,
-  number,
-  object,
-  record,
-  string,
-  unknown,
-} from 'zod';
 
-import { connectToEbayServer, EVERY_TOOL } from './testing/mcp-connection.js';
+import {
+  connectToEbayServer,
+  listTools,
+  EVERY_TOOL,
+} from './testing/mcp-connection.js';
 
 const PAGING_FIELDS = ['limit', 'offset', 'maxResults'];
 
-const toolListReply = object({
-  result: object({
-    tools: array(
-      object({
-        name: string(),
-        inputSchema: object({
-          properties: record(
-            string(),
-            looseObject({
-              type: string().optional(),
-              description: string().default(''),
-              minLength: number().optional(),
-              maximum: number().optional(),
-              enum: array(unknown()).optional(),
-              anyOf: array(unknown()).optional(),
-            }),
-          ),
-          required: array(string()).default([]),
-        }),
-      }),
-    ),
-  }),
-});
-
-type ListedTool = Infer<typeof toolListReply>['result']['tools'][number];
+type ListedTool = Awaited<ReturnType<typeof listTools>>[number];
 
 let tools: ListedTool[] = [];
 
 beforeAll(async function listEveryTool() {
   const connection = await connectToEbayServer(EVERY_TOOL);
-  const reply = await connection.sendMcpRequest('tools/list', {});
-  tools = toolListReply.parse(reply).result.tools;
+  tools = await listTools(connection);
 });
 
 function findTool(toolName: string) {
