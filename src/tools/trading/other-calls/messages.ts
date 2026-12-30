@@ -1,15 +1,17 @@
 import type { McpServer } from '@modelcontextprotocol/server';
-import { array, boolean, enum as choice, number, object, string } from 'zod';
+import { array, boolean, enum as choice, object, string, int } from 'zod';
 
 import type { EbayClient } from '../../../ebay/client.js';
 import { createToolReply } from '../../tool-reply.js';
 import { pageNumberField } from '../page-number.js';
 
-const itemIdField = string().describe('The eBay item ID the message is about.');
+const itemIdField = string()
+  .min(1)
+  .describe('The eBay item ID the message is about.');
 
-const recipientIdField = string().describe(
-  'The eBay user ID of the person who gets the message.',
-);
+const recipientIdField = string()
+  .min(1)
+  .describe('The eBay user ID of the person who gets the message.');
 
 const emailCopyToSenderField = boolean()
   .optional()
@@ -17,8 +19,8 @@ const emailCopyToSenderField = boolean()
 
 const messageMediaField = array(
   object({
-    MediaURL: string().describe('An image already uploaded to eBay.'),
-    MediaName: string().describe('The name shown for the image.'),
+    MediaURL: string().min(1).describe('An image already uploaded to eBay.'),
+    MediaName: string().min(1).describe('The name shown for the image.'),
   }),
 )
   .optional()
@@ -29,8 +31,7 @@ const messageIdsField = array(string())
   .max(10)
   .describe('Up to 10 message IDs from ebay_get_my_messages.');
 
-const entriesPerPageField = number()
-  .int()
+const entriesPerPageField = int()
   .min(1)
   .max(200)
   .default(25)
@@ -58,8 +59,9 @@ export function registerTradingMessageTools(
           'CustomizedSubject',
           'None',
         ]).describe('What the message is about.'),
-        subject: string().describe('The subject of the message.'),
+        subject: string().min(1).describe('The subject of the message.'),
         messageBody: string()
+          .min(1)
           .max(2000)
           .describe('The message as plain text, without HTML.'),
         emailCopyToSender: emailCopyToSenderField,
@@ -103,10 +105,11 @@ export function registerTradingMessageTools(
       inputSchema: object({
         itemId: itemIdField.optional(),
         recipientId: recipientIdField,
-        parentMessageId: string().describe(
-          'The ID of the question being answered.',
-        ),
+        parentMessageId: string()
+          .min(1)
+          .describe('The ID of the question being answered.'),
         messageBody: string()
+          .min(1)
           .max(2000)
           .describe('The reply as plain text, without HTML.'),
         displayToPublic: boolean()
@@ -150,12 +153,13 @@ export function registerTradingMessageTools(
       inputSchema: object({
         messages: array(
           object({
-            correlationId: string().describe(
-              'Your own label, to match this message to its result.',
-            ),
+            correlationId: string()
+              .min(1)
+              .describe('Your own label, to match this message to its result.'),
             itemId: itemIdField,
             recipientId: recipientIdField,
             messageBody: string()
+              .min(1)
               .max(1000)
               .describe('The message as plain text, without HTML.'),
             emailCopyToSender: emailCopyToSenderField,
@@ -270,10 +274,7 @@ export function registerTradingMessageTools(
           .max(10)
           .optional()
           .describe('Up to 10 external message IDs, on the US site only.'),
-        folderId: number()
-          .int()
-          .optional()
-          .describe('Only messages in this folder.'),
+        folderId: int().optional().describe('Only messages in this folder.'),
         startTime: string()
           .optional()
           .describe('Earliest send time, in ISO 8601.'),
@@ -334,8 +335,7 @@ export function registerTradingMessageTools(
         flagged: boolean()
           .optional()
           .describe('True flags, false removes the flag.'),
-        folderId: number()
-          .int()
+        folderId: int()
           .optional()
           .describe('The folder to move the messages to.'),
       }),
@@ -362,7 +362,7 @@ export function registerTradingMessageTools(
         operation: choice(['Display', 'Rename', 'Remove']).describe(
           'Display adds a folder.',
         ),
-        folderIds: array(number().int())
+        folderIds: array(int())
           .optional()
           .describe('The folders to rename or remove.'),
         folderNames: array(string())
@@ -416,7 +416,7 @@ export function registerTradingMessageTools(
         "Returns a seller's Ask Seller a Question subjects. Uses the Trading call GetMessagePreferences.",
       annotations: { readOnlyHint: true },
       inputSchema: object({
-        sellerId: string().describe('The eBay user ID of the seller.'),
+        sellerId: string().min(1).describe('The eBay user ID of the seller.'),
       }),
     },
     async function getMessagePreferences({ sellerId }) {

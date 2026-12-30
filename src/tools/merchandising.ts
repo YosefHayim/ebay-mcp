@@ -26,6 +26,7 @@ export function registerMerchandisingTools(
       annotations: { readOnlyHint: true },
       inputSchema: object({
         itemId: string()
+          .min(1)
           .max(19)
           .describe('The listing to find similar items for.'),
         maxResults: int()

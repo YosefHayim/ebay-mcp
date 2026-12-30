@@ -23,9 +23,11 @@ function registerCustomerServiceMetricTools(
           .describe(
             'Use this path parameter to specify the type of customer service metrics and benchmark data you want returned for the seller.',
           ),
-        evaluationMarketplaceId: string().describe(
-          'Use this query parameter to specify the Marketplace ID to evaluate for the customer service metrics and benchmark data.',
-        ),
+        evaluationMarketplaceId: string()
+          .min(1)
+          .describe(
+            'Use this query parameter to specify the Marketplace ID to evaluate for the customer service metrics and benchmark data.',
+          ),
         evaluationType: string()
           .min(1)
           .describe(

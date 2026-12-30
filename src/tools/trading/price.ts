@@ -1,8 +1,8 @@
 import { object, type output as SchemaOutput, string } from 'zod';
 
 export const priceSchema = object({
-  amount: string().describe('The price, such as 19.99.'),
-  currency: string().describe('The currency code, such as USD.'),
+  amount: string().min(1).describe('The price, such as 19.99.'),
+  currency: string().min(1).describe('The currency code, such as USD.'),
 });
 
 type Price = SchemaOutput<typeof priceSchema>;

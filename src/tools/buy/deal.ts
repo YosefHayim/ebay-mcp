@@ -1,5 +1,5 @@
 import type { McpServer } from '@modelcontextprotocol/server';
-import { object, string } from 'zod';
+import { object, string, int } from 'zod';
 
 import type { EbayClient } from '../../ebay/client.js';
 import { createToolReply } from '../tool-reply.js';
@@ -33,12 +33,14 @@ export function registerBuyDealTools(
           .describe(
             'This query parameter allows the response to only return items that can be shipped to the specified country (2-digit ISO code).',
           ),
-        limit: string()
+        limit: int()
+          .min(1)
           .optional()
           .describe(
             'The maximum number of items, from the current result set, returned on a single page.',
           ),
-        offset: string()
+        offset: int()
+          .min(0)
           .optional()
           .describe(
             'The number of items that will be skipped in the result set.',
@@ -104,12 +106,14 @@ export function registerBuyDealTools(
         'This method returns paginated results containing all eBay events for the specified marketplace.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
-        limit: string()
+        limit: int()
+          .min(1)
           .optional()
           .describe(
             'The maximum number of items, from the current result set, returned on a single page.',
           ),
-        offset: string()
+        offset: int()
+          .min(0)
           .optional()
           .describe(
             'The number of items that will be skipped in the result set.',
@@ -151,12 +155,14 @@ export function registerBuyDealTools(
           .describe(
             'This query parameter specifies the unique identifiers for the eBay event items being retrieved.',
           ),
-        limit: string()
+        limit: int()
+          .min(1)
           .optional()
           .describe(
             'The maximum number of items, from the current result set, returned on a single page.',
           ),
-        offset: string()
+        offset: int()
+          .min(0)
           .optional()
           .describe(
             'The number of items that will be skipped in the result set.',

@@ -1,5 +1,5 @@
 import type { McpServer } from '@modelcontextprotocol/server';
-import { looseObject, object, string } from 'zod';
+import { looseObject, object, int } from 'zod';
 
 import type { EbayClient } from '../../ebay/client.js';
 import { createToolReply } from '../tool-reply.js';
@@ -18,12 +18,15 @@ export function registerSellNegotiationTools(
         "This method evaluates a seller's current listings and returns the set of IDs that are eligible for a seller-initiated discount offer to a buyer.",
       annotations: { readOnlyHint: true },
       inputSchema: object({
-        limit: string()
+        limit: int()
+          .min(1)
+          .max(200)
           .optional()
           .describe(
             'This query parameter specifies the maximum number of items to return from the result set on a page in the paginated response.',
           ),
-        offset: string()
+        offset: int()
+          .min(0)
           .optional()
           .describe(
             'This query parameter specifies the number of results to skip in the result set before returning the first result in the paginated response.',
@@ -49,11 +52,9 @@ export function registerSellNegotiationTools(
         'This method sends eligible buyers offers to purchase items in a listing at a discount.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
-        createOffersRequest: looseObject({})
-          .optional()
-          .describe(
-            'eBay CreateOffersRequest. Required: offeredItems with exactly one item: listingId plus price or discountPercentage (5 or more). Such as {"offeredItems": [{"listingId": "<listing ID>", "discountPercentage": "10", "quantity": 1}], "allowCounterOffer": false}.',
-          ),
+        createOffersRequest: looseObject({}).describe(
+          'eBay CreateOffersRequest. Required: offeredItems with exactly one item: listingId plus price or discountPercentage (5 or more). Such as {"offeredItems": [{"listingId": "<listing ID>", "discountPercentage": "10", "quantity": 1}], "allowCounterOffer": false}.',
+        ),
       }),
     },
     async function sendOfferToInterestedBuyers({ createOffersRequest }) {

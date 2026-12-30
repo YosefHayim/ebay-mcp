@@ -35,6 +35,7 @@ export function isFeedByteRangeAllowed(byteRange: string): boolean {
 }
 
 export const feedByteRange = string()
+  .min(1)
   .refine(isFeedByteRangeAllowed, {
     error: 'range must look like bytes=0-10485759 and ask for at most 100 MB',
   })

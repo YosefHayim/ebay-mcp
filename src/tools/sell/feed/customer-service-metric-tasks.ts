@@ -1,5 +1,5 @@
 import type { McpServer } from '@modelcontextprotocol/server';
-import { looseObject, object, string } from 'zod';
+import { looseObject, object, string, int } from 'zod';
 import type { EbayClient } from '../../../ebay/client.js';
 import { createToolReply } from '../../tool-reply.js';
 import { FEED_API_PATH } from './api-path.js';
@@ -25,13 +25,16 @@ export function registerCustomerServiceMetricTaskTools(
           .describe(
             'The feed type associated with the tasks being retrieved. The only presently supported value is CUSTOMER_SERVICE_METRICS_REPORT.',
           ),
-        limit: string()
+        limit: int()
+          .min(1)
+          .max(500)
           .optional()
           .describe(
             'The number of customer service metric tasks to return per page of the result set.',
           ),
         lookBackDays: lookBackDaysField,
-        offset: string()
+        offset: int()
+          .min(0)
           .optional()
           .describe(
             'The number of customer service metric tasks to skip in the result set before returning the first task in the paginated response.',

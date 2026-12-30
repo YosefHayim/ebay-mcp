@@ -1,5 +1,5 @@
 import type { McpServer } from '@modelcontextprotocol/server';
-import { object, string } from 'zod';
+import { object, string, int } from 'zod';
 
 import type { EbayClient } from '../../ebay/client.js';
 import { createToolReply } from '../tool-reply.js';
@@ -32,7 +32,8 @@ export function registerBuyMarketingTools(
           .describe(
             'This query parameter limits the products returned to a specific eBay category.',
           ),
-        limit: string()
+        limit: int()
+          .min(1)
           .optional()
           .describe(
             'This value specifies the maximum number of products to return in a result set.',
@@ -77,7 +78,9 @@ export function registerBuyMarketingTools(
         categoryId: string()
           .min(1)
           .describe('The leaf category to get the most watched items of.'),
-        maxResults: string()
+        maxResults: int()
+          .min(1)
+          .max(50)
           .optional()
           .describe('How many items to return, from 1 to 50. eBay uses 20.'),
       }),
@@ -121,7 +124,9 @@ export function registerBuyMarketingTools(
           .describe(
             'A filter on the end date, the only one eBay supports: itemEndDate.',
           ),
-        maxResults: string()
+        maxResults: int()
+          .min(1)
+          .max(50)
           .optional()
           .describe('How many items to return, up to 50. eBay uses 20.'),
       }),

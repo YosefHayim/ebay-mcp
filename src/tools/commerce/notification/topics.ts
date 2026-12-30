@@ -1,5 +1,5 @@
 import type { McpServer } from '@modelcontextprotocol/server';
-import { object, string } from 'zod';
+import { object, string, int } from 'zod';
 import type { EbayClient } from '../../../ebay/client.js';
 import { createToolReply } from '../../tool-reply.js';
 import { NOTIFICATION_API_PATH } from './api-path.js';
@@ -43,7 +43,9 @@ export function registerTopicTools(
       annotations: { readOnlyHint: true },
       inputSchema: object({
         continuationToken: continuationTokenField,
-        limit: string()
+        limit: int()
+          .min(1)
+          .max(100)
           .optional()
           .describe(
             'The maximum number of notification topics to return per page from the result set.',

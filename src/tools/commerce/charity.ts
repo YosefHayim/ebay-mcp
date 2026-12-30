@@ -1,5 +1,5 @@
 import type { McpServer } from '@modelcontextprotocol/server';
-import { object, string } from 'zod';
+import { object, string, int } from 'zod';
 
 import type { EbayClient } from '../../ebay/client.js';
 import { createToolReply } from '../tool-reply.js';
@@ -41,12 +41,14 @@ export function registerCommerceCharityTools(
         'This call is used to search for supported charitable organizations.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
-        limit: string()
+        limit: int()
+          .min(1)
           .optional()
           .describe(
             'The number of items, from the result set, returned in a single page.',
           ),
-        offset: string()
+        offset: int()
+          .min(0)
           .optional()
           .describe(
             'The number of items that will be skipped in the result set. This is used with the limit field to control the pagination of the output.',

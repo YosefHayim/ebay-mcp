@@ -1,5 +1,5 @@
 import type { McpServer } from '@modelcontextprotocol/server';
-import { looseObject, object, string } from 'zod';
+import { looseObject, object, string, int } from 'zod';
 import type { EbayClient } from '../../../ebay/client.js';
 import { createToolReply } from '../../tool-reply.js';
 import { NOTIFICATION_API_PATH } from './api-path.js';
@@ -43,11 +43,9 @@ export function registerConfigTools(
         idempotentHint: true,
       },
       inputSchema: object({
-        config: looseObject({})
-          .optional()
-          .describe(
-            'eBay Config, such as {"alertEmail": "alerts@example.com"}.',
-          ),
+        config: looseObject({}).describe(
+          'eBay Config, such as {"alertEmail": "alerts@example.com"}.',
+        ),
       }),
     },
     async function updateConfig({ config }) {
@@ -75,7 +73,9 @@ export function registerDestinationTools(
       annotations: { readOnlyHint: true },
       inputSchema: object({
         continuationToken: continuationTokenField,
-        limit: string()
+        limit: int()
+          .min(1)
+          .max(100)
           .optional()
           .describe(
             'The maximum number of destinations to return per page from the result set.',
@@ -101,9 +101,9 @@ export function registerDestinationTools(
         'This method allows applications to create a destination. A destination is an endpoint that receives HTTP push notifications.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
-        destinationRequest: looseObject({})
-          .optional()
-          .describe(DESTINATION_REQUEST_DESCRIPTION),
+        destinationRequest: looseObject({}).describe(
+          DESTINATION_REQUEST_DESCRIPTION,
+        ),
       }),
     },
     async function createDestination({ destinationRequest }) {
@@ -156,9 +156,9 @@ export function registerDestinationTools(
         destinationId: string()
           .min(1)
           .describe('The unique identifier for the destination.'),
-        destinationRequest: looseObject({})
-          .optional()
-          .describe(DESTINATION_REQUEST_DESCRIPTION),
+        destinationRequest: looseObject({}).describe(
+          DESTINATION_REQUEST_DESCRIPTION,
+        ),
       }),
     },
     async function updateDestination({ destinationId, destinationRequest }) {

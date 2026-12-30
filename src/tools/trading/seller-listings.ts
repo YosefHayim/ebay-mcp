@@ -1,13 +1,5 @@
 import type { McpServer } from '@modelcontextprotocol/server';
-import {
-  array,
-  literal,
-  looseObject,
-  number,
-  object,
-  string,
-  union,
-} from 'zod';
+import { array, looseObject, object, string, enum as choice, int } from 'zod';
 
 import type { EbayClient } from '../../ebay/client.js';
 import { createToolReply } from '../tool-reply.js';
@@ -17,7 +9,7 @@ import { createPriceElement, priceSchema } from './price.js';
 /** The Trading ListingType for an auction. */
 const AUCTION_LISTING_TYPE = 'Chinese';
 
-const listingFormatField = union([literal('FIXED_PRICE'), literal('AUCTION')])
+const listingFormatField = choice(['FIXED_PRICE', 'AUCTION'])
   .optional()
   .describe(
     'FIXED_PRICE (the default) or AUCTION. AUCTION uses the auction calls (AddItem, ReviseItem, EndItem, RelistItem) and sets ListingType Chinese for you.',
@@ -26,8 +18,7 @@ const listingFormatField = union([literal('FIXED_PRICE'), literal('AUCTION')])
 const TRADING_ITEM_FORMAT =
   'Trading API Item fields with their eBay XML names, such as Title, Description, PrimaryCategory, StartPrice, Quantity, ConditionID, Country, Currency, Location, PostalCode, DispatchTimeMax, ListingDuration, PictureDetails, ItemSpecifics, ShippingDetails, ReturnPolicy, or SellerProfiles. Write an attribute with "@_", as in StartPrice: {"#text": "9.99", "@_currencyID": "USD"}, and repeat an element with an array. FIXED_PRICE: StartPrice is the price and ListingDuration is GTC; ReservePrice and BuyItNowPrice are not allowed. AUCTION: StartPrice is the opening bid, ListingDuration is Days_1, Days_3, Days_5, Days_7, or Days_10 (never GTC), Quantity is 1, ReservePrice is optional, and BuyItNowPrice must be at least 30% above StartPrice.';
 
-const entriesPerPageField = number()
-  .int()
+const entriesPerPageField = int()
   .min(1)
   .max(200)
   .default(50)
@@ -71,7 +62,7 @@ export function registerTradingTools(
         'Returns every detail of one listing by its eBay item ID. Uses the Trading call GetItem.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
-        itemId: string().describe('The eBay item ID.'),
+        itemId: string().min(1).describe('The eBay item ID.'),
       }),
     },
     async function getListing({ itemId }) {
@@ -105,11 +96,7 @@ export function registerTradingTools(
         endTimeTo: string()
           .optional()
           .describe('Latest end time, in ISO 8601.'),
-        granularityLevel: union([
-          literal('Coarse'),
-          literal('Medium'),
-          literal('Fine'),
-        ])
+        granularityLevel: choice(['Coarse', 'Medium', 'Fine'])
           .optional()
           .describe('How much of each listing to return. Coarse is the least.'),
         pageNumber: pageNumberField,
@@ -145,7 +132,7 @@ export function registerTradingTools(
         'Lists the sales of one listing. Without a time range it returns sales changed in the last 30 days. Uses the Trading call GetItemTransactions.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
-        itemId: string().describe('The eBay item ID.'),
+        itemId: string().min(1).describe('The eBay item ID.'),
         modTimeFrom: string()
           .optional()
           .describe(
@@ -154,8 +141,7 @@ export function registerTradingTools(
         modTimeTo: string()
           .optional()
           .describe('Latest change time, in ISO 8601.'),
-        numberOfDays: number()
-          .int()
+        numberOfDays: int()
           .min(1)
           .max(30)
           .optional()
@@ -197,7 +183,7 @@ export function registerTradingTools(
           .optional()
           .describe('Only offers on this eBay item ID.'),
         bestOfferId: string().optional().describe('Only this one Best Offer.'),
-        bestOfferStatus: union([literal('Active'), literal('All')])
+        bestOfferStatus: choice(['Active', 'All'])
           .optional()
           .describe(
             'Active (the default) or All, which adds offers that ended.',
@@ -231,15 +217,13 @@ export function registerTradingTools(
         'Accepts, declines, or counters Best Offers on one listing. Accept sells the item at the offer price. Uses the Trading call RespondToBestOffer.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
-        itemId: string().describe('The eBay item ID the offers are on.'),
+        itemId: string().min(1).describe('The eBay item ID the offers are on.'),
         bestOfferIds: array(string())
           .min(1)
           .describe('The Best Offer IDs to answer. Counter takes only one.'),
-        decision: union([
-          literal('Accept'),
-          literal('Decline'),
-          literal('Counter'),
-        ]).describe('What to do with the offers.'),
+        decision: choice(['Accept', 'Decline', 'Counter']).describe(
+          'What to do with the offers.',
+        ),
         sellerResponse: string()
           .max(250)
           .optional()
@@ -247,8 +231,7 @@ export function registerTradingTools(
         counterOfferPrice: priceSchema
           .optional()
           .describe('The counter price. Counter needs it.'),
-        counterOfferQuantity: number()
-          .int()
+        counterOfferQuantity: int()
           .min(1)
           .optional()
           .describe('How many units the counter offer is for.'),
@@ -341,7 +324,7 @@ export function registerTradingTools(
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         format: listingFormatField,
-        itemId: string().describe('The eBay item ID to change.'),
+        itemId: string().min(1).describe('The eBay item ID to change.'),
         listing: looseObject({}).describe(
           `The fields to change. ${TRADING_ITEM_FORMAT}`,
         ),
@@ -374,13 +357,13 @@ export function registerTradingTools(
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         format: listingFormatField,
-        itemId: string().describe('The eBay item ID to end.'),
-        endingReason: union([
-          literal('NotAvailable'),
-          literal('Incorrect'),
-          literal('LostOrBroken'),
-          literal('OtherListingError'),
-          literal('SellToHighBidder'),
+        itemId: string().min(1).describe('The eBay item ID to end.'),
+        endingReason: choice([
+          'NotAvailable',
+          'Incorrect',
+          'LostOrBroken',
+          'OtherListingError',
+          'SellToHighBidder',
         ])
           .default('NotAvailable')
           .describe(
@@ -416,7 +399,9 @@ export function registerTradingTools(
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         format: listingFormatField,
-        itemId: string().describe('The eBay item ID of the ended listing.'),
+        itemId: string()
+          .min(1)
+          .describe('The eBay item ID of the ended listing.'),
         listing: looseObject({})
           .optional()
           .describe(`Fields to change while relisting. ${TRADING_ITEM_FORMAT}`),

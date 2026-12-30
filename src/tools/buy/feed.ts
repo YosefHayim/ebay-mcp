@@ -1,5 +1,5 @@
 import type { McpServer } from '@modelcontextprotocol/server';
-import { object, string } from 'zod';
+import { object, string, int } from 'zod';
 
 import type { EbayClient } from '../../ebay/client.js';
 import { createToolReply } from '../tool-reply.js';
@@ -76,7 +76,8 @@ export function registerBuyFeedTools(
           .describe(
             'This query parameter specifies the frequency with which the feed file is made available ( HOURLY , DAILY , WEEKLY ).',
           ),
-        limit: string()
+        limit: int()
+          .min(1)
           .optional()
           .describe(
             'Specifies the number of records to show in the current response.',
@@ -202,7 +203,8 @@ export function registerBuyFeedTools(
           .describe(
             'This query parameter specifies the unique identifier for the feed type to be used as a search filter.',
           ),
-        limit: string()
+        limit: int()
+          .min(1)
           .optional()
           .describe('Indicates the number of records to show in the response.'),
         lookBack: string()
