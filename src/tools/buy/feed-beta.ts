@@ -26,17 +26,17 @@ export function registerBuyFeedBetaTools(
         feedScope: string()
           .min(1)
           .describe(
-            'This query parameter specifies the type of feed file to return.',
+            'Which kind of feed file to get, such as NEWLY_LISTED for a daily file of new listings.',
           ),
         categoryId: string()
           .min(1)
           .describe(
-            'This query parameter specifies the eBay top-level category ID of the items to be returned in the feed file.',
+            'The top level eBay category ID whose items the file holds.',
           ),
         date: string()
           .optional()
           .describe(
-            'This query parameter specifies the date of the daily Item feed file ( feed_scope = NEWLY_LISTED ) you want to retrieve.',
+            'The day of the daily file. Used with feedScope NEWLY_LISTED.',
           ),
         range: feedByteRange,
       }),
@@ -75,17 +75,17 @@ export function registerBuyFeedBetaTools(
         feedScope: string()
           .min(1)
           .describe(
-            'This query parameter specifies the type of file to return.',
+            'Which kind of item group file to get, such as NEWLY_LISTED for a daily file.',
           ),
         categoryId: string()
           .min(1)
           .describe(
-            'This query parameter specifies eBay top-level category ID of the items to be returned in the feed file.',
+            'The top level eBay category ID whose item groups the file holds.',
           ),
         date: string()
           .optional()
           .describe(
-            'This query parameter specifies the date of the daily Item Group feed file ( feed_scope = NEWLY_LISTED ) you want.',
+            'The day of the daily file. Used with feedScope NEWLY_LISTED.',
           ),
         range: feedByteRange.optional(),
       }),
@@ -124,13 +124,11 @@ export function registerBuyFeedBetaTools(
         categoryId: string()
           .min(1)
           .describe(
-            'This query parameter specifies the eBay top-level category ID of the items to be returned in the feed file.',
+            'The top level eBay category ID whose items the file holds.',
           ),
         snapshotDate: string()
           .min(1)
-          .describe(
-            'This query parameter specifies the date and hour of the snapshot feed file you want to retrieve.',
-          ),
+          .describe('The date and hour of the snapshot file to get.'),
         range: feedByteRange,
       }),
     },
@@ -168,13 +166,9 @@ export function registerBuyFeedBetaTools(
         categoryId: string()
           .min(1)
           .describe(
-            'This query parameter specifies the eBay top-level category ID of the items to be returned in the feed file.',
+            'The top level eBay category ID whose items the file holds.',
           ),
-        date: string()
-          .min(1)
-          .describe(
-            'This query parameter specifies the date of the feed you want returned.',
-          ),
+        date: string().min(1).describe('The day of the feed file to get.'),
         range: feedByteRange,
       }),
     },

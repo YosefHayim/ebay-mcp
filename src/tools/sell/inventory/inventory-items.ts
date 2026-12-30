@@ -13,11 +13,11 @@ export function registerInventoryItemTools(
     'ebay_bulk_create_or_replace_inventory_item',
     {
       description:
-        'This call can be used to create and/or update up to 25 new inventory item records.',
+        'Creates or replaces up to 25 inventory items on the live account. Each existing item sent is overwritten whole.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         bulkInventoryItem: looseObject({}).describe(
-          'eBay BulkInventoryItem. Required per item: sku. Each item is replaced whole, so send every field to keep. Such as {"requests": [{"sku": "SHOE-1", "locale": "en_US", "condition": "NEW", "availability": {"shipToLocationAvailability": {"quantity": 5}}}]}.',
+          'Up to 25 items, each with its sku and every field to keep. Such as {"requests": [{"sku": "SHOE-1", "locale": "en_US", "condition": "NEW", "availability": {"shipToLocationAvailability": {"quantity": 5}}}]}.',
         ),
       }),
     },
@@ -36,8 +36,7 @@ export function registerInventoryItemTools(
   server.registerTool(
     'ebay_bulk_get_inventory_item',
     {
-      description:
-        'This call retrieves up to 25 inventory item records. The SKU value of each inventory item record to retrieve is specified in the request payload.',
+      description: 'Returns up to 25 inventory items by their SKUs.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         bulkGetInventoryItemRequest: looseObject({}).describe(
@@ -61,7 +60,7 @@ export function registerInventoryItemTools(
     'ebay_bulk_update_price_quantity',
     {
       description:
-        'This call is used by the seller to update the total ship-to-home quantity of one inventory item, and/or to update the price and/or quantity of one or more offers associated with one inventory item.',
+        'Changes the total quantity of one SKU and the price or quantity of up to 25 of its offers. Published offers change the live listing at once. eBay allows 250 changes per listing per day.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         bulkPriceQuantity: looseObject({}).describe(
@@ -84,15 +83,12 @@ export function registerInventoryItemTools(
   server.registerTool(
     'ebay_get_inventory_item',
     {
-      description:
-        'This call retrieves the inventory item record for a given SKU.',
+      description: 'Returns one inventory item by SKU.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         sku: string()
           .min(1)
-          .describe(
-            'This path parameter specifies the seller-defined SKU value of the product whose inventory item record you wish to retrieve.',
-          ),
+          .describe('Your SKU of the item, from ebay_get_inventory_items.'),
       }),
     },
     async function getInventoryItem({ sku }) {
@@ -110,7 +106,7 @@ export function registerInventoryItemTools(
     'ebay_create_or_replace_inventory_item',
     {
       description:
-        'This call creates a new inventory item record or replaces an existing inventory item record.',
+        'Creates an inventory item, or replaces the whole existing item, on the live account.',
       annotations: {
         readOnlyHint: false,
         destructiveHint: true,
@@ -120,7 +116,7 @@ export function registerInventoryItemTools(
         sku: string()
           .min(1)
           .describe(
-            'This path parameter specifies the seller-defined SKU value for the inventory item being created or updated.',
+            'Your SKU for the item, at most 50 characters and unique in your inventory.',
           ),
         inventoryItem: looseObject({}).describe(
           'eBay InventoryItem. Replaces the whole item, so send every field to keep. Publishing needs availability, condition and product.title. Such as {"product": {"title": "Red shoes"}, "condition": "NEW", "availability": {"shipToLocationAvailability": {"quantity": 5}}}.',
@@ -143,7 +139,7 @@ export function registerInventoryItemTools(
     'ebay_delete_inventory_item',
     {
       description:
-        'This call is used to delete an inventory item record associated with a specified SKU.',
+        'Deletes an inventory item. Also deletes its unpublished offers, ends its single-variation listings and removes it from variation listings and groups.',
       annotations: {
         readOnlyHint: false,
         destructiveHint: true,
@@ -153,7 +149,7 @@ export function registerInventoryItemTools(
         sku: string()
           .min(1)
           .describe(
-            'This path parameter specifies the seller-defined SKU value of the product whose inventory item record you wish to delete.',
+            'The SKU of the item to delete, from ebay_get_inventory_items.',
           ),
       }),
     },
@@ -172,21 +168,19 @@ export function registerInventoryItemTools(
     'ebay_get_inventory_items',
     {
       description:
-        "This call retrieves all inventory item records defined for the seller's account.",
+        'Returns all inventory items of the seller, one page at a time.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         limit: int()
           .min(1)
           .max(200)
           .optional()
-          .describe(
-            'The value passed in this query parameter sets the maximum number of records to return per page of data.',
-          ),
+          .describe('How many inventory items to return per page.'),
         offset: int()
           .min(0)
           .optional()
           .describe(
-            'The value passed in this query parameter sets the page number to retrieve.',
+            'The page number, not the number of items to skip. The first page is 0, which is the default.',
           ),
       }),
     },
@@ -211,13 +205,13 @@ export function registerProductCompatibilityTools(
     'ebay_get_product_compatibility',
     {
       description:
-        'This call is used by the seller to retrieve the list of products that are compatible with the inventory item.',
+        'Returns the list of products, such as vehicles, that an inventory item is compatible with.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         sku: string()
           .min(1)
           .describe(
-            'This path parameter specifies the SKU (stock keeping unit) of the inventory item associated with the product compatibility list being retrieved.',
+            'The SKU of the inventory item whose compatibility list to return.',
           ),
       }),
     },
@@ -236,7 +230,7 @@ export function registerProductCompatibilityTools(
     'ebay_create_or_replace_product_compatibility',
     {
       description:
-        'This call is used by the seller to create or replace a list of products that are compatible with the inventory item.',
+        'Creates or replaces the whole compatibility list of an inventory item. Currently only for motor vehicle parts and accessories.',
       annotations: {
         readOnlyHint: false,
         destructiveHint: true,
@@ -246,7 +240,7 @@ export function registerProductCompatibilityTools(
         sku: string()
           .min(1)
           .describe(
-            'This path parameter specifies the SKU (stock keeping unit) of the inventory item associated with the compatibility list being created.',
+            'The SKU of the inventory item that gets the compatibility list.',
           ),
         compatibility: looseObject({}).describe(
           'eBay Compatibility. Replaces the whole list. Make, model and year are typically required. Such as {"compatibleProducts": [{"compatibilityProperties": [{"name": "make", "value": "Toyota"}, {"name": "model", "value": "Camry"}, {"name": "year", "value": "2018"}]}]}.',
@@ -269,7 +263,7 @@ export function registerProductCompatibilityTools(
     'ebay_delete_product_compatibility',
     {
       description:
-        'This call is used by the seller to delete the list of products that are compatible with the inventory item that is associated with the compatible product list.',
+        'Deletes the whole compatibility list of an inventory item on the live account.',
       annotations: {
         readOnlyHint: false,
         destructiveHint: true,
@@ -279,7 +273,7 @@ export function registerProductCompatibilityTools(
         sku: string()
           .min(1)
           .describe(
-            'This path parameter specifies the SKU (stock keeping unit) of the inventory item that is associated with the product compatibility list that is being deleted.',
+            'The SKU of the inventory item whose compatibility list to delete.',
           ),
       }),
     },

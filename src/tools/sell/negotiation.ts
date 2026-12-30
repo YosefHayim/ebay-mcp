@@ -15,22 +15,18 @@ export function registerSellNegotiationTools(
     'ebay_find_eligible_items',
     {
       description:
-        "This method evaluates a seller's current listings and returns the set of IDs that are eligible for a seller-initiated discount offer to a buyer.",
+        'Returns listings with interested buyers that can get a discount offer. Listings managed with the Inventory API are not supported.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         limit: int()
           .min(1)
           .max(200)
           .optional()
-          .describe(
-            'This query parameter specifies the maximum number of items to return from the result set on a page in the paginated response.',
-          ),
+          .describe('Listings per page, 1 to 200. Default 10.'),
         offset: int()
           .min(0)
           .optional()
-          .describe(
-            'This query parameter specifies the number of results to skip in the result set before returning the first result in the paginated response.',
-          ),
+          .describe('The number of results to skip. Default 0.'),
       }),
     },
     async function findEligibleItems({ limit, offset }) {
@@ -49,7 +45,7 @@ export function registerSellNegotiationTools(
     'ebay_send_offer_to_interested_buyers',
     {
       description:
-        'This method sends eligible buyers offers to purchase items in a listing at a discount.',
+        'Sends a real discount offer on one listing to its interested buyers. The offer lasts 2 days. Find listings with ebay_find_eligible_items.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         createOffersRequest: looseObject({}).describe(

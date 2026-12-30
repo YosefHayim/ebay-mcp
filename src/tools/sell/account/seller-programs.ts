@@ -16,18 +16,16 @@ export function registerPaymentsProgramTools(
     'ebay_get_payments_program',
     {
       description:
-        'This method returns whether or not the user is opted-in to the specified payments program.',
+        'Returns whether the seller is opted in to a payments program. Obsolete: eBay says all sellers are already enrolled.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         marketplaceId: string()
           .min(1)
-          .describe(
-            "This path parameter specifies the eBay marketplace of the payments program for which you want to retrieve the seller's status.",
-          ),
+          .describe('The marketplace to check, such as EBAY_US.'),
         paymentsProgramType: string()
           .min(1)
           .describe(
-            'This path parameter specifies the payments program whose status is returned by the call.',
+            'The payments program to check. Only EBAY_PAYMENTS is supported.',
           ),
       }),
     },
@@ -51,7 +49,7 @@ export function registerOnboardingTools(
     'ebay_get_payments_program_onboarding',
     {
       description:
-        "This method retrieves a seller's onboarding status for a payments program for a specified marketplace.",
+        "Returns the seller's onboarding steps for a payments program. Obsolete: eBay says all sellers are already enrolled.",
       annotations: { readOnlyHint: true },
       inputSchema: object({
         marketplaceId: string()
@@ -112,8 +110,7 @@ export function registerProgramTools(
   server.registerTool(
     'ebay_get_opted_in_programs',
     {
-      description:
-        'This method gets a list of the seller programs that the seller has opted-in to.',
+      description: 'Returns the seller programs the account is opted in to.',
       annotations: { readOnlyHint: true },
       inputSchema: object({}),
     },
@@ -132,7 +129,7 @@ export function registerProgramTools(
     'ebay_opt_in_to_program',
     {
       description:
-        'This method opts the seller in to an eBay seller program. Refer to the Account API overview for information about available eBay seller programs.',
+        'Opts the live account in to a seller program. Can take up to 24 hours; check with ebay_get_opted_in_programs.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         program: looseObject({}).describe(PROGRAM_DESCRIPTION),
@@ -154,7 +151,7 @@ export function registerProgramTools(
     'ebay_opt_out_of_program',
     {
       description:
-        'This method opts the seller out of a seller program in which they are currently opted in to.',
+        'Opts the live account out of a seller program. See current programs with ebay_get_opted_in_programs.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         program: looseObject({}).describe(PROGRAM_DESCRIPTION),
@@ -181,7 +178,7 @@ export function registerSellerSubscriptionTools(
     'ebay_account_get_subscription',
     {
       description:
-        'This method retrieves a list of subscriptions associated with the seller account.',
+        "Returns the seller account's subscriptions, with their types and levels.",
       annotations: { readOnlyHint: true },
       inputSchema: object({}),
     },
@@ -226,7 +223,7 @@ export function registerAdvertisingEligibilityTools(
     'ebay_get_advertising_eligibility',
     {
       description:
-        'This method allows developers to check the seller eligibility status for eBay advertising programs.',
+        'Returns whether the seller is eligible for eBay advertising programs.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         programTypes: string()

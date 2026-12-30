@@ -15,7 +15,7 @@ export function registerCommerceCharityTools(
     'ebay_get_charity_org',
     {
       description:
-        'This call is used to retrieve detailed information about supported charitable organizations.',
+        'Returns the details of one charitable organization by its charity organization ID.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         charityOrgId: string()
@@ -38,7 +38,7 @@ export function registerCommerceCharityTools(
     'ebay_get_charity_orgs',
     {
       description:
-        'This call is used to search for supported charitable organizations.',
+        'Searches the charitable organizations eBay supports and returns a paginated list.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         limit: int()
@@ -56,7 +56,7 @@ export function registerCommerceCharityTools(
         q: string()
           .optional()
           .describe(
-            'A query string that matches the keywords in name, mission statement, or description.',
+            "Keywords to match in a charity's name, mission statement or description.",
           ),
         registrationIds: string()
           .optional()

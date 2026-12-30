@@ -15,7 +15,7 @@ export function registerCommerceCatalogTools(
     'ebay_get_product',
     {
       description:
-        'This method retrieves details of the catalog product identified by the eBay product identifier (ePID). It returns a product, not a listing; use ebay_get_item for a listing.',
+        'Returns one eBay catalog product by its ePID. This is a product, not a listing; use ebay_get_item for a listing.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         epid: string()
@@ -40,7 +40,7 @@ export function registerCommerceCatalogTools(
     'ebay_catalog_search',
     {
       description:
-        'This method searches the eBay product catalog by keyword, GTIN or MPN and returns product summaries with their ePID. It finds products, not listings or sales; use ebay_search for items for sale.',
+        'Searches the eBay product catalog by keyword, GTIN or MPN and returns products with their ePID, not listings or sales. Use ebay_search for items for sale.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         aspectFilter: string()

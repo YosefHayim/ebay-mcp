@@ -21,7 +21,7 @@ function registerVeroReasonCodeTools(
         veroReasonCodeId: string()
           .min(1)
           .describe(
-            'This path parameter specifies the unique identifier of the VeRO reason code that is to be retrieved.',
+            'The VeRO reason code ID, from ebay_get_vero_reason_codes.',
           ),
       }),
     },
@@ -125,13 +125,11 @@ function registerVeroReportItemsTools(
         filter: string()
           .optional()
           .describe(
-            'This query parameter can be used to filter the result set by a date range.',
+            'By date reported: reportSubmittedDate:[2024-11-14T07:47:48Z..2024-12-14T07:47:48Z]. Ignored when itemId is sent. Without either, the last two years.',
           ),
         itemId: string()
           .optional()
-          .describe(
-            'This query parameter specifies the unique identifier of an eBay listing.',
-          ),
+          .describe('Only the report status of this listing, by its item ID.'),
         limit: int()
           .min(1)
           .optional()

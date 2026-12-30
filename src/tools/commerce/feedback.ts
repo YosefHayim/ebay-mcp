@@ -15,21 +15,19 @@ function registerAwaitingFeedbackTools(
     'ebay_get_items_awaiting_feedback',
     {
       description:
-        "This method retrieves line items awaiting feedback from the user's order partner.",
+        'Lists order line items still waiting for your feedback, from your sales and your purchases.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         filter: string()
           .optional()
           .describe(
-            'Use this parameter to limit the response based on the specified filter parameters.',
+            'By listing: listingId. By other party: receiverName. By your role: userRole (BUYER or SELLER; both if left out). Join with commas: listingId:123,receiverName:user,userRole:BUYER',
           ),
         limit: int()
           .min(1)
           .max(200)
           .optional()
-          .describe(
-            'This parameter sets the maximum number of line items to return per page of data.',
-          ),
+          .describe('Line items per page, 25 to 200. Default 25.'),
         offset: int()
           .min(0)
           .optional()
@@ -39,7 +37,7 @@ function registerAwaitingFeedbackTools(
         sort: string()
           .optional()
           .describe(
-            'Use this parameter to configure the order of the returned listings.',
+            'END_TIME_ASC (oldest first) or END_TIME_DESC (newest first, the default).',
           ),
       }),
     },
@@ -61,7 +59,7 @@ function registerFeedbackTools(server: McpServer, client: EbayClient): void {
     'ebay_get_feedback',
     {
       description:
-        'This method enables users to retrieve feedback for any specified user ID and feedback type (sent or received).',
+        'Returns feedback a user received or sent, with comment text and type.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         feedbackId: string()
@@ -77,7 +75,7 @@ function registerFeedbackTools(server: McpServer, client: EbayClient): void {
         filter: string()
           .optional()
           .describe(
-            'Use this parameter to limit the response based on the specified filter parameters as follows: commentType: Return only feedback with the set type of comments.',
+            'commentType:POSITIVE, NEUTRAL or NEGATIVE; filterImage:true (only with images); topics by subject, such as topics:shipping (also service, packaging, description, refund, quality, price, condition).',
           ),
         limit: int()
           .min(1)
@@ -104,9 +102,7 @@ function registerFeedbackTools(server: McpServer, client: EbayClient): void {
           ),
         sort: string()
           .optional()
-          .describe(
-            'Use this parameter to configure the order of the returned items.',
-          ),
+          .describe('RELEVANCE (default) or TIME (newest first).'),
         transactionId: string()
           .optional()
           .describe(
@@ -157,7 +153,7 @@ function registerFeedbackTools(server: McpServer, client: EbayClient): void {
     'ebay_leave_feedback',
     {
       description:
-        "This method creates and submits feedback to the user's order partner for a line item in the order.",
+        'Posts feedback on your live account to the other party of one order line item.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         leaveFeedbackRequest: looseObject({}).describe(
@@ -186,13 +182,13 @@ function registerFeedbackRatingSummaryTools(
     'ebay_get_feedback_rating_summary',
     {
       description:
-        'This method provides a detailed overview of feedback ratings associated with a user in the eBay marketplace.',
+        "Returns a user's feedback ratings as buyer and seller: averages, counts and positive percentage.",
       annotations: { readOnlyHint: true },
       inputSchema: object({
         filter: string()
           .min(1)
           .describe(
-            'Use this parameter to limit the response based on specified filter values: ratingType: Specifies the type of rating being summarized and returned (Required).',
+            'Required ratingType: OVERALL_EXPERIENCE, OVERALL_EXPERIENCE_COMMENT, ON_TIME_DELIVERY, ITEM_RATING, DSR_ITEM_AS_DESCRIBED, DSR_COMMUNICATION, DSR_SHIPPING_CHARGES or DSR_SHIPPING_TIME. Optional excludeRepeatFeedback:true. Example: ratingType:OVERALL_EXPERIENCE,excludeRepeatFeedback:true',
           ),
         userId: string()
           .min(1)
@@ -222,7 +218,7 @@ function registerRespondToFeedbackTools(
     'ebay_respond_to_feedback',
     {
       description:
-        'This method allows users to respond to feedback provided by the order partner for a specific line item in an order.',
+        'Responds on your live account to feedback the other party left on an order line item.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         respondToFeedbackRequest: looseObject({}).describe(

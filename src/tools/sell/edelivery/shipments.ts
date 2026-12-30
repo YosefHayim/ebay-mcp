@@ -19,17 +19,17 @@ export function registerActualCostsTools(
         trackingNumbers: string()
           .optional()
           .describe(
-            'This query parameter specifies the tracking number(s) of the package(s) for which to retrieve the actual weight and cost.',
+            'Tracking numbers from ebay_create_package. Required unless transBeginTime and transEndTime are sent.',
           ),
         transBeginTime: string()
           .optional()
           .describe(
-            'This query parameter specifies the start time of a transaction in UTC format.',
+            'Start of the date range in UTC, such as 2026-01-01T00:00:00.000Z. Send with transEndTime when trackingNumbers is left out.',
           ),
         transEndTime: string()
           .optional()
           .describe(
-            'This query parameter specifies ending time of a transaction in UTC format.',
+            'End of the date range in UTC, such as 2026-01-31T23:59:59.000Z. Send with transBeginTime when trackingNumbers is left out.',
           ),
       }),
     },
@@ -97,7 +97,7 @@ export function registerHandoverSheetTools(
         trackingNumbers: string()
           .min(1)
           .describe(
-            'This query parameter specifies an array of tracking numbers for the packages for which to retrieve a handover sheet.',
+            'A tracking number from ebay_create_package, for a package in the pickup request.',
           ),
       }),
     },
@@ -127,19 +127,15 @@ export function registerLabelsTools(
       inputSchema: object({
         pageSize: string()
           .optional()
-          .describe(
-            'This query parameter specifies the page size of the retrieved shipping labels.',
-          ),
+          .describe('Label paper size: A4 or THERMAL_PAPER.'),
         printPreference: string()
           .optional()
           .describe(
-            'This query parameter specifies one or more printing preferences to be set when retrieving shipping labels.',
+            'Extra details to print, comma-separated: nameZh, nameEn, remark, skuPrice, skuNo, quantity, listingId, sellerId, buyerId.',
           ),
         trackingNumbers: string()
           .min(1)
-          .describe(
-            'This query parameter specifies an array of tracking numbers of the packages for which to retrieve shipping labels.',
-          ),
+          .describe('A tracking number from ebay_create_package.'),
       }),
     },
     async function getLabels({ pageSize, printPreference, trackingNumbers }) {
@@ -172,9 +168,7 @@ export function registerTrackingTools(
       inputSchema: object({
         trackingNumber: string()
           .min(1)
-          .describe(
-            'This query parameter specifies the tracking number for which to retrieve current tracking event details.',
-          ),
+          .describe("The package's tracking number, from ebay_create_package."),
       }),
     },
     async function getTracking({ trackingNumber }) {

@@ -12,8 +12,7 @@ export function registerEmailCampaignTools(
   server.registerTool(
     'ebay_get_email_campaigns',
     {
-      description:
-        "This method retrieves a list of email campaigns from a seller's eBay store.",
+      description: "Lists the email campaigns of the seller's eBay store.",
       annotations: { readOnlyHint: true },
       inputSchema: object({
         limit: int()
@@ -32,13 +31,11 @@ export function registerEmailCampaignTools(
         q: string()
           .optional()
           .describe(
-            'This field contains filter criteria for the results returned.',
+            'Filter by campaign type, status and marketplace. At least one campaign type is required. Example: campaignType:WELCOME,ITEM_SHOWCASE',
           ),
         sort: string()
           .optional()
-          .describe(
-            'The criteria for sorting email campaign results. See ItemSortEnum for sorting options and their enum values.',
-          ),
+          .describe('Sort order of the campaigns. NEWLY_LISTED when left out.'),
       }),
     },
     async function getEmailCampaigns({ limit, offset, q, sort }) {
@@ -57,7 +54,7 @@ export function registerEmailCampaignTools(
     'ebay_create_email_campaign',
     {
       description:
-        'This method creates a new email campaign. An eBay store owner can create six different types of email campaigns: Welcome, New products & collections, Coupon, Sale event + markdown, Order discount, and Volume pricing.',
+        "Creates an email campaign for the seller's eBay store: welcome, new products, coupon, sale event, order discount or volume pricing.",
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         createEmailCampaignRequest: looseObject({}).describe(
@@ -80,15 +77,12 @@ export function registerEmailCampaignTools(
   server.registerTool(
     'ebay_get_email_campaign',
     {
-      description:
-        'This method returns the details of a single email campaign specified by the email_campaign_id path parameter.',
+      description: 'Returns the details of one email campaign.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         emailCampaignId: string()
           .min(1)
-          .describe(
-            'This path parameter specifies the unique eBay-assigned identifier of the email campaign being retrieved.',
-          ),
+          .describe('The email campaign ID, from ebay_get_email_campaigns.'),
       }),
     },
     async function getEmailCampaign({ emailCampaignId }) {
@@ -106,7 +100,7 @@ export function registerEmailCampaignTools(
     'ebay_update_email_campaign',
     {
       description:
-        'This method lets users update an existing email campaign. Pass the emailCampaignId in the request URL and specify the changes to field values in the request payload.',
+        "Changes a live email campaign's custom fields. Fixed values such as its type cannot change.",
       annotations: {
         readOnlyHint: false,
         destructiveHint: true,
@@ -116,7 +110,7 @@ export function registerEmailCampaignTools(
         emailCampaignId: string()
           .min(1)
           .describe(
-            'This path parameter specifies the unique eBay assigned identifier for the email campaign being updated.',
+            'The ID of the campaign to change, from ebay_get_email_campaigns.',
           ),
         updateCampaignRequest: looseObject({}).describe(
           'eBay UpdateCampaignRequest. Required: audienceCodes (send all of them). emailCampaignType cannot change. Such as {"audienceCodes": ["<code>"], "subject": "New arrivals"}.',
@@ -141,8 +135,7 @@ export function registerEmailCampaignTools(
   server.registerTool(
     'ebay_delete_email_campaign',
     {
-      description:
-        'This method deletes the email campaign specified by the email_campaign_id path parameter.',
+      description: "Deletes one email campaign from the seller's account.",
       annotations: {
         readOnlyHint: false,
         destructiveHint: true,
@@ -152,7 +145,7 @@ export function registerEmailCampaignTools(
         emailCampaignId: string()
           .min(1)
           .describe(
-            'This path parameter specifies the unique eBay-assigned identifier for the email campaign being deleted.',
+            'The ID of the campaign to delete, from ebay_get_email_campaigns.',
           ),
       }),
     },
@@ -171,7 +164,7 @@ export function registerEmailCampaignTools(
     'ebay_get_audiences',
     {
       description:
-        'This method retrieves all available email newsletter audiences for the email campaign type specified by the emailCampaignType path parameter.',
+        'Lists the newsletter audiences for one email campaign type. Their codes are needed to create a campaign.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         emailCampaignType: string()
@@ -209,14 +202,13 @@ export function registerEmailCampaignTools(
   server.registerTool(
     'ebay_get_email_preview',
     {
-      description:
-        'This method returns a preview of the email sent by the email campaign indicated by the email_campaign_id path parameter.',
+      description: 'Returns a preview of the email an email campaign sends.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         emailCampaignId: string()
           .min(1)
           .describe(
-            'This path parameter specifies the unique eBay assigned identifier for the email campaign associated with the preview being retrieved.',
+            'The ID of the campaign to preview, from ebay_get_email_campaigns.',
           ),
       }),
     },
@@ -235,7 +227,7 @@ export function registerEmailCampaignTools(
     'ebay_get_email_report',
     {
       description:
-        "This method returns the seller's email campaign performance report for a time period specified by the startDate and endDate path parameters.",
+        'Returns email campaign results, such as opens and clicks, between startDate and endDate. The range is at most one year.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         endDate: string()

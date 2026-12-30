@@ -15,23 +15,21 @@ export function registerBuyDealTools(
   server.registerTool(
     'ebay_get_deal_items',
     {
-      description: 'This method retrieves a paginated set of deal items.',
+      description: 'Returns a page of eBay deal items.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         categoryIds: string()
           .optional()
-          .describe(
-            'This query parameter specifies the unique identifier of the eBay category for the search.',
-          ),
+          .describe('The eBay category ID to search deals in.'),
         commissionable: string()
           .optional()
           .describe(
-            'This query parameter allows the response to filter by commissionable items.',
+            'Filters the deals by whether the items are commissionable.',
           ),
         deliveryCountry: string()
           .optional()
           .describe(
-            'This query parameter allows the response to only return items that can be shipped to the specified country (2-digit ISO code).',
+            'Return only items that ship to this country, as a 2 letter ISO code.',
           ),
         limit: int()
           .min(1)
@@ -76,14 +74,12 @@ export function registerBuyDealTools(
   server.registerTool(
     'ebay_get_event',
     {
-      description: 'This method retrieves the details for an eBay event.',
+      description: 'Returns the details of one eBay sales event.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         eventId: string()
           .min(1)
-          .describe(
-            'This path parameters specifies the unique identifier for the eBay event being retrieved.',
-          ),
+          .describe('The event ID, from ebay_get_events.'),
       }),
     },
     async function getEvent({ eventId }) {
@@ -103,7 +99,7 @@ export function registerBuyDealTools(
     'ebay_get_events',
     {
       description:
-        'This method returns paginated results containing all eBay events for the specified marketplace.',
+        'Lists all eBay sales events of the marketplace, page by page.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         limit: int()
@@ -137,23 +133,21 @@ export function registerBuyDealTools(
   server.registerTool(
     'ebay_get_event_items',
     {
-      description: 'This method returns a paginated set of event items.',
+      description: 'Returns a page of the items in eBay sales events.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         categoryIds: string()
           .optional()
-          .describe(
-            'This query parameter specifies the unique identifiers of the eBay categories for the search.',
-          ),
+          .describe('The eBay category IDs to search in.'),
         deliveryCountry: string()
           .optional()
           .describe(
-            'This query parameter allows the response to only return items that can be shipped to the specified country (2-digit ISO code).',
+            'Return only items that ship to this country, as a 2 letter ISO code.',
           ),
         eventIds: string()
           .min(1)
           .describe(
-            'This query parameter specifies the unique identifiers for the eBay event items being retrieved.',
+            'The event IDs whose items to return, from ebay_get_events.',
           ),
         limit: int()
           .min(1)

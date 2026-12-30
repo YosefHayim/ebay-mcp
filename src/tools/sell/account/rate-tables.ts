@@ -13,13 +13,13 @@ export function registerRateTableTools(
     'ebay_get_rate_tables',
     {
       description:
-        "This method retrieves a seller's shipping rate tables for the country specified in the country_code query parameter.",
+        "Returns the seller's shipping rate tables and their rateTableId values. Supports US, CA, GB, DE, AU, FR, IT and ES.",
       annotations: { readOnlyHint: true },
       inputSchema: object({
         countryCode: string()
           .optional()
           .describe(
-            'This query parameter specifies the two-letter ISO 3166 code of country for which you want shipping rate table information.',
+            'Two-letter country code, such as US. Leave out to get the rate tables of all marketplaces.',
           ),
       }),
     },

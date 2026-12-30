@@ -13,13 +13,13 @@ export function registerCustomPolicyTools(
     'ebay_get_custom_policies',
     {
       description:
-        "This method retrieves the list of custom policies defined for a seller's account.",
+        "Returns the seller's custom policies for product compliance and takeback rules.",
       annotations: { readOnlyHint: true },
       inputSchema: object({
         policyTypes: string()
           .optional()
           .describe(
-            'This query parameter specifies the type of custom policies to be returned.',
+            'PRODUCT_COMPLIANCE, TAKE_BACK or both, joined with a comma. Leave out to get all types.',
           ),
       }),
     },
@@ -39,7 +39,7 @@ export function registerCustomPolicyTools(
     'ebay_create_custom_policy',
     {
       description:
-        "This method creates a new custom policy that specifies the seller's terms for complying with local governmental regulations.",
+        'Creates a product compliance or takeback policy on the live account. Limit per seller: 60 product compliance and 18 takeback policies.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         customPolicyCreateRequest: looseObject({}).describe(
@@ -63,14 +63,12 @@ export function registerCustomPolicyTools(
     'ebay_get_custom_policy',
     {
       description:
-        'This method retrieves the custom policy specified by the custom_policy_id path parameter.',
+        'Returns one product compliance or takeback policy by its ID.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         customPolicyId: string()
           .min(1)
-          .describe(
-            'This path parameter is the unique identifier of the custom policy to retrieve.',
-          ),
+          .describe('The custom policy ID, from ebay_get_custom_policies.'),
       }),
     },
     async function getCustomPolicy({ customPolicyId }) {
@@ -88,7 +86,7 @@ export function registerCustomPolicyTools(
     'ebay_update_custom_policy',
     {
       description:
-        'This method updates an existing custom policy specified by the custom_policy_id path parameter.',
+        'Updates a custom policy on the live account. Overwrites its name, label and description, so send all three.',
       annotations: {
         readOnlyHint: false,
         destructiveHint: true,
@@ -97,9 +95,7 @@ export function registerCustomPolicyTools(
       inputSchema: object({
         customPolicyId: string()
           .min(1)
-          .describe(
-            'This path parameter is the unique identifier of the custom policy to update.',
-          ),
+          .describe('The custom policy ID, from ebay_get_custom_policies.'),
         customPolicyRequest: looseObject({}).describe(
           'eBay CustomPolicyRequest. This overwrites name, label and description, so send all three. Such as {"name": "Takeback", "label": "Takeback terms", "description": "We take back old devices."}.',
         ),

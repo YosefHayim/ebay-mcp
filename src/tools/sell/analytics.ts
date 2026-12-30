@@ -20,18 +20,16 @@ function registerCustomerServiceMetricTools(
       inputSchema: object({
         customerServiceMetricType: string()
           .min(1)
-          .describe(
-            'Use this path parameter to specify the type of customer service metrics and benchmark data you want returned for the seller.',
-          ),
+          .describe('ITEM_NOT_AS_DESCRIBED or ITEM_NOT_RECEIVED.'),
         evaluationMarketplaceId: string()
           .min(1)
           .describe(
-            'Use this query parameter to specify the Marketplace ID to evaluate for the customer service metrics and benchmark data.',
+            'The marketplace to evaluate, such as EBAY_US. Only some marketplaces are supported.',
           ),
         evaluationType: string()
           .min(1)
           .describe(
-            'Use this path parameter to specify the evaluation period to use for the performance metrics.',
+            'CURRENT (the monthly evaluation on the 20th) or PROJECTED (a daily projection of the next one).',
           ),
       }),
     },
@@ -60,7 +58,7 @@ function registerSellerStandardsProfileTools(
     'ebay_find_seller_standards_profiles',
     {
       description:
-        'This call retrieves all the standards profiles for the associated seller.',
+        "Lists all the seller's standards profiles: level (top rated, above or below standard) and metrics per program and cycle.",
       annotations: { readOnlyHint: true },
       inputSchema: object({}),
     },
@@ -79,19 +77,17 @@ function registerSellerStandardsProfileTools(
     'ebay_get_seller_standards_profile',
     {
       description:
-        'This call retrieves a single standards profile for the associated seller.',
+        "Returns the seller's standards level and metrics for one program and cycle.",
       annotations: { readOnlyHint: true },
       inputSchema: object({
         cycle: string()
           .min(1)
           .describe(
-            'This path parameter is used to specify the cycle for which metrics and metadata will be retrieved.',
+            'CURRENT (last official evaluation) or PROJECTED (as of now).',
           ),
         program: string()
           .min(1)
-          .describe(
-            'This path parameter is used to specify the seller standards program for which metrics and metadata will be retrieved.',
-          ),
+          .describe('PROGRAM_US, PROGRAM_UK, PROGRAM_DE or PROGRAM_GLOBAL.'),
       }),
     },
     async function getSellerStandardsProfile({ cycle, program }) {
@@ -114,28 +110,28 @@ function registerTrafficReportTools(
     'ebay_get_traffic_report',
     {
       description:
-        "This method returns a report that details the user traffic received by a seller's listings.",
+        "Returns a traffic report for the seller's listings, such as impressions, views and sales conversion, by day or by listing.",
       annotations: { readOnlyHint: true },
       inputSchema: object({
         dimension: string()
           .optional()
           .describe(
-            'This query parameter specifies the dimension, or "attribute," that is applied to the report metric.',
+            'DAY or LISTING. LISTING without listing_ids in filter returns at most 200 listings.',
           ),
         filter: string()
           .optional()
           .describe(
-            'This query parameter refines the information returned in the traffic report.',
+            'date_range is required, up to 90 days; marketplace_ids (one) is required for DAY; listing_ids takes up to 200, such as listing_ids:{<ID>|<ID>}. Example: marketplace_ids:{EBAY_US},date_range:[20170601..20170828]',
           ),
         metric: string()
           .optional()
           .describe(
-            'This query parameter specifies the metrics you want covered in the report.',
+            'Comma-separated, such as CLICK_THROUGH_RATE, LISTING_IMPRESSION_TOTAL, LISTING_VIEWS_TOTAL, SALES_CONVERSION_RATE, TOTAL_IMPRESSION_TOTAL, TRANSACTION.',
           ),
         sort: string()
           .optional()
           .describe(
-            'This query parameter sorts the report on the specified metric.',
+            'One metric that is also in metric; a leading minus sorts descending, such as -CLICK_THROUGH_RATE. Not SALES_CONVERSION_RATE; TRANSACTION only descending.',
           ),
       }),
     },

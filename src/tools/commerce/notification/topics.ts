@@ -14,7 +14,7 @@ export function registerTopicTools(
     'ebay_get_topic',
     {
       description:
-        'This method allows applications to retrieve details for the specified topic.',
+        'Returns one notification topic: its supported schema versions, formats and required scopes.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         topicId: string()
@@ -39,7 +39,7 @@ export function registerTopicTools(
     'ebay_get_topics',
     {
       description:
-        'This method returns a paginated collection of all supported topics, along with the details for the topics.',
+        'Lists the notification topics you can subscribe to, with schema versions, formats and topic IDs.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         continuationToken: continuationTokenField,

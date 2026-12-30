@@ -4,17 +4,21 @@ import type { EbayClient } from '../../../ebay/client.js';
 import { createToolReply } from '../../tool-reply.js';
 import { METADATA_API_PATH } from './api-path.js';
 
-const filterField = string()
+const leafCategoryFilterField = string()
   .optional()
   .describe(
-    'This query parameter limits the response by only returning metadata for the specified leaf categories.',
+    'Leaf category IDs, up to 50, separated by a pipe: categoryIds:{3767|171784}. Left out, returns all leaf categories.',
+  );
+
+const categoryFilterField = string()
+  .optional()
+  .describe(
+    'Category IDs, up to 50, separated by a pipe: categoryIds:{3767|171784}. Leaf categories below them are included. Left out, returns every category, which can be a very large reply.',
   );
 
 const marketplaceIdField = string()
   .min(1)
-  .describe(
-    'This path parameter specifies the eBay marketplace for which policy information is retrieved.',
-  );
+  .describe('The eBay marketplace to get the rules of, such as EBAY_US.');
 
 export function registerMarketplaceTools(
   server: McpServer,
@@ -44,13 +48,13 @@ export function registerMarketplaceTools(
     'ebay_get_automotive_parts_compatibility_policies',
     {
       description:
-        'This method returns the eBay policies that define how to list automotive parts compatibility items in the categories of the specified marketplace.',
+        'Returns which categories of a marketplace support parts compatibility, and its rules. For US motors use EBAY_MOTORS_US.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         filter: string()
           .optional()
           .describe(
-            'This query parameter limits the response by returning policy information for only the selected sections of the category tree.',
+            'Category IDs, up to 50, separated by a pipe: categoryIds:{183521|183523|183524}. Left out, returns all supporting categories.',
           ),
         marketplaceId: marketplaceIdField,
       }),
@@ -74,10 +78,10 @@ export function registerMarketplaceTools(
     'ebay_get_category_policies',
     {
       description:
-        'This method returns eBay category policy metadata for all leaf categories on the specified marketplace.',
+        'Returns general listing rules for each leaf category of a marketplace.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
-        filter: filterField,
+        filter: leafCategoryFilterField,
         marketplaceId: marketplaceIdField,
       }),
     },
@@ -97,10 +101,10 @@ export function registerMarketplaceTools(
     'ebay_get_classified_ad_policies',
     {
       description:
-        'This method returns eBay classified ad policy metadata for all leaf categories on the specified marketplace.',
+        'Returns classified ad rules for each leaf category of a marketplace. Does not cover US eBay Motors: use ebay_get_motors_listing_policies.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
-        filter: filterField,
+        filter: leafCategoryFilterField,
         marketplaceId: marketplaceIdField,
       }),
     },
@@ -120,14 +124,12 @@ export function registerMarketplaceTools(
     'ebay_get_currencies',
     {
       description:
-        'This method returns the default currency used by the eBay marketplace specified in the request.',
+        'Returns the default currency of a marketplace, the one to price listings in.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         marketplaceId: string()
           .min(1)
-          .describe(
-            'This path parameter specifies the eBay marketplace for which currency information is retrieved.',
-          ),
+          .describe('The marketplace ID, such as EBAY_US.'),
       }),
     },
     async function getCurrencies({ marketplaceId }) {
@@ -145,19 +147,17 @@ export function registerMarketplaceTools(
     'ebay_get_extended_producer_responsibility_policies',
     {
       description:
-        'This method returns the Extended Producer Responsibility policies for one, multiple, or all eBay categories in an eBay marketplace.',
+        'Returns Extended Producer Responsibility rules by category for a marketplace. They apply to only a few categories.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         filter: string()
           .optional()
           .describe(
-            'A query parameter that can be used to limit the response by returning policy information for only the selected sections of the category tree.',
+            'Category IDs, up to 50, separated by a pipe: categoryIds:{100|101|102}. Child categories are included. Left out, returns every applicable category.',
           ),
         marketplaceId: string()
           .min(1)
-          .describe(
-            'This path parameter specifies the eBay marketplace for which policy information shall be retrieved.',
-          ),
+          .describe('The marketplace ID, such as EBAY_US.'),
       }),
     },
     async function getExtendedProducerResponsibilityPolicies({
@@ -179,14 +179,12 @@ export function registerMarketplaceTools(
     'ebay_get_hazardous_materials_labels',
     {
       description:
-        'This method returns hazardous materials label information for the specified eBay marketplace.',
+        'Lists the hazardous materials signal words, statements and pictograms, with their IDs, to use in listings on a marketplace.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         marketplaceId: string()
           .min(1)
-          .describe(
-            'This path parameter specifies the eBay marketplace for which hazardous materials label information shall be retrieved.',
-          ),
+          .describe('The marketplace ID, such as EBAY_US.'),
       }),
     },
     async function getHazardousMaterialsLabels({ marketplaceId }) {
@@ -204,14 +202,10 @@ export function registerMarketplaceTools(
     'ebay_get_item_condition_policies',
     {
       description:
-        'This method returns item condition metadata on one, multiple, or all eBay categories on an eBay marketplace.',
+        'Returns which item conditions and condition descriptors each category allows, and whether a condition is required.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
-        filter: string()
-          .optional()
-          .describe(
-            'This query parameter limits the response by returning policy information for only the selected sections of the category tree.',
-          ),
+        filter: categoryFilterField,
         marketplaceId: marketplaceIdField,
       }),
     },
@@ -231,14 +225,10 @@ export function registerMarketplaceTools(
     'ebay_get_listing_structure_policies',
     {
       description:
-        'This method returns the eBay policies that define the allowed listing structures for the categories of a specific marketplace.',
+        'Returns which categories of a marketplace allow listings with variations.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
-        filter: string()
-          .optional()
-          .describe(
-            'This query parameter limits the response by returning policy information for only the selected sections of the category tree.',
-          ),
+        filter: categoryFilterField,
         marketplaceId: marketplaceIdField,
       }),
     },
@@ -258,10 +248,10 @@ export function registerMarketplaceTools(
     'ebay_get_listing_type_policies',
     {
       description:
-        'This method returns eBay listing type policy metadata for all leaf categories on the specified marketplace.',
+        'Returns listing type rules for each leaf category of a marketplace.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
-        filter: filterField,
+        filter: leafCategoryFilterField,
         marketplaceId: marketplaceIdField,
       }),
     },
@@ -281,10 +271,10 @@ export function registerMarketplaceTools(
     'ebay_get_motors_listing_policies',
     {
       description:
-        'This method returns eBay Motors policy metadata for all leaf categories on the specified marketplace.',
+        'Returns eBay Motors listing rules for each leaf category. For US motors categories use EBAY_MOTORS_US.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
-        filter: filterField,
+        filter: leafCategoryFilterField,
         marketplaceId: marketplaceIdField,
       }),
     },
@@ -304,14 +294,10 @@ export function registerMarketplaceTools(
     'ebay_get_negotiated_price_policies',
     {
       description:
-        'This method returns the eBay policies that define the supported negotiated price features (like "best offer") for the categories of a specific marketplace.',
+        'Returns which categories of a marketplace support negotiated prices, such as Best Offer.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
-        filter: string()
-          .optional()
-          .describe(
-            'This query parameter limits the response by returning policy information for only the selected sections of the category tree.',
-          ),
+        filter: categoryFilterField,
         marketplaceId: marketplaceIdField,
       }),
     },
@@ -331,7 +317,7 @@ export function registerMarketplaceTools(
     'ebay_get_product_safety_labels',
     {
       description:
-        'This method returns product safety label information for the specified eBay marketplace.',
+        'Lists the product safety statements and pictograms, with their IDs, to use in listings on a marketplace.',
       annotations: { readOnlyHint: true },
       inputSchema: object({ marketplaceId: marketplaceIdField }),
     },
@@ -350,19 +336,17 @@ export function registerMarketplaceTools(
     'ebay_get_regulatory_policies',
     {
       description:
-        'This method returns regulatory policies for one, multiple, or all eBay categories in an eBay marketplace.',
+        'Returns the regulatory rules of each category on a marketplace, such as whether product safety labels are required.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         filter: string()
           .optional()
           .describe(
-            'A query parameter that can be used to limit the response by returning policy information for only the selected sections of the category tree.',
+            'Category IDs, up to 50, separated by a pipe: categoryIds:{100|101|102}. Left out, returns every listing category.',
           ),
         marketplaceId: string()
           .min(1)
-          .describe(
-            'This path parameter specifies the eBay marketplace for which policy information shall be retrieved.',
-          ),
+          .describe('The marketplace ID, such as EBAY_US.'),
       }),
     },
     async function getRegulatoryPolicies({ filter, marketplaceId }) {
@@ -384,11 +368,7 @@ export function registerMarketplaceTools(
         'Returns, for each category of a marketplace, whether a listing needs a return policy and what it may say for domestic and international returns. Without a filter the reply holds every category and is very large.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
-        filter: string()
-          .optional()
-          .describe(
-            'This query parameter limits the response by returning policy information for only the selected sections of the category tree.',
-          ),
+        filter: categoryFilterField,
         marketplaceId: marketplaceIdField,
       }),
     },
@@ -408,10 +388,10 @@ export function registerMarketplaceTools(
     'ebay_get_shipping_policies',
     {
       description:
-        'This method returns eBay shipping policy metadata for all leaf categories on the specified marketplace.',
+        'Returns shipping rules for each leaf category of a marketplace.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
-        filter: filterField,
+        filter: leafCategoryFilterField,
         marketplaceId: marketplaceIdField,
       }),
     },
@@ -431,10 +411,10 @@ export function registerMarketplaceTools(
     'ebay_get_site_visibility_policies',
     {
       description:
-        'This method returns eBay international site visibility policy metadata for all leaf categories on the specified marketplace.',
+        'Returns international site visibility rules for each leaf category of a marketplace.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
-        filter: filterField,
+        filter: leafCategoryFilterField,
         marketplaceId: marketplaceIdField,
       }),
     },
@@ -459,14 +439,12 @@ export function registerCountryTools(
     'ebay_get_sales_tax_jurisdictions',
     {
       description:
-        'This method retrieves all sales-tax jurisdictions for the country specified in the countryCode path parameter.',
+        'Lists the sales tax jurisdictions of the US or Canada, for which a seller can set up tax tables.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         countryCode: string()
           .min(1)
-          .describe(
-            'This path parameter specifies the two-letter ISO 3166 country code for the country whose jurisdictions you want to retrieve.',
-          ),
+          .describe('US or CA, the only supported values.'),
       }),
     },
     async function getSalesTaxJurisdictions({ countryCode }) {

@@ -16,13 +16,13 @@ export function registerReturnPolicyTools(
     'ebay_account_get_return_policies',
     {
       description:
-        'This method retrieves all the return policies configured for the marketplace you specify using the marketplace_id query parameter.',
+        "Returns all the seller's return policies for one marketplace.",
       annotations: { readOnlyHint: true },
       inputSchema: object({
         marketplaceId: string()
           .min(1)
           .describe(
-            'This query parameter specifies the ID of the eBay marketplace of the policies you want to retrieve.',
+            'The marketplace whose policies to return, such as EBAY_US.',
           ),
       }),
     },
@@ -42,7 +42,7 @@ export function registerReturnPolicyTools(
     'ebay_create_return_policy',
     {
       description:
-        "This method creates a new return policy where the policy encapsulates seller's terms for returning items.",
+        'Creates a return business policy for one marketplace on the live account. Not for motor vehicle listings.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         returnPolicyRequest: looseObject({}).describe(
@@ -65,14 +65,13 @@ export function registerReturnPolicyTools(
   server.registerTool(
     'ebay_get_return_policy',
     {
-      description:
-        'This method retrieves the complete details of the return policy specified by the returnPolicyId path parameter.',
+      description: 'Returns one return policy by its ID.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         returnPolicyId: string()
           .min(1)
           .describe(
-            'This path parameter specifies the unique identifier of the return policy you want to retrieve.',
+            'The return policy ID, from ebay_account_get_return_policies.',
           ),
       }),
     },
@@ -91,7 +90,7 @@ export function registerReturnPolicyTools(
     'ebay_update_return_policy',
     {
       description:
-        'This method updates an existing return policy. Specify the policy you want to update using the return_policy_id path parameter.',
+        'Replaces a return policy on the live account. Send the complete policy, not only the changes.',
       annotations: {
         readOnlyHint: false,
         destructiveHint: true,
@@ -101,7 +100,7 @@ export function registerReturnPolicyTools(
         returnPolicyId: string()
           .min(1)
           .describe(
-            'This path parameter specifies the ID of the return policy you want to update.',
+            'ID of the policy to replace, from ebay_account_get_return_policies.',
           ),
         returnPolicyRequest: looseObject({}).describe(
           RETURN_POLICY_DESCRIPTION,
@@ -123,8 +122,7 @@ export function registerReturnPolicyTools(
   server.registerTool(
     'ebay_delete_return_policy',
     {
-      description:
-        'This method deletes a return policy. Supply the ID of the policy you want to delete in the returnPolicyId path parameter.',
+      description: 'Deletes a return policy from the live account.',
       annotations: {
         readOnlyHint: false,
         destructiveHint: true,
@@ -134,7 +132,7 @@ export function registerReturnPolicyTools(
         returnPolicyId: string()
           .min(1)
           .describe(
-            'This path parameter specifies the unique identifier of the return policy you want to delete.',
+            'ID of the policy to delete, from ebay_account_get_return_policies.',
           ),
       }),
     },
@@ -153,18 +151,16 @@ export function registerReturnPolicyTools(
     'ebay_get_return_policy_by_name',
     {
       description:
-        'This method retrieves the details of a specific return policy.',
+        'Returns one return policy, found by its name and marketplace.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         marketplaceId: string()
           .min(1)
-          .describe(
-            'This query parameter specifies the ID of the eBay marketplace of the policy you want to retrieve.',
-          ),
+          .describe('The marketplace of the policy, such as EBAY_US.'),
         name: string()
           .min(1)
           .describe(
-            'This query parameter specifies the seller-defined name of the return policy you want to retrieve.',
+            "The seller's name for the policy, as listed by ebay_account_get_return_policies.",
           ),
       }),
     },

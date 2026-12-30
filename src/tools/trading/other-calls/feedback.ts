@@ -101,7 +101,9 @@ export function registerTradingFeedbackTools(
           'UserIDDescending',
         ])
           .optional()
-          .describe('Sort order. EndTimeDescending is the default.'),
+          .describe(
+            'The order of the items. eBay uses EndTimeDescending when left out.',
+          ),
         pageNumber: pageNumberField,
         entriesPerPage: entriesPerPageField,
       }),

@@ -12,18 +12,18 @@ function registerRateLimitTools(server: McpServer, client: EbayClient): void {
     'ebay_get_rate_limits',
     {
       description:
-        'This method retrieves the call limit and utilization data for an application.',
+        "Returns your application's call limits for eBay REST and Trading APIs: quota, calls made, calls left and reset time.",
       annotations: { readOnlyHint: true },
       inputSchema: object({
         apiContext: string()
           .optional()
           .describe(
-            'This optional query parameter filters the result to include only the specified API context.',
+            'Only limits for this API family: buy, sell, commerce, developer or tradingapi. Leave out for all.',
           ),
         apiName: string()
           .optional()
           .describe(
-            'This optional query parameter filters the result to include only the APIs specified.',
+            'Only limits for this API, such as browse, inventory, taxonomy or tradingapi. Leave out for all.',
           ),
       }),
     },
@@ -48,18 +48,18 @@ function registerUserRateLimitTools(
     'ebay_get_user_rate_limits',
     {
       description:
-        'This method retrieves the call limit and utilization data for an application user.',
+        "Returns the signed-in user's call limits, for APIs that limit calls per user: quota, calls made, calls left and reset time.",
       annotations: { readOnlyHint: true },
       inputSchema: object({
         apiContext: string()
           .optional()
           .describe(
-            'This optional query parameter filters the result to include only the specified API context.',
+            'Only per-user limits for this API family: buy, sell, commerce, developer or tradingapi. Leave out for all.',
           ),
         apiName: string()
           .optional()
           .describe(
-            'This optional query parameter filters the result to include only the APIs specified.',
+            'Only per-user limits for this API, such as browse, inventory, taxonomy or tradingapi. Leave out for all.',
           ),
       }),
     },

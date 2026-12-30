@@ -20,7 +20,7 @@ export function registerCommerceTaxonomyTools(
     'ebay_fetch_item_aspects',
     {
       description:
-        'This method returns a complete list of aspects for all of the leaf categories that belong to an eBay marketplace.',
+        'Returns the aspects of every leaf category in a category tree as a gzipped file that can exceed 100 MB. For one category use ebay_get_item_aspects_for_category.',
       annotations: { readOnlyHint: true },
       inputSchema: object({ categoryTreeId: categoryTreeIdField }),
     },
@@ -65,7 +65,7 @@ export function registerCommerceTaxonomyTools(
     'ebay_get_category_tree',
     {
       description:
-        'This method retrieves the complete category tree that is identified by the category_tree_id parameter.',
+        "Returns a marketplace's whole category tree, which can be very large. For one branch use ebay_get_category_subtree.",
       annotations: { readOnlyHint: true },
       inputSchema: object({ categoryTreeId: categoryTreeIdField }),
     },
@@ -83,8 +83,7 @@ export function registerCommerceTaxonomyTools(
   server.registerTool(
     'ebay_get_category_subtree',
     {
-      description:
-        'This call retrieves the details of all nodes of the category tree hierarchy (the subtree) below a specified category of a category tree.',
+      description: 'Returns one category and all categories below it.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         categoryId: string()
@@ -111,7 +110,7 @@ export function registerCommerceTaxonomyTools(
     'ebay_get_category_suggestions',
     {
       description:
-        'This call returns an array of category tree leaf nodes in the specified category tree that are considered by eBay to most closely correspond to the query string q.',
+        'Suggests leaf categories for an item description, most relevant first. Does not work in the Sandbox.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         categoryTreeId: categoryTreeIdField,
@@ -138,7 +137,7 @@ export function registerCommerceTaxonomyTools(
     'ebay_get_item_aspects_for_category',
     {
       description:
-        'This call returns a list of aspects that are appropriate or necessary for accurately describing items in the specified leaf category.',
+        'Returns the item aspects (such as color) that a leaf category requires or recommends for a listing.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         categoryId: string()
@@ -165,7 +164,7 @@ export function registerCommerceTaxonomyTools(
     'ebay_get_compatibility_properties',
     {
       description:
-        'This call retrieves the compatible vehicle aspects that are used to define a motor vehicle that is compatible with a motor vehicle part or accessory.',
+        'Returns the vehicle properties, such as Make, Model and Year, that describe which vehicles a part fits in a category.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         categoryTreeId: string()
@@ -194,7 +193,7 @@ export function registerCommerceTaxonomyTools(
     'ebay_taxonomy_get_compatibility_property_values',
     {
       description:
-        'This call retrieves applicable compatible vehicle property values based on the specified eBay marketplace, specified eBay category, and filters used in the request.',
+        'Returns the possible values of one vehicle property, such as all trims, for a parts category.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         categoryTreeId: string()
@@ -213,7 +212,7 @@ export function registerCommerceTaxonomyTools(
         filter: string()
           .optional()
           .describe(
-            'One or more compatible vehicle property name/value pairs are passed in through this query parameter.',
+            'Narrows the values by vehicle properties as name:value pairs joined by commas, such as Year:2018,Make:Toyota,Model:Camry. Put a backslash before a comma inside a value.',
           ),
       }),
     },
@@ -242,7 +241,7 @@ export function registerCommerceTaxonomyTools(
     'ebay_get_expired_categories',
     {
       description:
-        'This method retrieves the mappings of expired leaf categories in the specified category tree to their corresponding active leaf categories.',
+        'Maps expired leaf categories to the active ones that replaced them. Expired categories with no replacement are not listed.',
       annotations: { readOnlyHint: true },
       inputSchema: object({ categoryTreeId: categoryTreeIdField }),
     },

@@ -15,8 +15,7 @@ export function registerPostOrderReturnShippingTools(
   server.registerTool(
     'ebay_get_shipment_tracking_info',
     {
-      description:
-        'Gets the tracking scans of a returned package. Uses the Post-Order call getShipmentTrackingInfo.',
+      description: 'Returns the tracking scans of a returned package.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         returnId: string().min(1).describe(RETURN_ID_DESCRIPTION),

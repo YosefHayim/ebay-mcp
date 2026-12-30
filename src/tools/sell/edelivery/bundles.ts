@@ -18,9 +18,7 @@ export function registerBundleTools(
       inputSchema: object({
         bundleId: string()
           .min(1)
-          .describe(
-            'This path parameter specifies the unique identifier of the bundle being canceled.',
-          ),
+          .describe('The bundle ID, from ebay_create_bundle.'),
       }),
     },
     async function cancelBundle({ bundleId }) {
@@ -67,9 +65,7 @@ export function registerBundleTools(
       inputSchema: object({
         bundleId: string()
           .min(1)
-          .describe(
-            'This path parameter specifies the unique identifier of the bundle being retrieved.',
-          ),
+          .describe('The bundle ID, from ebay_create_bundle.'),
       }),
     },
     async function getBundle({ bundleId }) {
@@ -92,9 +88,7 @@ export function registerBundleTools(
       inputSchema: object({
         bundleId: string()
           .min(1)
-          .describe(
-            'This path parameter specifies the unique identifier of the bundle for which to retrieve a label.',
-          ),
+          .describe('The bundle ID, from ebay_create_bundle.'),
       }),
     },
     async function getBundleLabel({ bundleId }) {

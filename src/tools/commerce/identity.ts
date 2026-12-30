@@ -15,7 +15,7 @@ export function registerCommerceIdentityTools(
     'ebay_get_user',
     {
       description:
-        'This method retrieves the account profile information for an authenticated user, which requires a User access token.',
+        "Returns the signed-in user's account profile. The token's scopes decide which fields are included.",
       annotations: { readOnlyHint: true },
       inputSchema: object({}),
     },

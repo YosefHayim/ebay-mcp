@@ -21,15 +21,13 @@ export function registerSellRecommendationTools(
         filter: string()
           .optional()
           .describe(
-            'Provide a list of key-value pairs to specify the criteria you want to use to filter the response.',
+            'Only recommendationTypes:{AD} is supported, and it is also the default when left out.',
           ),
         limit: int()
           .min(1)
           .max(500)
           .optional()
-          .describe(
-            'Use this query parameter to set the maximum number of ads to return on a page from the paginated response.',
-          ),
+          .describe('Listings per page. Default 10, maximum 500.'),
         offset: int()
           .min(0)
           .optional()

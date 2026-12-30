@@ -96,7 +96,7 @@ export function registerTradingOrderTools(
         feedbackInfo: looseObject({})
           .optional()
           .describe(
-            'Feedback for the buyer, with all of CommentText, CommentType and TargetUser, such as {"CommentType": "Positive", "CommentText": "Fast payment", "TargetUser": "buyer_id"}.',
+            'Feedback for the buyer; send all of CommentText, CommentType and TargetUser: {"CommentType": "Positive", "CommentText": "Fast payment", "TargetUser": "buyer_id"}.',
           ),
       }),
     },
@@ -139,7 +139,7 @@ export function registerTradingOrderTools(
         createTimeFrom: string()
           .optional()
           .describe(
-            'Earliest creation time, in ISO 8601. Use it with createTimeTo.',
+            'Return orders created at or after this ISO 8601 time. Send createTimeTo with it.',
           ),
         createTimeTo: string()
           .optional()

@@ -22,7 +22,7 @@ export function registerMerchandisingTools(
     'ebay_merchandising_get_similar_items',
     {
       description:
-        'Gets listings similar to one listing. Works in production only, not in the sandbox. Uses the Merchandising call getSimilarItems.',
+        'Returns listings similar to one listing. Works in production only, not in the sandbox.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         itemId: string()
@@ -76,7 +76,7 @@ export function registerMerchandisingTools(
     'ebay_merchandising_get_most_watched_items',
     {
       description:
-        'Gets the listings that most buyers are watching, optionally in one category. Works in production only, not in the sandbox. Uses the Merchandising call getMostWatchedItems.',
+        'Returns the listings most buyers are watching, optionally in one category. Works in production only, not in the sandbox.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         categoryId: string()
@@ -105,7 +105,7 @@ export function registerMerchandisingTools(
     'ebay_merchandising_get_related_category_items',
     {
       description:
-        'Gets listings from categories related to a category or a listing. Works in production only, not in the sandbox. Uses the Merchandising call getRelatedCategoryItems.',
+        'Returns listings from categories related to a category or a listing. Works in production only, not in the sandbox.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         categoryId: string()
@@ -141,7 +141,7 @@ export function registerMerchandisingTools(
     'ebay_merchandising_get_version',
     {
       description:
-        'Gets the current version of the Merchandising API. Works in production only, not in the sandbox. Uses the Merchandising call getVersion.',
+        'Returns the current version of the Merchandising API. Works in production only, not in the sandbox.',
       annotations: { readOnlyHint: true },
       inputSchema: object({}),
     },
