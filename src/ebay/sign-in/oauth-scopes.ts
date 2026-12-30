@@ -1,4 +1,8 @@
-import { DIGITS, hasOnlyCharacters, LOWERCASE_LETTERS } from '../characters.js';
+import {
+  DIGITS,
+  hasOnlyCharacters,
+  LOWERCASE_LETTERS,
+} from '../../characters.js';
 
 /** The scope of the application token for public calls, such as Buy Browse search. */
 export const BASE_APPLICATION_SCOPE = 'https://api.ebay.com/oauth/api_scope';

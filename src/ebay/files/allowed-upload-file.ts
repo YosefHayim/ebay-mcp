@@ -1,7 +1,7 @@
 import { open, realpath } from 'node:fs/promises';
 import path from 'node:path';
 
-import { readUploadFolders } from '../environment.js';
+import { readUploadFolders } from '../../environment.js';
 
 export interface UploadFileLimits {
   /** Lowercase extensions such as .png, or null for any type. */

@@ -2,7 +2,7 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import { enum as choice, object, string } from 'zod';
 
 import type { EbayClient } from '../../ebay/client.js';
-import { SELL_LEADS_SCOPE } from '../../ebay/oauth-scopes.js';
+import { SELL_LEADS_SCOPE } from '../../ebay/sign-in/oauth-scopes.js';
 import { createToolReply } from '../tool-reply.js';
 
 const LEADS_API_PATH = '/sell/leads/v1';

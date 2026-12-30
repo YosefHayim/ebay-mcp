@@ -4,7 +4,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import type { TokenKind } from './access-token.js';
+import type { TokenKind } from './sign-in/access-token.js';
 import { EbayClient } from './client.js';
 import type { EbayCredentials } from '../environment.js';
 

@@ -1,7 +1,7 @@
 /** One call to eBay as the tool files describe it, and the headers it is sent with. */
 import type { EbayCredentials } from '../environment.js';
-import type { TokenKind } from './access-token.js';
-import type { SignatureHeaders } from './signature.js';
+import type { TokenKind } from './sign-in/access-token.js';
+import type { SignatureHeaders } from './sign-in/signature.js';
 import type { QueryField } from './url.js';
 
 export interface EbayRequest {

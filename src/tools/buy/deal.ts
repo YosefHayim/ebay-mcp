@@ -3,7 +3,7 @@ import { object, string, int } from 'zod';
 
 import type { EbayClient } from '../../ebay/client.js';
 import { createToolReply } from '../tool-reply.js';
-import { BUY_DEAL_SCOPE } from '../../ebay/oauth-scopes.js';
+import { BUY_DEAL_SCOPE } from '../../ebay/sign-in/oauth-scopes.js';
 
 const DEAL_API_PATH = '/buy/deal/v1';
 

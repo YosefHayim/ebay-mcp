@@ -6,7 +6,7 @@ import { createToolReply } from '../tool-reply.js';
 import {
   BUY_MARKETING_SCOPE,
   BUY_SIMILAR_ITEMS_SCOPE,
-} from '../../ebay/oauth-scopes.js';
+} from '../../ebay/sign-in/oauth-scopes.js';
 
 const MARKETING_API_PATH = '/buy/marketing/v1';
 

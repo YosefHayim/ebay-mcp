@@ -1,7 +1,7 @@
 import { Buffer } from 'node:buffer';
 import { createHash, createPrivateKey, sign } from 'node:crypto';
 
-import type { SigningKey } from '../environment.js';
+import type { SigningKey } from '../../environment.js';
 
 export interface SignedRequest {
   method: string;

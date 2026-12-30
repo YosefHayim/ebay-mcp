@@ -2,7 +2,7 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import { object, string } from 'zod';
 
 import type { EbayClient } from '../../ebay/client.js';
-import { BUY_ITEM_FEED_SCOPE } from '../../ebay/oauth-scopes.js';
+import { BUY_ITEM_FEED_SCOPE } from '../../ebay/sign-in/oauth-scopes.js';
 import { createSavedFileReply } from '../tool-reply.js';
 import { createFeedDownloadHeaders, feedByteRange } from './feed-byte-range.js';
 
