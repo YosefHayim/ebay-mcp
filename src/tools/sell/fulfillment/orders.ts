@@ -93,7 +93,7 @@ export function registerOrderTools(
     'ebay_issue_refund',
     {
       description:
-        'Important! Due to EU & UK Payments regulatory requirements, an additional security verification via Digital Signatures is required for certain API calls that are made on behalf of EU/UK sellers, including issueRefund.',
+        "Refunds the buyer of an order, in full or in part, with the seller's money. Ask the seller first. Sellers in the EU and UK need a signing key for this.",
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         orderId: string()

@@ -22,7 +22,11 @@ export function registerInventoryTaskTools(
           .describe(
             'The feed type associated with the inventory tasks being retrieved.',
           ),
-        scheduleId: string().optional().describe('.'),
+        scheduleId: string()
+          .optional()
+          .describe(
+            'Leave this out: eBay has no schedules for inventory reports yet.',
+          ),
         lookBackDays: lookBackDaysField,
         dateRange: string()
           .optional()

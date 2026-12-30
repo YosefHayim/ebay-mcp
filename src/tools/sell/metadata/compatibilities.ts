@@ -14,7 +14,7 @@ export function registerCompatibilitiesTools(
     {
       description:
         'This method is used to retrieve all compatible application name-value pairs for a part based on the provided specification(s).',
-      annotations: { readOnlyHint: false, destructiveHint: true },
+      annotations: { readOnlyHint: true },
       inputSchema: object({
         specificationRequest: looseObject({}).describe(
           'eBay SpecificationRequest, such as {"categoryId": "<leaf category ID>", "specifications": [{"propertyName": "Load Index", "propertyValue": "91"}]}.',
@@ -38,7 +38,7 @@ export function registerCompatibilitiesTools(
     {
       description:
         'This method is used to retrieve product compatibility property names for the specified compatibility-enabled category.',
-      annotations: { readOnlyHint: false, destructiveHint: true },
+      annotations: { readOnlyHint: true },
       inputSchema: object({
         propertyNamesRequest: looseObject({}).describe(
           'eBay PropertyNamesRequest. Required: categoryId. Such as {"categoryId": "<leaf category ID>"}.',
@@ -62,7 +62,7 @@ export function registerCompatibilitiesTools(
     {
       description:
         'This method is used to retrieve product compatibility property values associated with a single property name, in the specified category.',
-      annotations: { readOnlyHint: false, destructiveHint: true },
+      annotations: { readOnlyHint: true },
       inputSchema: object({
         propertyValuesRequest: looseObject({}).describe(
           'eBay PropertyValuesRequest. Required: categoryId, propertyName. Such as {"categoryId": "<leaf category ID>", "propertyName": "Year"}.',
@@ -86,7 +86,7 @@ export function registerCompatibilitiesTools(
     {
       description:
         'This method is used to retrieve product compatibility property values associated with multiple property names, in the specified category.',
-      annotations: { readOnlyHint: false, destructiveHint: true },
+      annotations: { readOnlyHint: true },
       inputSchema: object({
         multiCompatibilityPropertyValuesRequest: looseObject({}).describe(
           'eBay MultiCompatibilityPropertyValuesRequest. Required: categoryId, propertyNames, propertyFilters. Such as {"categoryId": "<leaf category ID>", "propertyNames": ["Trim", "Engine"], "propertyFilters": [{"propertyName": "Make", "propertyValue": "Toyota"}]}.',
@@ -112,7 +112,7 @@ export function registerCompatibilitiesTools(
     {
       description:
         'This method is used to retrieve all available item compatibility details for the specified product.',
-      annotations: { readOnlyHint: false, destructiveHint: true },
+      annotations: { readOnlyHint: true },
       inputSchema: object({
         productRequest: looseObject({}).describe(
           'eBay ProductRequest. Required: productIdentifier (epid, upc, ean, isbn or productId). Such as {"productIdentifier": {"epid": "<ePID>"}}.',

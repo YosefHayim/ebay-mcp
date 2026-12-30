@@ -185,7 +185,7 @@ export function registerOfferTools(
     'ebay_delete_offer',
     {
       description:
-        'If used against an unpublished offer, this call will permanently delete that offer.',
+        'Deletes an offer for good. If the offer is published, this also ends the listing on eBay, or removes that variation from it. Ask the seller first.',
       annotations: {
         readOnlyHint: false,
         destructiveHint: true,
@@ -215,7 +215,7 @@ export function registerOfferTools(
     {
       description:
         'This call is used to retrieve the expected listing fees for up to 250 unpublished offers.',
-      annotations: { readOnlyHint: false, destructiveHint: true },
+      annotations: { readOnlyHint: true },
       inputSchema: object({
         offerKeysWithId: looseObject({}).describe(
           'eBay OfferKeysWithId, such as {"offers": [{"offerId": "123"}]}.',

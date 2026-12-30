@@ -398,7 +398,7 @@ export function registerPromotionTools(
         promotionId: string()
           .min(1)
           .describe(
-            'This path parameter takes a concatenation of the ID of the paused discount being resumed with the listing set plus the marketplace ID on which the discount is…',
+            'The paused discount and its marketplace, joined with @, such as <promotion ID>@EBAY_US. Find the ID with ebay_get_promotions.',
           ),
       }),
     },

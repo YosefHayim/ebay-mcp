@@ -381,7 +381,7 @@ export function registerMarketplaceTools(
     'ebay_metadata_get_return_policies',
     {
       description:
-        'This method returns the eBay policies that define whether or not you must include a return policy for the items you list in the categories of a specific marketplace, plus the guidelines for creating domestic and…',
+        'Returns, for each category of a marketplace, whether a listing needs a return policy and what it may say for domestic and international returns. Without a filter the reply holds every category and is very large.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         filter: string()
