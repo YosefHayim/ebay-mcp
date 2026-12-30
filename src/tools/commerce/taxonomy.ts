@@ -8,7 +8,7 @@ const TAXONOMY_API_PATH = '/commerce/taxonomy/v1';
 const categoryTreeIdField = string()
   .min(1)
   .describe(
-    'The unique identifier of the eBay category tree. The category tree ID for an eBay marketplace can be retrieved using the getDefaultCategoryTreeId method.',
+    'The category tree ID of the marketplace, from ebay_get_default_category_tree_id.',
   );
 
 export function registerCommerceTaxonomyTools(
