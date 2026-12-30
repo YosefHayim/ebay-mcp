@@ -204,9 +204,11 @@ export function registerAdGroupTools(
           .describe(
             'This path parameter specifies the unique eBay-assigned identifier of the ad campaign for which keyword suggestions will be provided.',
           ),
-        targetedKeywordRequest: looseObject({}).describe(
-          'eBay TargetedKeywordRequest, such as {"listingIds": ["123456789012"], "matchType": "BROAD"}.',
-        ),
+        targetedKeywordRequest: looseObject({})
+          .optional()
+          .describe(
+            'eBay TargetedKeywordRequest, such as {"listingIds": ["123456789012"], "matchType": "BROAD"}.',
+          ),
       }),
     },
     async function suggestKeywords({
