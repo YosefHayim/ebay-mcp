@@ -2,7 +2,7 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import { looseObject, object, string } from 'zod';
 
 import type { EbayClient } from '../../ebay/client.js';
-import { createToolReply } from '../tool-reply.js';
+import { createSavedFileReply, createToolReply } from '../tool-reply.js';
 import type { UploadFileLimits } from '../../ebay/allowed-upload-file.js';
 import { uploadFilePathField } from '../upload-file-path-field.js';
 
@@ -359,7 +359,7 @@ function registerPostOrderDocumentTools(
         },
         `${documentId}.pdf`,
       );
-      return { content: [{ type: 'text', text: savedFilePath }] };
+      return createSavedFileReply(savedFilePath);
     },
   );
 

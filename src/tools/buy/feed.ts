@@ -2,7 +2,7 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import { object, string, int } from 'zod';
 
 import type { EbayClient } from '../../ebay/client.js';
-import { createToolReply } from '../tool-reply.js';
+import { createSavedFileReply, createToolReply } from '../tool-reply.js';
 import { BUY_ITEM_FEED_SCOPE } from '../../ebay/oauth-scopes.js';
 import { createFeedDownloadHeaders, feedByteRange } from './feed-byte-range.js';
 
@@ -138,7 +138,7 @@ export function registerBuyFeedTools(
         },
         `feed-file-${fileId}.gz`,
       );
-      return { content: [{ type: 'text', text: savedFilePath }] };
+      return createSavedFileReply(savedFilePath);
     },
   );
 

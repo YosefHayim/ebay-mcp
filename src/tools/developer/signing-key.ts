@@ -3,6 +3,7 @@ import { object, enum as choice } from 'zod';
 
 import type { EbayClient } from '../../ebay/client.js';
 import { createToolReply } from '../tool-reply.js';
+import { KEY_MANAGEMENT_API_PATH } from './key-management.js';
 
 export function registerDeveloperSigningKeyTools(
   server: McpServer,
@@ -25,7 +26,7 @@ export function registerDeveloperSigningKeyTools(
     async function createSigningKey({ signingKeyCipher }) {
       const ebayReply = await client.sendRequest({
         method: 'POST',
-        path: '/developer/key_management/v1/signing_key',
+        path: `${KEY_MANAGEMENT_API_PATH}/signing_key`,
         tokenKind: 'application',
         host: 'apiz',
         document: { signingKeyCipher },

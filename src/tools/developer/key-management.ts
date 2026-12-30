@@ -4,7 +4,7 @@ import { object, string } from 'zod';
 import type { EbayClient } from '../../ebay/client.js';
 import { createToolReply } from '../tool-reply.js';
 
-const KEY_MANAGEMENT_API_PATH = '/developer/key_management/v1';
+export const KEY_MANAGEMENT_API_PATH = '/developer/key_management/v1';
 
 export function registerDeveloperKeyManagementTools(
   server: McpServer,
