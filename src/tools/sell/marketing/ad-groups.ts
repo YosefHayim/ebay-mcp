@@ -176,9 +176,11 @@ export function registerAdGroupTools(
             'The ID of the ad group to get ideas for, from ebay_get_ad_groups.',
           ),
         campaignId: campaignIdField,
-        targetedKeywordRequest: looseObject({}).describe(
-          'eBay TargetedKeywordRequest, such as {"listingIds": ["123456789012"], "matchType": "BROAD"}.',
-        ),
+        targetedKeywordRequest: looseObject({})
+          .optional()
+          .describe(
+            'eBay TargetedKeywordRequest, such as {"listingIds": ["123456789012"], "matchType": "BROAD"}.',
+          ),
       }),
     },
     async function suggestKeywords({
