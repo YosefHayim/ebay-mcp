@@ -1,3 +1,4 @@
+import { credentials as sharedCredentials } from '../../testing/mcp-connection.js';
 import { describe, expect, test } from 'vitest';
 
 import type { EbayCredentials } from '../../environment.js';
@@ -9,13 +10,9 @@ import {
 import { PRODUCTION_SCOPES } from './oauth-scopes.js';
 
 const credentials: EbayCredentials = {
-  clientId: 'client-id',
-  clientSecret: 'client-secret',
+  ...sharedCredentials,
   site: 'production',
   refreshToken: null,
-  marketplaceId: 'EBAY_US',
-  contentLanguage: 'en-US',
-  buyerLocation: null,
 };
 
 describe('an incomplete token reply', function describeIncompleteTokenReply() {

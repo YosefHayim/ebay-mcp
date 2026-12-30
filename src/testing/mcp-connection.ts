@@ -5,6 +5,15 @@ import {
   type JSONRPCMessage,
 } from '@modelcontextprotocol/server';
 import { vi } from 'vitest';
+import {
+  array,
+  boolean,
+  looseObject,
+  number,
+  record,
+  string,
+  unknown,
+} from 'zod';
 
 import { EbayClient } from '../ebay/client.js';
 import type { EbayCredentials } from '../environment.js';
@@ -140,6 +149,68 @@ export function stubEbayFetch(ebayDocument: unknown): Request[] {
     }
 
     return Promise.resolve(Response.json(ebayDocument));
+  }
+
+  vi.stubGlobal('fetch', replyToFetch);
+  return calls;
+}
+
+const toolListReply = looseObject({
+  result: looseObject({
+    tools: array(
+      looseObject({
+        name: string(),
+        description: string(),
+        annotations: looseObject({
+          readOnlyHint: boolean(),
+          destructiveHint: boolean().optional(),
+        }),
+        inputSchema: looseObject({
+          properties: record(
+            string(),
+            looseObject({
+              type: string().optional(),
+              description: string().default(''),
+              minLength: number().optional(),
+              maximum: number().optional(),
+              enum: array(unknown()).optional(),
+              anyOf: array(unknown()).optional(),
+            }),
+          ).default({}),
+          required: array(string()).default([]),
+        }),
+      }),
+    ),
+  }),
+});
+
+export async function listTools(connection: McpConnection) {
+  const reply = await connection.sendMcpRequest('tools/list', {});
+
+  return toolListReply.parse(reply).result.tools;
+}
+
+export function stubTradingFetch(replyXml: string): Request[] {
+  const calls: Request[] = [];
+
+  function replyToFetch(
+    requestUrl: RequestInfo | URL,
+    fetchSettings?: RequestInit,
+  ): Promise<Response> {
+    const request = new Request(requestUrl, fetchSettings);
+    calls.push(request);
+
+    const isTokenCall = request.url.endsWith('/identity/v1/oauth2/token');
+
+    if (isTokenCall) {
+      return Promise.resolve(
+        Response.json({ access_token: 'user-token', expires_in: 7200 }),
+      );
+    }
+
+    return Promise.resolve(
+      new Response(replyXml, { headers: { 'Content-Type': 'text/xml' } }),
+    );
   }
 
   vi.stubGlobal('fetch', replyToFetch);

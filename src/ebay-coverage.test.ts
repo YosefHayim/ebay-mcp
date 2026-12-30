@@ -11,10 +11,11 @@ import {
   test,
   vi,
 } from 'vitest';
-import { array, looseObject, object, record, string, unknown } from 'zod';
+import { array, object, record, string, unknown } from 'zod';
 
 import {
   connectToEbayServer,
+  listTools,
   EVERY_TOOL,
   type McpConnection,
   stubEbayFetch,
@@ -34,12 +35,6 @@ const operationsShape = array(
     toolArguments: record(string(), unknown()).optional(),
   }),
 );
-const toolListShape = looseObject({
-  result: looseObject({
-    tools: array(looseObject({ name: string(), inputSchema: looseObject({}) })),
-  }),
-});
-
 // Made from eBay's spec files: https://developer.ebay.com/develop/api/sell/release_notes links each API's file.
 const operationsFile = new URL(
   './testing/ebay-operations.json',
@@ -55,8 +50,7 @@ describe('eBay API coverage', function describeApiCoverage() {
 
   beforeAll(async function listEveryTool() {
     connection = await connectToEbayServer(EVERY_TOOL);
-    const listReply = await connection.sendMcpRequest('tools/list', {});
-    const { tools } = toolListShape.parse(listReply).result;
+    const tools = await listTools(connection);
 
     for (const tool of tools) {
       inputSchemas.set(tool.name, tool.inputSchema);

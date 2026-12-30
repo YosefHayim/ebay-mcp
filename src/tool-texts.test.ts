@@ -1,29 +1,11 @@
 /** The AI chooses a tool by its text and its marks alone, so both must tell the truth. */
-import { array, boolean, object, record, string } from 'zod';
 import { describe, expect, it } from 'vitest';
 
-import { connectToEbayServer, EVERY_TOOL } from './testing/mcp-connection.js';
-
-const toolListReply = object({
-  result: object({
-    tools: array(
-      object({
-        name: string(),
-        description: string(),
-        annotations: object({
-          readOnlyHint: boolean(),
-          destructiveHint: boolean().optional(),
-        }),
-        inputSchema: object({
-          properties: record(
-            string(),
-            object({ description: string().default('') }),
-          ).default({}),
-        }),
-      }),
-    ),
-  }),
-});
+import {
+  connectToEbayServer,
+  listTools,
+  EVERY_TOOL,
+} from './testing/mcp-connection.js';
 
 /** Openings from eBay's web documentation. They fill the chat and tell the AI nothing. */
 const EMPTY_OPENINGS = [
@@ -43,10 +25,9 @@ const LEFTOVERS_OF_A_LONGER_TEXT = [
 ];
 
 async function listEveryTool() {
-  const { sendMcpRequest } = await connectToEbayServer(EVERY_TOOL);
-  const reply = await sendMcpRequest('tools/list', {});
+  const connection = await connectToEbayServer(EVERY_TOOL);
 
-  return toolListReply.parse(reply).result.tools;
+  return listTools(connection);
 }
 
 /** The text of every tool and of every field, each with the place it is from. */
@@ -218,18 +199,15 @@ describe('marks of tools that only read', () => {
     'ebay_get_multi_compatibility_property_values',
     'ebay_get_product_compatibilities',
   ])('%s is offered in read-only mode', async function isOffered(toolName) {
-    const { sendMcpRequest } = await connectToEbayServer({
+    const connection = await connectToEbayServer({
       ...EVERY_TOOL,
       isReadOnly: true,
     });
 
-    const reply = await sendMcpRequest('tools/list', {});
-
-    const readOnlyToolNames = toolListReply
-      .parse(reply)
-      .result.tools.map(function getName(tool) {
-        return tool.name;
-      });
+    const tools = await listTools(connection);
+    const readOnlyToolNames = tools.map(function getName(tool) {
+      return tool.name;
+    });
 
     expect(readOnlyToolNames).toContain(toolName);
   });
