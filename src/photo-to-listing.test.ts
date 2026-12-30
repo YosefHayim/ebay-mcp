@@ -41,6 +41,16 @@ const PUBLISHED_LISTING = {
   },
 };
 
+const PHOTO_COMMAND_FAMILIES = [
+  'commerce-media',
+  'sell-inventory-mapping',
+  'sell-listing',
+  'commerce-taxonomy',
+  'sell-metadata',
+  'sell-account',
+  'buy-browse',
+];
+
 interface SentListing {
   idempotencyKey: string;
   options: { operationMode: string };
@@ -57,7 +67,10 @@ type SendMcpRequest = (
 ) => Promise<unknown>;
 
 /** Connects to a server that keeps its checked listings between calls. */
-async function connectSeller(isReadOnly = false): Promise<SendMcpRequest> {
+async function connectSeller(
+  isReadOnly = false,
+  familyNames: string[] | null = null,
+): Promise<SendMcpRequest> {
   const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
   const client = new EbayClient({
     clientId: 'client-id',
@@ -69,7 +82,7 @@ async function connectSeller(isReadOnly = false): Promise<SendMcpRequest> {
     buyerLocation: null,
   });
   const server = createEbayMcpServer(client, {
-    toolFamilies: pickToolFamilies(null),
+    toolFamilies: pickToolFamilies(familyNames),
     isReadOnly,
   });
 
@@ -324,6 +337,35 @@ describe('photo to listing', function describePhotoToListing() {
     const promptText = JSON.stringify(promptReply);
     expect(promptText).toContain('/photos/watch.jpg');
     expect(promptText).toContain('Publish this listing on eBay?');
+  });
+
+  test('the photo command is offered when the families it uses are the only ones loaded', async function offersPhotoCommandWithItsFamilies() {
+    const sendMcpRequest = await connectSeller(false, PHOTO_COMMAND_FAMILIES);
+
+    const promptReply = await sendMcpRequest('prompts/get', {
+      name: 'list_item_from_photo',
+      arguments: { photoPath: '/photos/watch.jpg' },
+    });
+
+    expect(promptReply).toHaveProperty('result');
+  });
+
+  test.each(
+    PHOTO_COMMAND_FAMILIES,
+  )('the photo command is not offered without %s', async function hidesPhotoCommandWithoutFamily(missingFamily) {
+    const loadedFamilies = PHOTO_COMMAND_FAMILIES.filter(
+      function isStillLoaded(familyName) {
+        return familyName != missingFamily;
+      },
+    );
+    const sendMcpRequest = await connectSeller(false, loadedFamilies);
+
+    const promptReply = await sendMcpRequest('prompts/get', {
+      name: 'list_item_from_photo',
+      arguments: { photoPath: '/photos/watch.jpg' },
+    });
+
+    expect(promptReply).toHaveProperty('error');
   });
 
   test('read-only mode offers no way to publish', async function hidesPublishingInReadOnlyMode() {
