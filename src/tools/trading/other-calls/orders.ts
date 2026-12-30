@@ -11,6 +11,7 @@ import {
 
 import type { EbayClient } from '../../../ebay/client.js';
 import { createToolReply } from '../../tool-reply.js';
+import { createElementWhenGiven } from '../element-when-given.js';
 import { pageNumberField } from '../page-number.js';
 
 const itemIdField = string()
@@ -191,11 +192,7 @@ export function registerTradingOrderTools(
       pageNumber,
       entriesPerPage,
     }) {
-      let orderIdArray: { OrderID: string[] } | undefined;
-
-      if (orderIds != null) {
-        orderIdArray = { OrderID: orderIds };
-      }
+      const orderIdArray = createElementWhenGiven('OrderID', orderIds);
 
       const tradingReply = await client.sendTradingCall('GetOrders', {
         OrderIDArray: orderIdArray,
@@ -258,11 +255,7 @@ export function registerTradingOrderTools(
       entriesPerPage,
       moreFields,
     }) {
-      let skuArray: { SKU: string[] } | undefined;
-
-      if (skus != null) {
-        skuArray = { SKU: skus };
-      }
+      const skuArray = createElementWhenGiven('SKU', skus);
 
       const tradingReply = await client.sendTradingCall(
         'GetSellerTransactions',
