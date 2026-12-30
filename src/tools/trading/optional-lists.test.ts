@@ -1,5 +1,6 @@
 import { XMLParser } from 'fast-xml-parser';
 import { afterEach, describe, expect, test, vi } from 'vitest';
+import { record, string, unknown } from 'zod';
 
 import {
   connectToEbayServer,
@@ -8,6 +9,7 @@ import {
 } from '../../testing/mcp-connection.js';
 
 const requestXmlParser = new XMLParser({ parseTagValue: false });
+const requestXmlShape = record(string(), unknown());
 
 const OPTIONAL_LISTS = [
   {
@@ -60,7 +62,8 @@ async function sendAndReadXmlFields(
   });
 
   const requestXml = (await calls.at(-1)?.text()) ?? '';
-  const [sentFields] = Object.entries(requestXmlParser.parse(requestXml))
+  const parsedXml = requestXmlShape.parse(requestXmlParser.parse(requestXml));
+  const [sentFields] = Object.entries(parsedXml)
     .filter(function isTradingRequest([elementName]) {
       return elementName.endsWith('Request');
     })
@@ -76,27 +79,26 @@ describe('optional Trading elements', function describeOptionalElements() {
     vi.unstubAllGlobals();
   });
 
-  test.each(OPTIONAL_LISTS)(
-    '$toolName sends $elementName only when it is given',
-    async function sendsElementOnlyWhenGiven({
+  test.each(
+    OPTIONAL_LISTS,
+  )('$toolName sends $elementName only when it is given', async function sendsElementOnlyWhenGiven({
+    toolName,
+    baseArguments,
+    listArguments,
+    elementName,
+    sentElement,
+  }) {
+    const fieldsWithList = await sendAndReadXmlFields(toolName, {
+      ...baseArguments,
+      ...listArguments,
+    });
+    const fieldsWithoutList = await sendAndReadXmlFields(
       toolName,
       baseArguments,
-      listArguments,
-      elementName,
-      sentElement,
-    }) {
-      const fieldsWithList = await sendAndReadXmlFields(toolName, {
-        ...baseArguments,
-        ...listArguments,
-      });
-      const fieldsWithoutList = await sendAndReadXmlFields(
-        toolName,
-        baseArguments,
-      );
+    );
 
-      expect(fieldsWithList).toHaveProperty(elementName, sentElement);
-      expect(fieldsWithoutList).toBeDefined();
-      expect(fieldsWithoutList).not.toHaveProperty(elementName);
-    },
-  );
+    expect(fieldsWithList).toHaveProperty(elementName, sentElement);
+    expect(fieldsWithoutList).toBeDefined();
+    expect(fieldsWithoutList).not.toHaveProperty(elementName);
+  });
 });

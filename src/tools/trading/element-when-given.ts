@@ -4,7 +4,7 @@ export function createElementWhenGiven(
   givenValue: string | string[] | undefined,
 ) {
   if (givenValue == null) {
-    return undefined;
+    return;
   }
 
   return { [elementName]: givenValue };
