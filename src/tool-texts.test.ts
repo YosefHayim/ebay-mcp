@@ -156,6 +156,18 @@ describe('texts of all tools', () => {
     expect(textsWithLeftovers).toEqual([]);
   });
 
+  it('name the category tree tool, not the eBay method behind it', async () => {
+    const textsOfAllTools = await listTextsOfAllTools();
+
+    const textsWithMethodName = textsOfAllTools.filter(
+      function namesEbayMethod({ text }) {
+        return text.includes('getDefaultCategoryTreeId');
+      },
+    );
+
+    expect(textsWithMethodName).toEqual([]);
+  });
+
   it('name only tools that exist', async () => {
     const tools = await listEveryTool();
     const textsOfAllTools = await listTextsOfAllTools();

@@ -55,7 +55,7 @@ export function registerTradingListingTools(
           .min(1)
           .max(5)
           .describe(
-            `One Item per new listing. ${TRADING_ITEM_FORMAT} The reply's CorrelationID is the position of the item, starting at 1.`,
+            `One Item per new listing. Set ListingType in each one: FixedPriceItem for a fixed price, Chinese for an auction. ${TRADING_ITEM_FORMAT} The reply's CorrelationID is the position of the item, starting at 1.`,
           ),
       }),
     },
