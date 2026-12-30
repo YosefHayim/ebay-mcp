@@ -1,6 +1,7 @@
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { LATEST_PROTOCOL_VERSION } from '@modelcontextprotocol/server';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
 import { BUYER_ACTIONS } from './testing/buyer-actions.js';
@@ -58,6 +59,26 @@ describe('eBay MCP server', function describeEbayMcpServer() {
   afterEach(function restoreStubsAfterServerTest() {
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
+  });
+
+  test('reports the version of the installed package', async function reportsPackageVersion() {
+    const connection = await connectToEbayServer();
+    const packageJsonText = await readFile(
+      path.join(import.meta.dirname, '..', 'package.json'),
+      'utf8',
+    );
+    const { version } = JSON.parse(packageJsonText) as { version: string };
+
+    const initializeReply = await connection.sendMcpRequest('initialize', {
+      protocolVersion: LATEST_PROTOCOL_VERSION,
+      capabilities: {},
+      clientInfo: { name: 'test', version: '1.0.0' },
+    });
+
+    expect(initializeReply).toHaveProperty(
+      'result.serverInfo.version',
+      version,
+    );
   });
 
   test('asks eBay for both the code and the message of a refused offer', async function asksForRefusedOfferCodeAndMessage() {

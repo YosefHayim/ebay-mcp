@@ -234,7 +234,7 @@ export function readUploadFolders(): string[] {
   return uploadFolders;
 }
 
-/** Lists the tool families named in EBAY_MCP_TOOLS, or null to keep every family. */
+/** Lists the tool families named in EBAY_MCP_TOOLS, or null to keep the default families. */
 export function readToolFamilyNames(): string[] | null {
   const familyList = process.env.EBAY_MCP_TOOLS ?? '';
 
