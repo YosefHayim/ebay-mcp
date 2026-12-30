@@ -49,8 +49,7 @@ export function registerPostOrderReturnFileTools(
   server.registerTool(
     'ebay_get_return_files',
     {
-      description:
-        'Gets the files attached to a return. Uses the Post-Order call getReturnFiles.',
+      description: 'Returns the files attached to a return.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         returnId: string().min(1).describe(RETURN_ID_DESCRIPTION),

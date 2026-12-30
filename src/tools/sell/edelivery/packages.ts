@@ -90,9 +90,7 @@ export function registerPackageTools(
       inputSchema: object({
         packageId: string()
           .min(1)
-          .describe(
-            'This path parameter specifies the unique identifier of the package being canceled.',
-          ),
+          .describe('The package ID to cancel, from ebay_create_package.'),
       }),
     },
     async function cancelPackage({ packageId }) {
@@ -115,9 +113,7 @@ export function registerPackageTools(
       inputSchema: object({
         packageId: string()
           .min(1)
-          .describe(
-            'This path parameter specifies the packageId value of the package to be cloned.',
-          ),
+          .describe('The ID of the package to copy, from ebay_create_package.'),
       }),
     },
     async function clonePackage({ packageId }) {
@@ -140,9 +136,7 @@ export function registerPackageTools(
       inputSchema: object({
         packageId: string()
           .min(1)
-          .describe(
-            'This path parameter specifies the unique identifier of the package you wish to be confirmed.',
-          ),
+          .describe('The package ID to confirm, from ebay_create_package.'),
       }),
     },
     async function confirmPackage({ packageId }) {
@@ -189,9 +183,7 @@ export function registerPackageTools(
       inputSchema: object({
         packageId: string()
           .min(1)
-          .describe(
-            'This path parameter specifies the unique identifier of the package being retrieved.',
-          ),
+          .describe('The package ID, from ebay_create_package.'),
       }),
     },
     async function getPackage({ packageId }) {
@@ -219,7 +211,7 @@ export function registerPackageTools(
         packageId: string()
           .min(1)
           .describe(
-            'This path parameter specifies the unique identifier of the package being deleted.',
+            'The ID of the package to delete, from ebay_create_package.',
           ),
       }),
     },
@@ -243,9 +235,7 @@ export function registerPackageTools(
       inputSchema: object({
         orderLineItemId: string()
           .min(1)
-          .describe(
-            'This path parameter can be used to specify the unique identifier of the line item that is part of the package being retrieved.',
-          ),
+          .describe('The order line item ID: lineItemId from ebay_get_orders.'),
       }),
     },
     async function getPackagesByLineItemID({ orderLineItemId }) {

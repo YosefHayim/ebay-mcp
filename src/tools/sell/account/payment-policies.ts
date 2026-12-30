@@ -15,14 +15,13 @@ export function registerPaymentPolicyTools(
   server.registerTool(
     'ebay_get_payment_policies',
     {
-      description:
-        'This method retrieves all the payment business policies configured for the marketplace you specify using the marketplace_id query parameter.',
+      description: 'Returns all payment policies for one marketplace.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         marketplaceId: string()
           .min(1)
           .describe(
-            'This query parameter specifies the eBay marketplace of the policies you want to retrieve.',
+            'The marketplace whose policies to return, such as EBAY_US.',
           ),
       }),
     },
@@ -41,8 +40,7 @@ export function registerPaymentPolicyTools(
   server.registerTool(
     'ebay_create_payment_policy',
     {
-      description:
-        "This method creates a new payment policy where the policy encapsulates seller's terms for order payments.",
+      description: 'Creates a payment business policy on the live account.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         paymentPolicyRequest: looseObject({}).describe(
@@ -65,15 +63,12 @@ export function registerPaymentPolicyTools(
   server.registerTool(
     'ebay_get_payment_policy',
     {
-      description:
-        'This method retrieves the complete details of a payment policy.',
+      description: 'Returns one payment policy by its ID.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         paymentPolicyId: string()
           .min(1)
-          .describe(
-            'This path parameter specifies the ID of the payment policy you want to retrieve.',
-          ),
+          .describe('The payment policy ID, from ebay_get_payment_policies.'),
       }),
     },
     async function getPaymentPolicy({ paymentPolicyId }) {
@@ -91,7 +86,7 @@ export function registerPaymentPolicyTools(
     'ebay_update_payment_policy',
     {
       description:
-        'This method updates an existing payment policy. Specify the policy you want to update using the payment_policy_id path parameter.',
+        'Replaces a payment policy on the live account. Send the complete policy, not only the changes.',
       annotations: {
         readOnlyHint: false,
         destructiveHint: true,
@@ -101,7 +96,7 @@ export function registerPaymentPolicyTools(
         paymentPolicyId: string()
           .min(1)
           .describe(
-            'This path parameter specifies the ID of the payment policy you want to update.',
+            'ID of the policy to replace, from ebay_get_payment_policies.',
           ),
         paymentPolicyRequest: looseObject({}).describe(
           PAYMENT_POLICY_DESCRIPTION,
@@ -126,8 +121,7 @@ export function registerPaymentPolicyTools(
   server.registerTool(
     'ebay_delete_payment_policy',
     {
-      description:
-        'This method deletes a payment policy. Supply the ID of the policy you want to delete in the paymentPolicyId path parameter.',
+      description: 'Deletes a payment policy from the live account.',
       annotations: {
         readOnlyHint: false,
         destructiveHint: true,
@@ -137,7 +131,7 @@ export function registerPaymentPolicyTools(
         paymentPolicyId: string()
           .min(1)
           .describe(
-            'This path parameter specifies the unique identifier of the payment policy you want to delete.',
+            'ID of the policy to delete, from ebay_get_payment_policies.',
           ),
       }),
     },
@@ -156,18 +150,16 @@ export function registerPaymentPolicyTools(
     'ebay_get_payment_policy_by_name',
     {
       description:
-        'This method retrieves the details of a specific payment policy.',
+        'Returns one payment policy, found by its name and marketplace.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         marketplaceId: string()
           .min(1)
-          .describe(
-            'This query parameter specifies the eBay marketplace of the policy you want to retrieve.',
-          ),
+          .describe('The marketplace of the policy, such as EBAY_US.'),
         name: string()
           .min(1)
           .describe(
-            'This query parameter specifies the seller-defined name of the payment policy you want to retrieve.',
+            "The seller's name for the policy, as listed by ebay_get_payment_policies.",
           ),
       }),
     },

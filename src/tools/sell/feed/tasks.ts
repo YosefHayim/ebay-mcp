@@ -4,6 +4,7 @@ import type { EbayClient } from '../../../ebay/client.js';
 import { createToolReply } from '../../tool-reply.js';
 import { FEED_API_PATH } from './api-path.js';
 import { lookBackDaysField } from './look-back-days-field.js';
+import { uploadFilePathField } from '../../upload-file-path-field.js';
 
 export function registerTaskTools(server: McpServer, client: EbayClient): void {
   /** @see https://developer.ebay.com/api-docs/sell/feed/resources/task/methods/getTasks */
@@ -11,13 +12,13 @@ export function registerTaskTools(server: McpServer, client: EbayClient): void {
     'ebay_get_tasks',
     {
       description:
-        'This method returns the details and status for an array of tasks based on a specified feed_type or schedule_id.',
+        'Lists upload and download tasks with their status, including scheduled ones. Send feedType or scheduleId, not both.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         dateRange: string()
           .optional()
           .describe(
-            'Specifies the range of task creation dates used to filter the results.',
+            'Creation date range in UTC within the last 90 days, such as 2019-09-08T00:00:00.000Z..2019-09-09T00:00:00.000Z. Do not send with lookBackDays; with neither, the last 7 days.',
           ),
         feedType: string()
           .optional()
@@ -73,7 +74,7 @@ export function registerTaskTools(server: McpServer, client: EbayClient): void {
     'ebay_create_task',
     {
       description:
-        'This method creates an upload task or a download task without filter criteria.',
+        "Creates a feed task on the seller's account without filters. The feed type makes it an upload (then use ebay_upload_file) or a download.",
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         createTaskRequest: looseObject({}).describe(
@@ -96,15 +97,10 @@ export function registerTaskTools(server: McpServer, client: EbayClient): void {
   server.registerTool(
     'ebay_get_task',
     {
-      description:
-        'This method retrieves the details and status of the specified task.',
+      description: 'Returns the status and details of one feed task.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
-        taskId: string()
-          .min(1)
-          .describe(
-            'This path parameter is the unique identifier of the task being retrieved.',
-          ),
+        taskId: string().min(1).describe('The task ID, from ebay_get_tasks.'),
       }),
     },
     async function getTask({ taskId }) {
@@ -182,11 +178,7 @@ export function registerTaskTools(server: McpServer, client: EbayClient): void {
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         taskId: string().min(1).describe('The ID of the task.'),
-        filePath: string()
-          .min(1)
-          .describe(
-            'The path of the local file to upload. It must be inside a folder listed in EBAY_MCP_MEDIA_DIRS.',
-          ),
+        filePath: uploadFilePathField,
       }),
     },
     async function uploadFile({ taskId, filePath }) {

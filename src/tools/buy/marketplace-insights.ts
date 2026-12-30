@@ -18,12 +18,10 @@ export function registerBuyMarketplaceInsightsTools(
     'ebay_marketplace_insights_search',
     {
       description:
-        'This method searches for sold eBay items by keyword, category, ePID or GTIN and retrieves the sales history of the items for the last 90 days. It returns sold items, not active listings; use ebay_search for items for sale.',
+        'Searches items sold in the last 90 days by keyword, category, ePID or GTIN. For items for sale now, use ebay_search.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
-        aspectFilter: string()
-          .optional()
-          .describe('This field lets you filter by item aspects.'),
+        aspectFilter: string().optional().describe('Item aspects to match.'),
         categoryIds: string()
           .optional()
           .describe(
@@ -42,13 +40,11 @@ export function registerBuyMarketplaceInsightsTools(
         filter: string()
           .optional()
           .describe(
-            'Field filters that limit the result set, such as price:[10..50],priceCurrency:USD.',
+            'Filters that narrow the results, comma separated, such as price:[10..50],priceCurrency:USD.',
           ),
         gtin: string()
           .optional()
-          .describe(
-            'This field lets you search by the Global Trade Item Number of the item: a UPC, EAN or ISBN.',
-          ),
+          .describe("The item's Global Trade Item Number: a UPC, EAN or ISBN."),
         limit: int()
           .min(1)
           .optional()
@@ -66,9 +62,7 @@ export function registerBuyMarketplaceInsightsTools(
           .describe(
             'A string consisting of one or more keywords used to search for sold items on eBay.',
           ),
-        sort: string()
-          .optional()
-          .describe('Specifies the order of the returned items.'),
+        sort: string().optional().describe('The order of the returned items.'),
       }),
     },
     async function searchItemSales({

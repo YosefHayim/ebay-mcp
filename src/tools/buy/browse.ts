@@ -7,6 +7,10 @@ import { BUY_ITEM_BULK_SCOPE } from '../../ebay/oauth-scopes.js';
 
 const BROWSE_API_PATH = '/buy/browse/v1';
 
+const quantityForShippingEstimateField = string()
+  .optional()
+  .describe('How many items to estimate the shipping cost for.');
+
 export function registerBuyBrowseTools(
   server: McpServer,
   client: EbayClient,
@@ -16,19 +20,17 @@ export function registerBuyBrowseTools(
     'ebay_search',
     {
       description:
-        'This method searches for eBay items by various query parameters and retrieves summaries of the items. It searches active listings across the whole marketplace, not only your own.',
+        'Searches active listings across all of eBay, not only your own, and returns item summaries.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         aspectFilter: string()
           .optional()
           .describe(
-            'This field lets you filter by item aspects, such as categoryId:15724,Color:{Red}. The category ID must also be set in categoryIds.',
+            'Item aspects to match, such as categoryId:15724,Color:{Red}. Set the same category in categoryIds.',
           ),
         autoCorrect: string()
           .optional()
-          .describe(
-            'A query parameter that enables auto correction. Valid value: KEYWORD.',
-          ),
+          .describe('Send KEYWORD to auto correct the keywords.'),
         categoryIds: string()
           .optional()
           .describe(
@@ -42,7 +44,7 @@ export function registerBuyBrowseTools(
         compatibilityFilter: string()
           .optional()
           .describe(
-            'This field specifies the attributes used to define a specific product, such as Year:2018;Make:Honda. Only cars, trucks and motorcycles are supported.',
+            'Vehicle attributes the item must fit, such as Year:2018;Make:Honda. Cars, trucks and motorcycles only.',
           ),
         epid: string()
           .optional()
@@ -57,12 +59,12 @@ export function registerBuyBrowseTools(
         filter: string()
           .optional()
           .describe(
-            'An array of field filters that can be used to limit/customize the result set, such as price:[10..50],priceCurrency:USD,conditions:{NEW}.',
+            'Filters that narrow the results, comma separated, such as price:[10..50],priceCurrency:USD,conditions:{NEW}.',
           ),
         gtin: string()
           .optional()
           .describe(
-            'This field lets you search for a product by specifying a Global Trade Item Number (GTIN) of the product: a UPC, EAN or ISBN.',
+            "The product's Global Trade Item Number: a UPC, EAN or ISBN.",
           ),
         limit: int()
           .min(1)
@@ -85,7 +87,7 @@ export function registerBuyBrowseTools(
         sort: string()
           .optional()
           .describe(
-            'Specifies the criteria on which returned items are to be sorted: price, -price, distance, newlyListed or endingSoonest. Leave it out for best match.',
+            'Sort by price (lowest first), -price (highest first), distance, newlyListed or endingSoonest. Leave it out for best match.',
           ),
       }),
     },
@@ -135,13 +137,13 @@ export function registerBuyBrowseTools(
     'ebay_search_by_image',
     {
       description:
-        'This method searches for eBay items based on an image and retrieves summaries of the items.',
+        'Searches eBay listings that match a picture and returns item summaries.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         aspectFilter: string()
           .optional()
           .describe(
-            'This field lets you filter by item aspects. The category ID must also be set in categoryIds.',
+            'Item aspects to match. Set the same category in categoryIds.',
           ),
         categoryIds: string()
           .optional()
@@ -160,9 +162,7 @@ export function registerBuyBrowseTools(
           ),
         filter: string()
           .optional()
-          .describe(
-            'An array of field filters that can be used to limit/customize the result set.',
-          ),
+          .describe('Field filters that narrow the results.'),
         limit: int()
           .min(1)
           .max(200)
@@ -216,7 +216,7 @@ export function registerBuyBrowseTools(
     'ebay_get_item',
     {
       description:
-        'This method retrieves the details of a specific item, such as description, price, category, all item aspects, condition, return policies, seller feedback and score, shipping options, shipping costs, and estimated delivery.',
+        "Returns one listing's full details: price, aspects, condition, returns, seller score, shipping costs and delivery estimate.",
       annotations: { readOnlyHint: true },
       inputSchema: object({
         itemId: string()
@@ -227,13 +227,9 @@ export function registerBuyBrowseTools(
         fieldgroups: string()
           .optional()
           .describe(
-            'This parameter controls what is returned in the response: PRODUCT, ADDITIONAL_SELLER_DETAILS, CHARITY_DETAILS, or COMPACT alone for a short reply. Leave it out for all the details.',
+            'What to return: PRODUCT, ADDITIONAL_SELLER_DETAILS, CHARITY_DETAILS, or COMPACT alone for a short reply. Leave it out for all the details.',
           ),
-        quantityForShippingEstimate: string()
-          .optional()
-          .describe(
-            'This query parameter sets the item quantity to be used when calculating the shipping estimate information.',
-          ),
+        quantityForShippingEstimate: quantityForShippingEstimateField,
       }),
     },
     async function getItem({
@@ -260,7 +256,7 @@ export function registerBuyBrowseTools(
     'ebay_get_items',
     {
       description:
-        'This method retrieves the details of up to 20 listings or 10 item groups in one call. For one listing use ebay_get_item. It is Limited Release: the app needs the buy.item.bulk scope.',
+        'Returns details of up to 20 listings or 10 item groups. For one listing use ebay_get_item. Limited Release: the app needs the buy.item.bulk scope.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         itemIds: string()
@@ -273,11 +269,7 @@ export function registerBuyBrowseTools(
           .describe(
             'A comma separated list of up to 10 item group IDs. Use itemIds or itemGroupIds, not both.',
           ),
-        quantityForShippingEstimate: string()
-          .optional()
-          .describe(
-            'This query parameter sets the item quantity to be used when calculating the shipping estimate information.',
-          ),
+        quantityForShippingEstimate: quantityForShippingEstimateField,
       }),
     },
     async function getItems({
@@ -306,7 +298,7 @@ export function registerBuyBrowseTools(
     'ebay_get_item_by_legacy_id',
     {
       description:
-        'This method retrieves an item by its legacy item ID, the number shown on the eBay site and returned by the Trading API, and returns the same details as ebay_get_item.',
+        'Returns the same details as ebay_get_item, looked up by the item number shown on eBay and returned by the Trading tools.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         legacyItemId: string()
@@ -325,13 +317,9 @@ export function registerBuyBrowseTools(
         fieldgroups: string()
           .optional()
           .describe(
-            'This field controls what is returned in the response: PRODUCT, ADDITIONAL_SELLER_DETAILS or CHARITY_DETAILS. Leave it out for all the details.',
+            'What to return: PRODUCT, ADDITIONAL_SELLER_DETAILS or CHARITY_DETAILS. Leave it out for all the details.',
           ),
-        quantityForShippingEstimate: string()
-          .optional()
-          .describe(
-            'This query parameter sets the item quantity to be used when calculating the shipping estimate information.',
-          ),
+        quantityForShippingEstimate: quantityForShippingEstimateField,
       }),
     },
     async function getItemByLegacyId({
@@ -363,7 +351,7 @@ export function registerBuyBrowseTools(
     'ebay_get_items_by_item_group',
     {
       description:
-        'This method retrieves details about individual items in an item group, such as each color and size of one listing.',
+        'Returns each item of an item group, such as every color and size of one listing.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         itemGroupId: string()
@@ -374,13 +362,9 @@ export function registerBuyBrowseTools(
         fieldgroups: string()
           .optional()
           .describe(
-            'This field controls what is returned in the response: ADDITIONAL_SELLER_DETAILS or CHARITY_DETAILS. Leave it out for all the details.',
+            'What to return: ADDITIONAL_SELLER_DETAILS or CHARITY_DETAILS. Leave it out for all the details.',
           ),
-        quantityForShippingEstimate: string()
-          .optional()
-          .describe(
-            'This query parameter sets the item quantity to be used when calculating the shipping estimate information.',
-          ),
+        quantityForShippingEstimate: quantityForShippingEstimateField,
       }),
     },
     async function getItemsByItemGroup({
@@ -409,7 +393,7 @@ export function registerBuyBrowseTools(
     'ebay_check_compatibility',
     {
       description:
-        'This method checks if a product is compatible with the specified item. Only cars, trucks and motorcycles are supported.',
+        'Checks whether a listed item fits a given vehicle. Cars, trucks and motorcycles only.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         itemId: string()

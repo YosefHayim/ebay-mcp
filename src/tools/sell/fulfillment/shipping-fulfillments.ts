@@ -19,7 +19,7 @@ export function registerShippingFulfillmentTools(
         orderId: string()
           .min(1)
           .describe(
-            'This path parameter is used to specify the unique identifier of the order associated with the shipping fulfillments being retrieved.',
+            'The order ID whose shipping fulfillments to list, from ebay_get_orders.',
           ),
       }),
     },
@@ -43,9 +43,7 @@ export function registerShippingFulfillmentTools(
       inputSchema: object({
         orderId: string()
           .min(1)
-          .describe(
-            'This path parameter is used to specify the unique identifier of the order associated with the shipping fulfillment being created.',
-          ),
+          .describe('The ID of the order being shipped, from ebay_get_orders.'),
         shippingFulfillmentDetails: looseObject({}).describe(
           'eBay ShippingFulfillmentDetails. Send shippingCarrierCode and trackingNumber together. Such as {"lineItems": [{"lineItemId": "<id>", "quantity": 1}], "shippingCarrierCode": "USPS", "trackingNumber": "<number>"}.',
         ),
@@ -105,13 +103,11 @@ export function registerShippingFulfillmentTools(
       inputSchema: object({
         fulfillmentId: string()
           .min(1)
-          .describe(
-            'This path parameter is used to specify the unique identifier of the shipping fulfillment being retrieved.',
-          ),
+          .describe('The fulfillment ID, from ebay_get_shipping_fulfillments.'),
         orderId: string()
           .min(1)
           .describe(
-            'This path parameter is used to specify the unique identifier of the order associated with the shipping fulfillment being retrieved.',
+            'The order ID the fulfillment belongs to, from ebay_get_orders.',
           ),
       }),
     },

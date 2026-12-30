@@ -68,14 +68,12 @@ export function registerAgentsTools(
           .min(1)
           .max(200)
           .optional()
-          .describe(
-            'This query parameter sets the maximum number of agents to return on each page of the paginated response.',
-          ),
+          .describe('Agents per page. Default 50, maximum 200.'),
         offset: int()
           .min(0)
           .optional()
           .describe(
-            'This query parameter specifies the number of agents to skip in the result set before returning the first agent in the paginated response.',
+            'Number of agents to skip before the first one. Default 0.',
           ),
       }),
     },
@@ -107,14 +105,12 @@ export function registerBatteryQualificationsTools(
           .min(1)
           .max(200)
           .optional()
-          .describe(
-            'This query parameter sets the maximum number of qualifications to return on each page of the paginated response.',
-          ),
+          .describe('Qualifications per page. Default 50, maximum 200.'),
         offset: int()
           .min(0)
           .optional()
           .describe(
-            'This query parameter specifies the number of qualifications to skip in the result set before returning the first qualification in the paginated response.',
+            'Number of qualifications to skip before the first one. Default 0.',
           ),
       }),
     },
@@ -194,14 +190,12 @@ export function registerDropoffSitesTools(
           .min(1)
           .max(200)
           .optional()
-          .describe(
-            'This query parameter sets the maximum number of drop-off site locations to return on each page of the paginated response.',
-          ),
+          .describe('Drop-off sites per page. Default 50, maximum 200.'),
         offset: int()
           .min(0)
           .optional()
           .describe(
-            'This query parameter specifies the number of drop-off site locations to skip in the result set before returning the first location in the paginated response.',
+            'Number of drop-off sites to skip before the first one. Default 0.',
           ),
       }),
     },
@@ -267,14 +261,12 @@ export function registerServicesTools(
           .min(1)
           .max(200)
           .optional()
-          .describe(
-            'This query parameter sets the maximum number of shipping services to return on each page of the paginated response.',
-          ),
+          .describe('Shipping services per page. Default 50, maximum 200.'),
         offset: int()
           .min(0)
           .optional()
           .describe(
-            'This query parameter specifies the number of shipping services to skip in the result set before returning the first shipping service in the paginated response.',
+            'Number of shipping services to skip before the first one. Default 0.',
           ),
       }),
     },

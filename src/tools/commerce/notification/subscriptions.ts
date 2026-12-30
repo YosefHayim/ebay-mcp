@@ -13,8 +13,7 @@ export function registerSubscriptionTools(
   server.registerTool(
     'ebay_get_subscriptions',
     {
-      description:
-        'This method allows applications to retrieve a list of all subscriptions.',
+      description: "Lists your application's notification subscriptions.",
       annotations: { readOnlyHint: true },
       inputSchema: object({
         continuationToken: continuationTokenField,
@@ -43,7 +42,7 @@ export function registerSubscriptionTools(
     'ebay_create_subscription',
     {
       description:
-        'This method allows applications to create a subscription for a topic and supported schema version.',
+        'Subscribes your application to a notification topic and schema version, sent to a destination.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         createSubscriptionRequest: looseObject({}).describe(
@@ -67,7 +66,7 @@ export function registerSubscriptionTools(
     'ebay_create_subscription_filter',
     {
       description:
-        'This method allows applications to create a filter for a subscription.',
+        'Adds a filter to a subscription, so only matching notifications are sent.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         subscriptionId: string()
@@ -99,14 +98,12 @@ export function registerSubscriptionTools(
     'ebay_notification_get_subscription',
     {
       description:
-        'This method allows applications to retrieve subscription details for the specified subscription.',
+        'Returns one notification subscription, including its filter ID if it has a filter.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         subscriptionId: string()
           .min(1)
-          .describe(
-            'The unique identifier of the subscription to retrieve. Use getSubscriptions to retrieve subscription IDs.',
-          ),
+          .describe('The subscription ID, from ebay_get_subscriptions.'),
       }),
     },
     async function getSubscription({ subscriptionId }) {
@@ -123,8 +120,7 @@ export function registerSubscriptionTools(
   server.registerTool(
     'ebay_update_subscription',
     {
-      description:
-        'This method allows applications to update a subscription. Subscriptions allow applications to express interest in notifications and keep receiving the information relevant to their business.',
+      description: 'Changes a live notification subscription.',
       annotations: {
         readOnlyHint: false,
         destructiveHint: true,
@@ -134,7 +130,7 @@ export function registerSubscriptionTools(
         subscriptionId: string()
           .min(1)
           .describe(
-            'The unique identifier for the subscription to update. Use getSubscriptions to retrieve subscription IDs.',
+            'The ID of the subscription to change, from ebay_get_subscriptions.',
           ),
         updateSubscriptionRequest: looseObject({}).describe(
           'eBay UpdateSubscriptionRequest, such as {"destinationId": "<destination ID>", "status": "DISABLED", "payload": {"format": "JSON", "deliveryProtocol": "HTTPS", "schemaVersion": "1.0"}}.',
@@ -159,8 +155,7 @@ export function registerSubscriptionTools(
   server.registerTool(
     'ebay_delete_subscription',
     {
-      description:
-        'This method allows applications to delete a subscription. Subscriptions can be deleted regardless of status.',
+      description: 'Deletes a notification subscription, whatever its status.',
       annotations: {
         readOnlyHint: false,
         destructiveHint: true,
@@ -170,7 +165,7 @@ export function registerSubscriptionTools(
         subscriptionId: string()
           .min(1)
           .describe(
-            'The unique identifier of the subscription to delete. Use getSubscriptions to retrieve subscription IDs.',
+            'The ID of the subscription to delete, from ebay_get_subscriptions.',
           ),
       }),
     },
@@ -188,15 +183,12 @@ export function registerSubscriptionTools(
   server.registerTool(
     'ebay_get_subscription_filter',
     {
-      description:
-        'This method allows applications to retrieve the filter details for the specified subscription filter.',
+      description: 'Returns the details of one subscription filter.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         filterId: string()
           .min(1)
-          .describe(
-            'The unique identifier of the subscription filter. filterId field in getSubscription and getSubscription responses.',
-          ),
+          .describe('The filter ID, from ebay_notification_get_subscription.'),
         subscriptionId: string()
           .min(1)
           .describe(
@@ -219,7 +211,7 @@ export function registerSubscriptionTools(
     'ebay_delete_subscription_filter',
     {
       description:
-        'This method allows applications to disable the active filter on a subscription, so that a new subscription filter may be added.',
+        "Disables a subscription's active filter so a new one can be added. A PENDING filter can't be disabled.",
       annotations: {
         readOnlyHint: false,
         destructiveHint: true,
@@ -229,7 +221,7 @@ export function registerSubscriptionTools(
         filterId: string()
           .min(1)
           .describe(
-            'The unique identifier of the subscription filter to delete. filterId field in getSubscription and getSubscription responses.',
+            'The ID of the filter to disable, from ebay_notification_get_subscription.',
           ),
         subscriptionId: string()
           .min(1)
@@ -253,7 +245,7 @@ export function registerSubscriptionTools(
     'ebay_disable_subscription',
     {
       description:
-        'This method disables a subscription, which prevents the subscription from providing notifications.',
+        "Stops a subscription's notifications until ebay_enable_subscription turns it back on.",
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         subscriptionId: string()
@@ -278,7 +270,7 @@ export function registerSubscriptionTools(
     'ebay_enable_subscription',
     {
       description:
-        'This method allows applications to enable a disabled subscription.',
+        'Turns a disabled subscription back on, so notifications are sent again.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         subscriptionId: string()
@@ -303,13 +295,13 @@ export function registerSubscriptionTools(
     'ebay_test_subscription',
     {
       description:
-        'This method triggers a mocked test payload that includes a notification ID, publish date, and so on.',
+        "Sends a mock notification to a subscription's destination to test it end to end.",
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         subscriptionId: string()
           .min(1)
           .describe(
-            'The unique identifier of the subscription to test. Use getSubscriptions to retrieve subscription IDs.',
+            'The ID of the subscription to test, from ebay_get_subscriptions.',
           ),
       }),
     },

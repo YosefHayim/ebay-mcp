@@ -19,13 +19,11 @@ export function registerOrderTools(
         fieldGroups: string()
           .optional()
           .describe(
-            'This parameter lets you control what is returned in the response.',
+            'Send TAX_BREAKDOWN to also get a breakdown of taxes and fees. No other value is supported.',
           ),
         orderId: string()
           .min(1)
-          .describe(
-            'This path parameter is used to specify the unique identifier of the order being retrieved.',
-          ),
+          .describe('The order ID, from ebay_get_orders.'),
       }),
     },
     async function getOrder({ fieldGroups, orderId }) {
@@ -50,12 +48,12 @@ export function registerOrderTools(
         fieldGroups: string()
           .optional()
           .describe(
-            'This parameter lets you control what is returned in the response.',
+            'Send TAX_BREAKDOWN to also get a breakdown of taxes and fees. No other value is supported.',
           ),
         filter: string()
           .optional()
           .describe(
-            'One or more comma-separated criteria for narrowing down the collection of orders returned by this call.',
+            'By creationdate:[2016-02-21T08:25:43.511Z..2016-04-21T08:25:43.511Z] or lastmodifieddate (same form), up to 2 years back. By orderfulfillmentstatus:{NOT_STARTED|IN_PROGRESS} or {FULFILLED|IN_PROGRESS}. Join with a comma. Without it, orders of the last 90 days. Ignored when orderIds is sent.',
           ),
         limit: int()
           .min(1)
@@ -98,9 +96,7 @@ export function registerOrderTools(
       inputSchema: object({
         orderId: string()
           .min(1)
-          .describe(
-            'This path parameter is used to specify the unique identifier of the order associated with a refund.',
-          ),
+          .describe('The ID of the order to refund, from ebay_get_orders.'),
         issueRefundRequest: looseObject({}).describe(
           'eBay IssueRefundRequest. Required: reasonForRefund, plus orderLevelRefundAmount (whole order) or refundItems (line items). Such as {"reasonForRefund": "BUYER_CANCEL", "orderLevelRefundAmount": {"currency": "USD", "value": "10.00"}}.',
         ),

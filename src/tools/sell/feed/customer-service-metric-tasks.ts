@@ -19,7 +19,9 @@ export function registerCustomerServiceMetricTaskTools(
       inputSchema: object({
         dateRange: string()
           .optional()
-          .describe('The task creation date range.'),
+          .describe(
+            'Creation date range in UTC, up to 90 days, such as 2020-03-08T00:00:00.000Z..2020-03-09T00:00:00.000Z. Do not send with lookBackDays; with neither, the last 7 days.',
+          ),
         feedType: string()
           .optional()
           .describe(
@@ -101,7 +103,7 @@ export function registerCustomerServiceMetricTaskTools(
         taskId: string()
           .min(1)
           .describe(
-            'This path parameter is the unique identifier of the customer service metric task being retrieved.',
+            'The task ID, from ebay_get_customer_service_metric_tasks.',
           ),
       }),
     },

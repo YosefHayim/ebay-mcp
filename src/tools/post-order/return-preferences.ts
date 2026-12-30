@@ -14,7 +14,7 @@ export function registerPostOrderReturnPreferenceTools(
     'ebay_get_return_preferences',
     {
       description:
-        "Gets the seller's return preferences, such as whether an RMA number is required. Uses the Post-Order call getReturnPreferences.",
+        "Returns the seller's return preferences, such as whether an RMA number is required.",
       annotations: { readOnlyHint: true },
       inputSchema: object({}),
     },

@@ -4,6 +4,7 @@ import { enum as choice, int, looseObject, object, string } from 'zod';
 import type { EbayClient } from '../../ebay/client.js';
 import { createToolReply } from '../tool-reply.js';
 import { POST_ORDER_API_PATH } from './api-path.js';
+import { transactionIdField, offsetField } from './search-fields.js';
 
 const CASE_ID_DESCRIPTION = 'The id of the case.';
 
@@ -44,7 +45,7 @@ export function registerPostOrderCaseTools(
     'ebay_get_case',
     {
       description:
-        'Gets one case with its history, refund, appeal and tracking details. Uses the Post-Order call getCase.',
+        'Returns one eBay case with its history, refund, appeal and tracking details.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         caseId: string().min(1).describe(CASE_ID_DESCRIPTION),
@@ -66,14 +67,12 @@ export function registerPostOrderCaseTools(
     'ebay_search_cases',
     {
       description:
-        'Searches returns and item-not-received inquiries that were escalated to eBay cases. Uses the Post-Order call searchCases.',
+        'Searches returns and item-not-received inquiries that were escalated to eBay cases.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         orderId: string().optional().describe('Only cases on this order.'),
         itemId: string().optional().describe('Only cases on this listing.'),
-        transactionId: string()
-          .optional()
-          .describe('Only this line item. Needs itemId too.'),
+        transactionId: transactionIdField,
         returnId: string()
           .optional()
           .describe('Only the case opened from this return.'),
@@ -97,13 +96,15 @@ export function registerPostOrderCaseTools(
           .describe('Created at or before this ISO 8601 date and time.'),
         sort: choice(['Ascending', 'Descending'])
           .optional()
-          .describe('The order by date. eBay uses Descending when left out.'),
+          .describe(
+            'Ascending or Descending by date. eBay uses Descending when left out.',
+          ),
         limit: int()
           .min(1)
           .max(200)
           .optional()
           .describe('Results per page, up to 200. eBay uses 25 when left out.'),
-        offset: int().min(0).optional().describe('How many results to skip.'),
+        offset: offsetField,
       }),
     },
     async function searchCases({

@@ -12,6 +12,7 @@ import {
 import type { EbayClient } from '../../ebay/client.js';
 import { createToolReply } from '../tool-reply.js';
 import { POST_ORDER_API_PATH } from './api-path.js';
+import { transactionIdField, offsetField } from './search-fields.js';
 
 const CANCEL_ID_DESCRIPTION = 'The id of the cancellation request.';
 
@@ -52,7 +53,7 @@ export function registerPostOrderCancellationTools(
     'ebay_get_cancellation',
     {
       description:
-        'Gets one order cancellation request with its status and history. Uses the Post-Order call getCancellation.',
+        'Returns one order cancellation request with its status and history.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         cancelId: string().min(1).describe(CANCEL_ID_DESCRIPTION),
@@ -78,7 +79,7 @@ export function registerPostOrderCancellationTools(
     'ebay_create_cancellation_request',
     {
       description:
-        'Starts an order cancellation, which can refund the buyer and cannot be undone; ask the seller first. Prefer ebay_create_order_cancellation. Uses the Post-Order call createCancellationRequest.',
+        'Starts an order cancellation, which can refund the buyer and cannot be undone; ask the seller first. Prefer ebay_create_order_cancellation.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         legacyOrderId: string().min(1).describe('The id of the order.'),
@@ -117,7 +118,7 @@ export function registerPostOrderCancellationTools(
     'ebay_search_cancellations',
     {
       description:
-        'Searches order cancellation requests by order, listing, date or who started them. Uses the Post-Order call searchCancellations.',
+        'Searches order cancellation requests by order, listing, date or who started them.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         cancelId: string()
@@ -131,9 +132,7 @@ export function registerPostOrderCancellationTools(
         itemId: string()
           .optional()
           .describe('Only cancellations of this listing.'),
-        transactionId: string()
-          .optional()
-          .describe('Only this line item. Needs itemId too.'),
+        transactionId: transactionIdField,
         creationDateRangeFrom: string()
           .optional()
           .describe('Created at or after this ISO 8601 date and time.'),
@@ -150,13 +149,15 @@ export function registerPostOrderCancellationTools(
           '-CANCEL_REQUEST_DATE',
         ])
           .optional()
-          .describe('The order of the results. - means descending.'),
+          .describe(
+            'A field to order by, such as CANCEL_REQUEST_DATE or CANCEL_ID. A - in front means descending.',
+          ),
         limit: int()
           .min(1)
           .max(500)
           .optional()
           .describe('Results per page, up to 500. eBay uses 10 when left out.'),
-        offset: int().min(0).optional().describe('How many results to skip.'),
+        offset: offsetField,
       }),
     },
     async function searchCancellations({

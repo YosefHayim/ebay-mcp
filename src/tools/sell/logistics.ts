@@ -12,13 +12,13 @@ function registerShipmentTools(server: McpServer, client: EbayClient): void {
     'ebay_cancel_shipment',
     {
       description:
-        'This method cancels the shipment associated with the specified shipment ID and the associated shipping label is deleted.',
+        'Cancels a shipment, deletes its shipping label and refunds the cost. Not possible once the label has been used.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         shipmentId: string()
           .min(1)
           .describe(
-            'This path parameter specifies the unique eBay-assigned ID of the shipment to be canceled.',
+            'The eBay shipment ID to cancel, from ebay_create_from_shipping_quote.',
           ),
       }),
     },
@@ -37,7 +37,7 @@ function registerShipmentTools(server: McpServer, client: EbayClient): void {
     'ebay_create_from_shipping_quote',
     {
       description:
-        'This method creates a shipment based on the shippingQuoteId and rateId values supplied in the request.',
+        'Buys a USPS shipping label from a quote rate and creates the shipment. This charges money to your eBay billing agreement.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         createShipmentFromQuoteRequest: looseObject({}).describe(
@@ -61,13 +61,13 @@ function registerShipmentTools(server: McpServer, client: EbayClient): void {
     'ebay_get_shipment',
     {
       description:
-        'This method retrieves the shipment details for the specified shipment ID.',
+        'Returns the details of one shipment, such as carrier, tracking number and cost.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         shipmentId: string()
           .min(1)
           .describe(
-            'This path parameter specifies the unique eBay-assigned identifier of the shipment you want to retrieve.',
+            'The eBay shipment ID, from ebay_create_from_shipping_quote.',
           ),
       }),
     },
@@ -144,14 +144,12 @@ function registerShippingQuoteTools(
     'ebay_get_shipping_quote',
     {
       description:
-        'This method retrieves the complete details of the shipping quote associated with the specified shippingQuoteId value.',
+        'Returns a shipping quote for one package with its rates from ebay_create_shipping_quote.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         shippingQuoteId: string()
           .min(1)
-          .describe(
-            'This path parameter specifies the unique eBay-assigned ID of the shipping quote you want to retrieve.',
-          ),
+          .describe('The quote ID, from ebay_create_shipping_quote.'),
       }),
     },
     async function getShippingQuote({ shippingQuoteId }) {

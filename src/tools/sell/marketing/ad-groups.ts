@@ -3,6 +3,7 @@ import { looseObject, object, string, int } from 'zod';
 import type { EbayClient } from '../../../ebay/client.js';
 import { createToolReply } from '../../tool-reply.js';
 import { MARKETING_API_PATH } from './api-path.js';
+import { campaignIdField } from './campaign-id-field.js';
 
 export function registerAdGroupTools(
   server: McpServer,
@@ -13,7 +14,7 @@ export function registerAdGroupTools(
     'ebay_get_ad_groups',
     {
       description:
-        'This method retrieves ad groups for the specified campaigns.',
+        'Lists the ad groups of one campaign, filtered by status if wanted.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         adGroupStatus: string()
@@ -21,11 +22,7 @@ export function registerAdGroupTools(
           .describe(
             'A comma-separated list of ad group statuses. The results will be filtered to only include the given statuses of the ad group.',
           ),
-        campaignId: string()
-          .min(1)
-          .describe(
-            'This path parameter specifies the unique eBay-assigned identifier of the ad campaign associated with the ad groups being retrieved.',
-          ),
+        campaignId: campaignIdField,
         limit: int()
           .min(1)
           .optional()
@@ -56,14 +53,10 @@ export function registerAdGroupTools(
     'ebay_create_ad_group',
     {
       description:
-        'This method adds an ad group to an existing priority strategy campaign that uses manual targeting.',
+        'Adds an ad group with a default bid to a manual targeting, Cost Per Click campaign in the live account.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
-        campaignId: string()
-          .min(1)
-          .describe(
-            'This path parameter specifies the unique eBay-assigned identifier of the ad campaign to associate with the ad group being created.',
-          ),
+        campaignId: campaignIdField,
         createAdGroupRequest: looseObject({}).describe(
           'eBay CreateAdGroupRequest, such as {"name": "Shoes", "defaultBid": {"currency": "USD", "value": "0.50"}}.',
         ),
@@ -84,20 +77,13 @@ export function registerAdGroupTools(
   server.registerTool(
     'ebay_get_ad_group',
     {
-      description:
-        'This method retrieves the details of a specified ad group, such as the ad group’s default bid and status.',
+      description: 'Returns one ad group, with its default bid and status.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         adGroupId: string()
           .min(1)
-          .describe(
-            'This path parameter specifies the unique identifier of the ad group being retrieved.',
-          ),
-        campaignId: string()
-          .min(1)
-          .describe(
-            'This path parameter specifies the unique eBay-assigned identifier of the ad campaign associated with the ad group being retrieved.',
-          ),
+          .describe('The ad group ID, from ebay_get_ad_groups.'),
+        campaignId: campaignIdField,
       }),
     },
     async function getAdGroup({ adGroupId, campaignId }) {
@@ -115,7 +101,7 @@ export function registerAdGroupTools(
     'ebay_update_ad_group',
     {
       description:
-        'This method updates the ad group associated with a campaign.',
+        "Changes a live ad group's name, default bid or status (ACTIVE, PAUSED, ARCHIVED). An archived one cannot be made active again.",
       annotations: {
         readOnlyHint: false,
         destructiveHint: true,
@@ -124,14 +110,8 @@ export function registerAdGroupTools(
       inputSchema: object({
         adGroupId: string()
           .min(1)
-          .describe(
-            'This path parameter specifies the unique identifier of the ad group that is being updated.',
-          ),
-        campaignId: string()
-          .min(1)
-          .describe(
-            'This path parameter specifies the unique eBay-assigned identifier of the ad campaign for which the ad group is being updated.',
-          ),
+          .describe('The ad group ID, from ebay_get_ad_groups.'),
+        campaignId: campaignIdField,
         updateAdGroupRequest: looseObject({}).describe(
           'eBay UpdateAdGroupRequest, such as {"adGroupStatus": "PAUSED"}.',
         ),
@@ -157,19 +137,15 @@ export function registerAdGroupTools(
     'ebay_suggest_bids',
     {
       description:
-        'This method allows sellers to retrieve the suggested bids for input keywords and match type.',
+        "Returns eBay's suggested bids for given keywords and match types.",
       annotations: { readOnlyHint: true },
       inputSchema: object({
         adGroupId: string()
           .min(1)
           .describe(
-            'This path parameter specifies the unique identifier of the ad group containing the keywords for which the bid suggestions will be provided.',
+            'The ID of the ad group for the keywords, from ebay_get_ad_groups.',
           ),
-        campaignId: string()
-          .min(1)
-          .describe(
-            'This path parameter specifies the unique eBay-assigned identifier of the ad campaign associated with the keywords for which bid suggestions will be provided.',
-          ),
+        campaignId: campaignIdField,
         targetedBidRequest: looseObject({}).describe(
           'eBay TargetedBidRequest, such as {"keywords": [{"keywordText": "red shoes", "matchType": "BROAD"}]}.',
         ),
@@ -191,19 +167,15 @@ export function registerAdGroupTools(
     'ebay_suggest_keywords',
     {
       description:
-        'This method allows sellers to retrieve a list of keyword ideas to be targeted for Promoted Listings campaigns.',
+        'Returns keyword ideas to target in a Promoted Listings campaign.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         adGroupId: string()
           .min(1)
           .describe(
-            'This path parameter specifies the unique identifier of the ad group for which the keyword suggestions will be provided.',
+            'The ID of the ad group to get ideas for, from ebay_get_ad_groups.',
           ),
-        campaignId: string()
-          .min(1)
-          .describe(
-            'This path parameter specifies the unique eBay-assigned identifier of the ad campaign for which keyword suggestions will be provided.',
-          ),
+        campaignId: campaignIdField,
         targetedKeywordRequest: looseObject({}).describe(
           'eBay TargetedKeywordRequest, such as {"listingIds": ["123456789012"], "matchType": "BROAD"}.',
         ),

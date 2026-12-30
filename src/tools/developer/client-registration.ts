@@ -18,17 +18,17 @@ export function registerDeveloperClientRegistrationTools(
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         clientSettings: looseObject({}).describe(
-          'eBay ClientSettings: client_name, contacts, policy_uri, redirect_uris (required), software_id and software_statement.',
+          "The app's ClientSettings object: redirect_uris (required), client_name, contacts, policy_uri, software_id and software_statement.",
         ),
         certificatePath: string()
           .min(1)
           .describe(
-            'The path of the eIDAS certificate file on this computer. Never paste the certificate itself.',
+            'Path of the eIDAS certificate file on this computer. Never paste the certificate itself.',
           ),
         privateKeyPath: string()
           .min(1)
           .describe(
-            "The path of the certificate's private key file on this computer. Never paste the key itself.",
+            "Path of the certificate's private key file on this computer. Never paste the key itself.",
           ),
       }),
     },

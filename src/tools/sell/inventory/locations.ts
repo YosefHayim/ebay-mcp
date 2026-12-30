@@ -13,14 +13,13 @@ export function registerLocationTools(
   server.registerTool(
     'ebay_get_inventory_location',
     {
-      description:
-        'This call retrieves all defined details of the inventory location that is specified by the merchantLocationKey path parameter.',
+      description: 'Returns the details of one inventory location.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         merchantLocationKey: string()
           .min(1)
           .describe(
-            'This path parameter specifies the unique merchant-defined key (ID) for an inventory location that is being retrieved.',
+            'The key of the location, from ebay_get_inventory_locations.',
           ),
       }),
     },
@@ -44,7 +43,7 @@ export function registerLocationTools(
         merchantLocationKey: string()
           .min(1)
           .describe(
-            'This path parameter specifies the unique, seller-defined key (ID) for an inventory location.',
+            'Your own ID for the new location, at most 36 characters. It cannot be changed later.',
           ),
         inventoryLocationFull: looseObject({}).describe(
           'eBay InventoryLocationFull. Required: location.address (for a warehouse: country with postalCode, or with city and stateOrProvince). Such as {"location": {"address": {"country": "US", "postalCode": "95125"}}, "locationTypes": ["WAREHOUSE"]}.',
@@ -70,7 +69,7 @@ export function registerLocationTools(
     'ebay_delete_inventory_location',
     {
       description:
-        'This call deletes the inventory location that is specified in the merchantLocationKey path parameter.',
+        'Deletes an inventory location, after which its offers cannot be modified. For fulfillment centers use ebay_disable_inventory_location instead.',
       annotations: {
         readOnlyHint: false,
         destructiveHint: true,
@@ -80,7 +79,7 @@ export function registerLocationTools(
         merchantLocationKey: string()
           .min(1)
           .describe(
-            'This path parameter specifies the unique merchant-defined key (ID) for the inventory location that is to be deleted.',
+            'The key of the location to delete, from ebay_get_inventory_locations.',
           ),
       }),
     },
@@ -99,13 +98,13 @@ export function registerLocationTools(
     'ebay_disable_inventory_location',
     {
       description:
-        'This call disables the inventory location that is specified in the merchantLocationKey path parameter.',
+        'Disables an inventory location. Active listings stay, but its offers cannot be modified and no inventory can be loaded to it.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         merchantLocationKey: string()
           .min(1)
           .describe(
-            'This path parameter specifies the unique merchant-defined key (ID) for an inventory location that is to be disabled.',
+            'The key of the location to disable, from ebay_get_inventory_locations.',
           ),
       }),
     },
@@ -124,13 +123,13 @@ export function registerLocationTools(
     'ebay_enable_inventory_location',
     {
       description:
-        'This call enables a disabled inventory location that is specified in the merchantLocationKey path parameter.',
+        'Enables a disabled inventory location on the live account, so inventory can be loaded to it again.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         merchantLocationKey: string()
           .min(1)
           .describe(
-            'This path parameter specifies unique merchant-defined key (ID) for a disabled inventory location that is to be enabled.',
+            'The key of the disabled location, from ebay_get_inventory_locations.',
           ),
       }),
     },
@@ -149,7 +148,7 @@ export function registerLocationTools(
     'ebay_get_inventory_locations',
     {
       description:
-        "This call retrieves all defined details for every inventory location associated with the seller's account.",
+        'Returns all inventory locations of the seller with their details.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         limit: limitField,
@@ -183,7 +182,7 @@ export function registerLocationTools(
         merchantLocationKey: string()
           .min(1)
           .describe(
-            'This path parameter specifies the unique merchant-defined key (ID) for an inventory location that is to be updated.',
+            'The key of the location to update, from ebay_get_inventory_locations.',
           ),
         inventoryLocation: looseObject({}).describe(
           'eBay InventoryLocation. Text sent replaces the current text. Such as {"name": "Main warehouse"}.',

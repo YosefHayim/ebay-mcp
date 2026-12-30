@@ -17,7 +17,7 @@ export function registerBuyFeedTools(
     'ebay_get_access',
     {
       description:
-        'Buy Feed API (bulk item data files, not single listings): The getAccess method retrieves the access rules specific to the application; for example, the feed types to which the application has permissions.',
+        "Returns your app's access rules for bulk item data files, such as which feed types it may download.",
       annotations: { readOnlyHint: true },
       inputSchema: object({}),
     },
@@ -36,15 +36,12 @@ export function registerBuyFeedTools(
   server.registerTool(
     'ebay_get_feed_type',
     {
-      description:
-        'Buy Feed API (bulk item data files, not single listings): Use the getFeedType method to obtain the details about a particular feed type to determine its applicability to your needs.',
+      description: 'Returns the details of one type of bulk item data file.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         feedTypeId: string()
           .min(1)
-          .describe(
-            'This path parameter specifies the unique identifier for the feed type to be used as a search filter.',
-          ),
+          .describe('The feed type ID, from ebay_get_feed_types.'),
       }),
     },
     async function getFeedType({ feedTypeId }) {
@@ -63,7 +60,7 @@ export function registerBuyFeedTools(
     'ebay_get_feed_types',
     {
       description:
-        'Buy Feed API (bulk item data files, not single listings): Use the getFeedTypes method to obtain the details about one or more feed types that are available to be downloaded.',
+        'Lists the types of bulk item data files that can be downloaded.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         continuationToken: string()
@@ -74,7 +71,7 @@ export function registerBuyFeedTools(
         feedScope: string()
           .optional()
           .describe(
-            'This query parameter specifies the frequency with which the feed file is made available ( HOURLY , DAILY , WEEKLY ).',
+            'How often the file is published: HOURLY, DAILY or WEEKLY.',
           ),
         limit: int()
           .min(1)
@@ -84,9 +81,7 @@ export function registerBuyFeedTools(
           ),
         marketplaceIds: string()
           .optional()
-          .describe(
-            'Use this query parameter to limit marketplaces you want to see in the result set.',
-          ),
+          .describe('Return only feed types of these marketplaces.'),
       }),
     },
     async function getFeedTypes({
@@ -125,9 +120,7 @@ export function registerBuyFeedTools(
       inputSchema: object({
         fileId: string()
           .min(1)
-          .describe(
-            'This path parameter specifies the unique identifier of the feed file that you wish to download.',
-          ),
+          .describe('The feed file ID, from ebay_get_files.'),
         range: feedByteRange.optional(),
       }),
     },
@@ -154,14 +147,12 @@ export function registerBuyFeedTools(
     'ebay_get_file',
     {
       description:
-        "Buy Feed API (bulk item data files, not single listings): Use the getFile method to fetch the details of a feed file available to download, as specified by the file's file_id .",
+        'Returns the details of one bulk item data file, without downloading it.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         fileId: string()
           .min(1)
-          .describe(
-            'This path parameter specifies the unique identifier of the feed file that you wish to retrieve.',
-          ),
+          .describe('The feed file ID, from ebay_get_files.'),
       }),
     },
     async function getFile({ fileId }) {
@@ -180,14 +171,12 @@ export function registerBuyFeedTools(
     'ebay_get_files',
     {
       description:
-        'Buy Feed API (bulk item data files, not single listings): The getFiles method provides a list of the feed files available for download.',
+        'Lists the bulk item data files available to download with ebay_download_file.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         categoryIds: string()
           .optional()
-          .describe(
-            'This query parameter is used to specify one or more eBay L1 category IDs.',
-          ),
+          .describe('Top level eBay category IDs to list files for.'),
         continuationToken: string()
           .optional()
           .describe(
@@ -196,12 +185,12 @@ export function registerBuyFeedTools(
         feedScope: string()
           .optional()
           .describe(
-            'This query parameter specifies the frequency with which the feed file is made available ( HOURLY , DAILY , WEEKLY ).',
+            'How often the file is published: HOURLY, DAILY or WEEKLY.',
           ),
         feedTypeId: string()
           .min(1)
           .describe(
-            'This query parameter specifies the unique identifier for the feed type to be used as a search filter.',
+            'The feed type to list files of, from ebay_get_feed_types.',
           ),
         limit: int()
           .min(1)

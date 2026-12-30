@@ -13,7 +13,7 @@ export function registerCompatibilitiesTools(
     'ebay_get_compatibilities_by_specification',
     {
       description:
-        'This method is used to retrieve all compatible application name-value pairs for a part based on the provided specification(s).',
+        "Finds what a part fits, as name and value pairs, from its specifications, such as a tire's dimensions.",
       annotations: { readOnlyHint: true },
       inputSchema: object({
         specificationRequest: looseObject({}).describe(
@@ -37,7 +37,7 @@ export function registerCompatibilitiesTools(
     'ebay_get_compatibility_property_names',
     {
       description:
-        'This method is used to retrieve product compatibility property names for the specified compatibility-enabled category.',
+        'Lists the compatibility property names of a category that supports parts compatibility.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         propertyNamesRequest: looseObject({}).describe(
@@ -61,7 +61,7 @@ export function registerCompatibilitiesTools(
     'ebay_metadata_get_compatibility_property_values',
     {
       description:
-        'This method is used to retrieve product compatibility property values associated with a single property name, in the specified category.',
+        'Lists the values of one compatibility property in a category. Get property names from ebay_get_compatibility_property_names.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         propertyValuesRequest: looseObject({}).describe(
@@ -85,7 +85,7 @@ export function registerCompatibilitiesTools(
     'ebay_get_multi_compatibility_property_values',
     {
       description:
-        'This method is used to retrieve product compatibility property values associated with multiple property names, in the specified category.',
+        'Lists the values of several compatibility properties in a category, narrowed by property filters you must send.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         multiCompatibilityPropertyValuesRequest: looseObject({}).describe(
@@ -111,7 +111,7 @@ export function registerCompatibilitiesTools(
     'ebay_get_product_compatibilities',
     {
       description:
-        'This method is used to retrieve all available item compatibility details for the specified product.',
+        'Returns what one product fits, such as vehicle years, trims and engines, looked up by ePID, UPC or another product ID.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         productRequest: looseObject({}).describe(

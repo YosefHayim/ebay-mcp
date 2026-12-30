@@ -18,8 +18,7 @@ export function registerBuyMarketingTools(
   server.registerTool(
     'ebay_get_merchandised_products',
     {
-      description:
-        'This method returns an array of products based on the category and metric specified.',
+      description: 'Returns products of one category, chosen by a metric.',
       annotations: { readOnlyHint: true },
       inputSchema: object({
         aspectFilter: string()
@@ -29,9 +28,7 @@ export function registerBuyMarketingTools(
           ),
         categoryId: string()
           .min(1)
-          .describe(
-            'This query parameter limits the products returned to a specific eBay category.',
-          ),
+          .describe('The eBay category ID to return products from.'),
         limit: int()
           .min(1)
           .optional()
@@ -109,7 +106,7 @@ export function registerBuyMarketingTools(
         itemId: string()
           .min(1)
           .describe(
-            'The numeric item ID, such as 110123456789, not the v1|…|0 form.',
+            'The numeric item ID, such as 110123456789, not the RESTful ID that starts with v1.',
           ),
         buyingOption: string()
           .optional()
@@ -122,7 +119,7 @@ export function registerBuyMarketingTools(
         filter: string()
           .optional()
           .describe(
-            'A filter on the end date, the only one eBay supports: itemEndDate.',
+            "Filters by the listing's end date. itemEndDate is the only filter eBay supports here.",
           ),
         maxResults: int()
           .min(1)
