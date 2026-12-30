@@ -66,11 +66,9 @@ export interface ToolFamily {
   /** The eBay API name, such as sell-inventory, used in EBAY_MCP_TOOLS. */
   familyName: string;
   registerTools: (server: McpServer, client: EbayClient) => void;
-  /** True for families that can buy, bid or return a secret, and for the older APIs: they load only when EBAY_MCP_TOOLS names them. */
-  isLoadedOnlyWhenNamed?: boolean;
 }
 
-const TOOL_FAMILIES: ToolFamily[] = [
+const FAMILIES_LOADED_BY_DEFAULT: ToolFamily[] = [
   {
     familyName: 'developer-analytics',
     registerTools: registerDeveloperAnalyticsTools,
@@ -174,71 +172,43 @@ const TOOL_FAMILIES: ToolFamily[] = [
     registerTools: registerBuyMarketplaceInsightsTools,
   },
   { familyName: 'buy-watch-list', registerTools: registerBuyWatchListTools },
-  {
-    familyName: 'buy-order',
-    registerTools: registerBuyOrderTools,
-    isLoadedOnlyWhenNamed: true,
-  },
-  {
-    familyName: 'buy-offer',
-    registerTools: registerBuyOfferTools,
-    isLoadedOnlyWhenNamed: true,
-  },
-  {
-    familyName: 'buy-order-v1',
-    registerTools: registerBuyOrderV1Tools,
-    isLoadedOnlyWhenNamed: true,
-  },
+];
+
+/** Families that can buy, bid or return a secret, and the older APIs: they load only when EBAY_MCP_TOOLS names them. */
+const FAMILIES_LOADED_ONLY_WHEN_NAMED: ToolFamily[] = [
+  { familyName: 'buy-order', registerTools: registerBuyOrderTools },
+  { familyName: 'buy-offer', registerTools: registerBuyOfferTools },
+  { familyName: 'buy-order-v1', registerTools: registerBuyOrderV1Tools },
   {
     familyName: 'buy-item-commitment',
     registerTools: registerBuyItemCommitmentTools,
-    isLoadedOnlyWhenNamed: true,
   },
-  {
-    familyName: 'buy-make-offer',
-    registerTools: registerBuyMakeOfferTools,
-    isLoadedOnlyWhenNamed: true,
-  },
+  { familyName: 'buy-make-offer', registerTools: registerBuyMakeOfferTools },
   {
     familyName: 'buy-purchase-quote',
     registerTools: registerBuyPurchaseQuoteTools,
-    isLoadedOnlyWhenNamed: true,
   },
   {
     familyName: 'developer-signing-key',
     registerTools: registerDeveloperSigningKeyTools,
-    isLoadedOnlyWhenNamed: true,
   },
   {
     familyName: 'developer-client-registration',
     registerTools: registerDeveloperClientRegistrationTools,
-    isLoadedOnlyWhenNamed: true,
   },
   {
     familyName: 'trading-other-calls',
     registerTools: registerTradingOtherCallsTools,
-    isLoadedOnlyWhenNamed: true,
   },
-  {
-    familyName: 'trading-bidding',
-    registerTools: registerTradingBiddingTools,
-    isLoadedOnlyWhenNamed: true,
-  },
-  {
-    familyName: 'trading-tokens',
-    registerTools: registerTradingTokenTools,
-    isLoadedOnlyWhenNamed: true,
-  },
-  {
-    familyName: 'post-order',
-    registerTools: registerPostOrderTools,
-    isLoadedOnlyWhenNamed: true,
-  },
-  {
-    familyName: 'merchandising',
-    registerTools: registerMerchandisingTools,
-    isLoadedOnlyWhenNamed: true,
-  },
+  { familyName: 'trading-bidding', registerTools: registerTradingBiddingTools },
+  { familyName: 'trading-tokens', registerTools: registerTradingTokenTools },
+  { familyName: 'post-order', registerTools: registerPostOrderTools },
+  { familyName: 'merchandising', registerTools: registerMerchandisingTools },
+];
+
+const TOOL_FAMILIES = [
+  ...FAMILIES_LOADED_BY_DEFAULT,
+  ...FAMILIES_LOADED_ONLY_WHEN_NAMED,
 ];
 
 /** The families the name older-apis picks: eBay's older APIs, without the ones that bid or return a token. */
@@ -268,21 +238,15 @@ function findToolFamily(familyName: string): ToolFamily {
 
 /** Picks the families named in EBAY_MCP_TOOLS. Null or the name all picks every family except those that load only when named. */
 export function pickToolFamilies(familyNames: string[] | null): ToolFamily[] {
-  const defaultFamilies = TOOL_FAMILIES.filter(
-    function isLoadedByDefault(family) {
-      return family.isLoadedOnlyWhenNamed != true;
-    },
-  );
-
   if (familyNames == null) {
-    return defaultFamilies;
+    return FAMILIES_LOADED_BY_DEFAULT;
   }
 
   const pickedFamilies = new Set<ToolFamily>();
 
   for (const familyName of familyNames) {
     if (familyName == 'all') {
-      for (const defaultFamily of defaultFamilies) {
+      for (const defaultFamily of FAMILIES_LOADED_BY_DEFAULT) {
         pickedFamilies.add(defaultFamily);
       }
     } else if (familyName == 'older-apis') {

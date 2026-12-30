@@ -1,7 +1,7 @@
 {
   "name": "ebay-mcp",
-  "version": "3.0.0",
-  "description": "A local MCP server that calls the eBay REST and Trading APIs with your own keys.",
+  "version": "4.6.0",
+  "description": "A local MCP server for eBay's REST, GraphQL, Trading, Post-Order and Merchandising APIs, with your own keys.",
   "keywords": [
     "mcp",
     "ebay",
