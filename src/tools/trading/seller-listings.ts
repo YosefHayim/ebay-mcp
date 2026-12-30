@@ -214,7 +214,7 @@ export function registerTradingTools(
     'ebay_respond_to_best_offer',
     {
       description:
-        'Accepts, declines, or counters Best Offers on one listing. Accept sells the item at the offer price. Uses the Trading call RespondToBestOffer.',
+        'Accepts, declines, or counters Best Offers on one listing. Accept sells the item at the offer price. Prefer ebay_accept_offer, ebay_counter_offer, or ebay_decline_offer. Uses the Trading call RespondToBestOffer.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         itemId: string().min(1).describe('The eBay item ID the offers are on.'),
@@ -353,7 +353,7 @@ export function registerTradingTools(
     'ebay_end_listing',
     {
       description:
-        'Ends a live listing early. Uses the Trading call EndFixedPriceItem, or EndItem for an AUCTION.',
+        'Ends a live listing early. Prefer ebay_listing_end_listing. Uses the Trading call EndFixedPriceItem, or EndItem for an AUCTION.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         format: listingFormatField,
@@ -395,7 +395,7 @@ export function registerTradingTools(
     'ebay_relist_item',
     {
       description:
-        'Lists an ended item again as a new listing, with optional changes. Uses the Trading call RelistFixedPriceItem, or RelistItem for an AUCTION.',
+        'Lists an ended item again as a new listing, with optional changes. Prefer ebay_relist_listing. Uses the Trading call RelistFixedPriceItem, or RelistItem for an AUCTION.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         format: listingFormatField,
