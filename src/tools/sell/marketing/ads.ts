@@ -84,7 +84,7 @@ export function registerAdTools(server: McpServer, client: EbayClient): void {
     'ebay_bulk_delete_ads_by_inventory_reference',
     {
       description:
-        'This method works with listings created with the Inventory API.',
+        'Removes ads from a cost-per-sale campaign, chosen by SKU or item group. The listings stay live.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         campaignId: string()
@@ -116,7 +116,7 @@ export function registerAdTools(server: McpServer, client: EbayClient): void {
     'ebay_bulk_delete_ads_by_listing_id',
     {
       description:
-        'This method works with listing IDs created with either the Trading API or the Inventory API.',
+        'Removes ads from a cost-per-sale campaign, chosen by listing ID. The listings stay live.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         campaignId: string()
@@ -468,7 +468,7 @@ export function registerAdTools(server: McpServer, client: EbayClient): void {
     'ebay_delete_ads_by_inventory_reference',
     {
       description:
-        'This method works with listings that are managed with the Inventory API.',
+        'Removes the ads of one SKU or item group from a cost-per-sale campaign. The listings stay live.',
       annotations: { readOnlyHint: false, destructiveHint: true },
       inputSchema: object({
         campaignId: string()

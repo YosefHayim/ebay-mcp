@@ -14,7 +14,7 @@ export function registerCompatibilitiesTools(
     {
       description:
         'This method is used to retrieve all compatible application name-value pairs for a part based on the provided specification(s).',
-      annotations: { readOnlyHint: false, destructiveHint: true },
+      annotations: { readOnlyHint: true },
       inputSchema: object({
         specificationRequest: looseObject({})
           .optional()
@@ -40,7 +40,7 @@ export function registerCompatibilitiesTools(
     {
       description:
         'This method is used to retrieve product compatibility property names for the specified compatibility-enabled category.',
-      annotations: { readOnlyHint: false, destructiveHint: true },
+      annotations: { readOnlyHint: true },
       inputSchema: object({
         propertyNamesRequest: looseObject({})
           .optional()
@@ -66,7 +66,7 @@ export function registerCompatibilitiesTools(
     {
       description:
         'This method is used to retrieve product compatibility property values associated with a single property name, in the specified category.',
-      annotations: { readOnlyHint: false, destructiveHint: true },
+      annotations: { readOnlyHint: true },
       inputSchema: object({
         propertyValuesRequest: looseObject({})
           .optional()
@@ -92,7 +92,7 @@ export function registerCompatibilitiesTools(
     {
       description:
         'This method is used to retrieve product compatibility property values associated with multiple property names, in the specified category.',
-      annotations: { readOnlyHint: false, destructiveHint: true },
+      annotations: { readOnlyHint: true },
       inputSchema: object({
         multiCompatibilityPropertyValuesRequest: looseObject({})
           .optional()
@@ -120,7 +120,7 @@ export function registerCompatibilitiesTools(
     {
       description:
         'This method is used to retrieve all available item compatibility details for the specified product.',
-      annotations: { readOnlyHint: false, destructiveHint: true },
+      annotations: { readOnlyHint: true },
       inputSchema: object({
         productRequest: looseObject({})
           .optional()

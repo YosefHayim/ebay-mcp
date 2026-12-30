@@ -39,7 +39,7 @@ export function registerInventoryItemTools(
     {
       description:
         'This call retrieves up to 25 inventory item records. The SKU value of each inventory item record to retrieve is specified in the request payload.',
-      annotations: { readOnlyHint: false, destructiveHint: true },
+      annotations: { readOnlyHint: true },
       inputSchema: object({
         bulkGetInventoryItemRequest: looseObject({}).describe(
           'eBay BulkGetInventoryItem, such as {"requests": [{"sku": "SHOE-1"}]}.',

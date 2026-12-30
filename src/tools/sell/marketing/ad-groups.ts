@@ -156,7 +156,7 @@ export function registerAdGroupTools(
     {
       description:
         'This method allows sellers to retrieve the suggested bids for input keywords and match type.',
-      annotations: { readOnlyHint: false, destructiveHint: true },
+      annotations: { readOnlyHint: true },
       inputSchema: object({
         adGroupId: string()
           .min(1)
@@ -190,7 +190,7 @@ export function registerAdGroupTools(
     {
       description:
         'This method allows sellers to retrieve a list of keyword ideas to be targeted for Promoted Listings campaigns.',
-      annotations: { readOnlyHint: false, destructiveHint: true },
+      annotations: { readOnlyHint: true },
       inputSchema: object({
         adGroupId: string()
           .min(1)
